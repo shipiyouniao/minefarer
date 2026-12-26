@@ -26,6 +26,9 @@
 @import './rail.css' layer(components);
 @import './recollection.css' layer(components);
 @import './keelcrab.css' layer(components);
+@import './viewport.css';
+@import './journal.css';
+@import './encounter-stage.css';
 
 /* Resets stay below component styles and opt-in utilities. */
 @layer base {

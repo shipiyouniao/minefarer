@@ -2,6 +2,9 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** en interface messages. Keep keys aligned across locales. */
 export const enMessages: MessageCatalog = {
+  'stage.skip': 'Skip scene',
+  'stage.cleared': 'Battle over',
+  'stage.crossed': 'Stage clear',
   'causeway.reward': 'Recollection unlocked · Island bridges',
   'causeway.reset': 'Reset plank positions',
   'causeway.reset-note':

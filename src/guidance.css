@@ -180,7 +180,7 @@ dialog:has(.battle-guide) {
   max-width: 880px;
   max-height: calc(100dvh - 32px);
   padding: 28px;
-  background: #f8f9f3;
+  background: var(--surface);
   border: 1px solid #cdd6c6;
   border-radius: 22px;
 }

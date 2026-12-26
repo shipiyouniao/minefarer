@@ -19,8 +19,8 @@ dialog.dialogue-bar[open] {
   border: 0;
   border-top: 1px solid #a9bca3;
   border-radius: 0;
-  background: #fffdf2;
-  color: #304738;
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: 0 -6px 24px #19362714;
 }
 .dialogue-bar::backdrop {
@@ -64,7 +64,7 @@ dialog.dialogue-bar[open] {
   min-width: 0;
 }
 .dialogue-copy strong {
-  color: #447961;
+  color: var(--bronze);
   font-size: 15px;
 }
 .dialogue-copy p {
@@ -80,12 +80,12 @@ dialog.dialogue-bar[open] {
   padding: 10px 20px;
   border: 0;
   border-radius: 10px;
-  background: #365947;
+  background: var(--accent);
   color: #fffbed;
   cursor: pointer;
 }
 .dialogue-next:hover {
-  background: #264536;
+  background: var(--night);
 }
 .dialogue-next:focus-visible,
 .story-awakening button:focus-visible {

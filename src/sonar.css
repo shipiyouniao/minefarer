@@ -10,12 +10,10 @@
   margin: auto;
 }
 .sonar-main .board {
-  --cell-max: clamp(40px, 3.2vw, 64px);
   --gap: 3px;
   margin: 0;
 }
 .sonar-main .board.dense {
-  --cell-max: clamp(30px, 2.5vw, 48px);
   --gap: 2px;
 }
 .sonar-main .cell {
@@ -25,9 +23,6 @@
 .sonar-main .cell .icon {
   width: 58%;
   height: 58%;
-}
-.sonar-enlarged .board {
-  --cell: clamp(36px, 3vw, 64px);
 }
 .sonar-overlay {
   position: absolute;

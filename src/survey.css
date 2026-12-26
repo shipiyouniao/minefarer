@@ -13,20 +13,6 @@
   --clue-line-height: calc(var(--clue-size) * 1.25);
   --header: calc(var(--row-runs) * (var(--clue-size) + 6px) + 12px);
   --column-header: calc(var(--column-runs) * (var(--clue-line-height) + 6px) + 6px);
-  /* Reserve the clue band, panel chrome and fixed dock before fitting the grid height. */
-  --height-fit: calc(
-    (100dvh - var(--dock-space) - 100px - var(--column-header) - var(--rows) * var(--gap)) /
-      var(--rows)
-  );
-  --cell: max(
-    24px,
-    var(--clue-line-height),
-    min(
-      calc((100cqi - var(--header) - var(--columns) * var(--gap)) / var(--columns)),
-      var(--height-fit),
-      clamp(40px, 3vw, 60px)
-    )
-  );
   display: grid;
   grid-template-columns: var(--header) max-content;
   /* Let the longest clue's actual line boxes size the header, including font metrics and padding. */
@@ -139,9 +125,6 @@
 }
 .survey-grid .cell:focus-visible {
   box-shadow: 0 0 0 1px var(--surface);
-}
-.survey-enlarged .survey-grid {
-  --cell: clamp(40px, 3vw, 60px);
 }
 .survey-private {
   visibility: hidden;

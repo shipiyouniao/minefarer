@@ -1,0 +1,203 @@
+/* All play surfaces use one grid scale. Only survey reserves space for sticky clue bands. */
+.board-viewport {
+  --inset: clamp(10px, 1vw, 20px);
+  --tile-min: 30px;
+  --tile-max: clamp(60px, 5.2vw, 120px);
+  --play-height: 70dvh;
+  --play-width: 100cqi;
+  scrollbar-color: #95877370 transparent;
+  overflow-anchor: none;
+  padding: var(--inset);
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.board-viewport:not(.survey-viewport) {
+  max-height: var(--play-height);
+}
+.board-viewport.is-panning,
+.board-viewport.is-panning * {
+  cursor: grabbing;
+}
+.board-viewport :is(.board:not(.survey-grid .board), .survey-grid, .story-board) {
+  --gap: clamp(2px, 0.13vw, 5px);
+  --width-fit: calc(
+    (var(--play-width) - var(--header, 0px) - var(--columns) * var(--gap) - 1px) / var(--columns)
+  );
+  --height-fit: calc(
+    (
+        var(--play-height) - 2 * var(--inset) - var(--column-header, 0px) - var(--rows) *
+          var(--gap) - 2px
+      ) /
+      var(--rows)
+  );
+  --fit-cell: max(
+    var(--tile-min),
+    var(--clue-line-height, 0px),
+    min(var(--width-fit), var(--height-fit), var(--tile-max))
+  );
+  --cell: var(--fit-cell);
+}
+:is(.enlarged-boards, .sonar-enlarged, .survey-enlarged)
+  .board-viewport
+  :is(.board:not(.survey-grid .board), .survey-grid, .story-board) {
+  --cell: max(50px, calc(var(--fit-cell) * 1.42));
+}
+.survey-viewport {
+  --inset: 0px;
+}
+.story-viewport {
+  --tile-min: 40px;
+  --inset: 16px;
+}
+.story-viewport .story-board {
+  grid-template-columns: repeat(var(--columns), var(--cell));
+  grid-auto-rows: var(--cell);
+  width: max-content;
+  margin: 0 auto;
+}
+.board-viewport :is(.story-cell, .cell) {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.board-viewport .cell,
+.story-viewport .story-clue {
+  font-size: clamp(14px, calc(var(--cell) * 0.43), 50px);
+  font-weight: 700;
+}
+.board-viewport .cell.flagged .icon {
+  width: 65%;
+  height: 65%;
+}
+.board-viewport :is(.landmark-clue, .story-clue-badge) {
+  width: max(13px, calc(var(--cell) * 0.39));
+  height: max(13px, calc(var(--cell) * 0.39));
+  min-width: 0;
+  font-size: max(11px, calc(var(--cell) * 0.3));
+  background: #fffdf5f2;
+  box-shadow: 0 1px 2px #242e4a30;
+  pointer-events: none;
+}
+.board-viewport .landmark-clue:empty {
+  display: none;
+}
+.board-viewport .dungeon-player .dungeon-sprite {
+  width: 90%;
+  height: 90%;
+}
+.board-viewport .dungeon-player {
+  display: grid;
+  place-items: center;
+}
+.board-viewport .dungeon-player:has(.landmark-clue) > img {
+  transform: translate(-5%, -7%);
+}
+.story-stage,
+.game-card {
+  position: relative;
+}
+.story-zoom,
+.classic-zoom {
+  display: flex;
+  justify-content: flex-end;
+}
+.story-zoom {
+  margin: -6px 0 -8px;
+}
+.classic-zoom {
+  margin: 4px 10px;
+}
+.story-stage {
+  padding: clamp(8px, 1vw, 20px);
+}
+.board-frame-heading {
+  min-height: calc(var(--zoom-height, 40px) + 13px);
+  padding: 6px 12px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.variant-board-panel .board-frame-heading h2 {
+  padding: 0;
+  color: var(--ink);
+}
+.board-zoom {
+  margin: 0;
+}
+.board-zoom .zoom-icon,
+.board-frame-heading .board-zoom .zoom-icon {
+  min-width: 44px;
+  height: var(--zoom-height, 40px);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--accent);
+  background: var(--surface);
+}
+.board-zoom .zoom-icon[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+.action-dock {
+  min-height: 0;
+}
+.ruleset-host:has(.board-viewport) {
+  overflow-anchor: none;
+}
+.variant-main:has(.expedition-layout),
+.variant-main:has(.twin-layout) {
+  max-width: 3400px;
+  padding: clamp(8px, 1.1vw, 30px) clamp(10px, 2vw, 60px) 16px;
+}
+.variant-storage:empty {
+  display: none;
+}
+.story-main,
+.story-dock-inner {
+  max-width: none;
+  width: min(96%, 2260px);
+}
+@media (min-width: 821px) {
+  .story-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(270px, 23vw, 435px);
+  }
+}
+@media (min-width: 1600px) {
+  .layout,
+  .layout.wide-board,
+  .survey-main,
+  .sonar-main {
+    width: min(94%, 2800px);
+    max-width: none;
+  }
+  .expedition-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(310px, 20vw, 460px);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .board-viewport {
+    --tile-min: 38px;
+    --inset: 8px;
+  }
+  .story-viewport {
+    --tile-min: 44px;
+    --inset: 14px;
+  }
+  .survey-viewport {
+    --inset: 0px;
+  }
+  .board-frame-heading,
+  .board-zoom {
+    --zoom-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .variant-main:has(.expedition-layout),
+  .variant-main:has(.twin-layout) {
+    padding-inline: 8px;
+  }
+  .story-main {
+    width: 98%;
+  }
+  .story-stage {
+    padding: 8px 3px;
+  }
+  .story-zoom {
+    margin: 0 6px -8px;
+  }
+}

@@ -1,16 +1,8 @@
 .keelcrab-panel {
   padding: 1rem;
   border-radius: 1.2rem;
-  background: #f7fbf3;
-  color: #385c53;
-}
-.variant-content:not(.enlarged-boards) .board:is(.convoy-board, .keelcrab-board, .causeway-board) {
-  --cell: min(
-    var(--fit-cell),
-    calc(
-      (var(--naval-height, 70vh) - (var(--naval-rows, 17) - 1) * var(--gap)) / var(--naval-rows, 17)
-    )
-  );
+  background: var(--surface);
+  color: var(--ink);
 }
 .keelcrab-panel p {
   font-size: 0.85rem;
@@ -39,7 +31,7 @@
   display: block;
   padding: 0.6rem;
   border-radius: 0.65rem;
-  background: #e4e9dc;
+  background: var(--surface-alt);
 }
 .keelcrab-charge.is-ready {
   background: #eee0a5;
@@ -121,7 +113,7 @@
 }
 
 .board.convoy-board {
-  background: #dce7d2;
+  background: #e9dabc;
   border-radius: 1rem;
 }
 .convoy-board .cell.wall-cell {
@@ -143,8 +135,8 @@
   pointer-events: none;
 }
 .convoy-board .cell.convoy-water {
-  background: #c2dedc;
-  border-color: #a3c5c2;
+  background: #b9d7e3;
+  border-color: #89afc5;
 }
 .convoy-board .convoy-port {
   position: relative;
@@ -175,7 +167,7 @@
   left: -10%;
   border-radius: 6px;
   padding: 1px 5px;
-  background: #f8f9ef;
+  background: var(--surface);
   font: 800 13px var(--mono);
   box-shadow: 0 1px 3px #3455;
 }
@@ -281,14 +273,14 @@
 }
 .convoy-order {
   padding: 0.45rem;
-  background: #f8faf4;
+  background: var(--surface);
   border: 1px solid #c8d7cb;
   border-radius: 0.8rem;
 }
 .convoy-order > small {
   display: block;
   margin: 0.25rem 0;
-  color: #607368;
+  color: var(--muted);
 }
 .convoy-choose {
   display: flex;
@@ -321,7 +313,7 @@
 }
 .convoy-launch:enabled {
   color: #fff;
-  background: #315c50;
+  background: var(--accent);
 }
 .convoy-example {
   display: flex;
@@ -329,7 +321,7 @@
   justify-content: space-evenly;
   border-radius: 1rem;
   padding: 1rem;
-  background: #d6e7e1;
+  background: var(--accent-soft);
 }
 .convoy-example span {
   display: flex;
@@ -349,15 +341,15 @@
   line-height: 1.65;
 }
 .convoy-guide section > strong {
-  color: #528278;
+  color: var(--accent);
 }
 .pressure-objective > span {
   white-space: normal;
 }
 
 .keelcrab-board .keelcrab-island {
-  background: #dce7d2 !important;
-  border-color: #dce7d2;
+  background: #e9dabc !important;
+  border-color: #e9dabc;
   box-shadow: none;
   opacity: 1;
 }
@@ -373,9 +365,9 @@
   gap: 1rem;
   padding: 0.8rem;
   border-radius: 1rem;
-  background: #e5eddc;
+  background: var(--surface-alt);
   margin: 1rem 0;
-  color: #365d50;
+  color: var(--ink);
 }
 .wreck-unlock > img {
   width: 72px;

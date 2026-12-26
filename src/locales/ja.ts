@@ -2,6 +2,9 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** ja interface messages. Keep keys aligned across locales. */
 export const jaMessages: MessageCatalog = {
+  'stage.skip': '演出をスキップ',
+  'stage.cleared': '戦闘終了',
+  'stage.crossed': '探索完了',
   'causeway.reward': '回想を解放・中洲の架橋',
   'causeway.reset': '橋板の配置を戻す',
   'causeway.reset-note':

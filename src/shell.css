@@ -28,9 +28,8 @@
 }
 
 body {
-  background:
-    radial-gradient(ellipse at 12% 8%, #c9dad3a8, transparent 50%),
-    radial-gradient(ellipse at 93% 85%, #d9dfcc99, transparent 46%), var(--paper);
+  background-color: var(--paper);
+  background-image: url('./paper.svg');
 }
 
 .site-header {
@@ -129,14 +128,8 @@ main h2[tabindex='-1']:focus {
   isolation: isolate;
 }
 .destination-expedition {
-  color: #f5f3e7;
-  border: 1px solid #61736b80;
-  background: radial-gradient(ellipse at 70% 32%, #52635188, transparent 65%), #243b34eb;
-  box-shadow:
-    0 24px 64px #1b352b22,
-    inset 0 1px #ffffff1a;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  color: var(--ink);
+  background: var(--surface);
 }
 .destination-index {
   font: 10px var(--mono);
@@ -221,31 +214,6 @@ main h2[tabindex='-1']:focus {
   height: clamp(170px, 20vh, 245px);
   margin: 16px 0 22px;
   pointer-events: none;
-}
-.home-explorer {
-  position: absolute;
-  height: 105%;
-  width: 55%;
-  left: 15%;
-  bottom: 0;
-  object-fit: contain;
-  filter: drop-shadow(0 18px 20px #101e2160);
-}
-.home-stairs {
-  position: absolute;
-  height: 48%;
-  width: 27%;
-  right: 10%;
-  bottom: 10%;
-  object-fit: contain;
-  opacity: 0.8;
-}
-.expedition-orbit {
-  position: absolute;
-  inset: 17% 18% -1%;
-  border: 1px solid #d5dec422;
-  border-radius: 50%;
-  transform: rotate(-18deg);
 }
 .free-art {
   display: grid;
@@ -414,7 +382,7 @@ main h2[tabindex='-1']:focus {
 
 /* Board glyphs retain opaque backgrounds and their established clue/flag colors. */
 .board-shell {
-  background: #f3f6f1;
+  background: var(--surface);
 }
 dialog {
   background: var(--dialog-surface);
@@ -423,7 +391,7 @@ dialog {
   backdrop-filter: var(--glass-blur);
 }
 dialog::backdrop {
-  background: #152b2566;
+  background: #131d36a1;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -599,16 +567,5 @@ dialog::backdrop {
   .home-footer {
     flex-direction: column;
     gap: 10px;
-  }
-}
-/* Opaque surfaces are the intentional fallback for reduced transparency or no blur support. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .destination-expedition {
-    background: #243b34;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .destination-expedition {
-    background: #243b34;
   }
 }

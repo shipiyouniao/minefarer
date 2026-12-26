@@ -38,34 +38,40 @@ export function mountAnchoredLesson(
     const topEdge = Math.max(board.top, 0) - bounds.top + 8
     const bottomEdge = Math.min(board.bottom, visibleBottom) - bounds.top - 8
 
-    // Measure the unbounded card first; scrolling a fitting card would clip its arrow.
-    const availableHeight = Math.max(80, bottomEdge - topEdge)
-
-    panel.style.maxHeight = ''
-    const needsScroll = panel.offsetHeight > availableHeight
-
-    panel.style.maxHeight = `${availableHeight}px`
-    panel.style.overflowY = needsScroll ? 'auto' : 'visible'
-
-    const width = panel.offsetWidth
-    const height = panel.offsetHeight
+    // Prefer a full card below the target. When neither side fits, scroll the text on the
+    // larger side and leave the actual tile (and its marker) available for interaction.
     const visible =
       tile &&
-      tile.bottom > board.top &&
-      tile.top < board.bottom &&
+      tile.bottom > Math.max(0, board.top) &&
+      tile.top < Math.min(board.bottom, visibleBottom) &&
       tile.right > board.left &&
       tile.left < board.right
+    const below = visible ? tile.bottom - bounds.top + 14 : topEdge
+    const above = visible ? tile.top - bounds.top - 14 : bottomEdge
+    const roomAbove = above - topEdge
+    const roomBelow = bottomEdge - below
+    panel.style.maxHeight = ''
+    panel.style.overflowY = 'visible'
+    const naturalHeight = panel.offsetHeight
+    const useBelow = visible && (roomBelow >= naturalHeight || roomBelow >= roomAbove)
+    const room = useBelow ? roomBelow : roomAbove
+    if (room < 60) {
+      panel.hidden = true
+      return
+    }
+    if (room < naturalHeight) {
+      panel.style.maxHeight = Math.floor(room) + 'px'
+      panel.style.overflowY = 'auto'
+    }
+
+    const width = panel.offsetWidth
     const x = visible ? tile.left + tile.width / 2 - bounds.left : (leftEdge + rightEdge) / 2
     const left = Math.max(leftEdge, Math.min(x - width / 2, rightEdge - width))
-    let top = Math.max(topEdge, bottomEdge - height)
+    const top = useBelow ? below : Math.max(topEdge, above - panel.offsetHeight)
 
     panel.removeAttribute('data-arrow')
     if (visible) {
-      const below = tile.bottom - bounds.top + 14
-      const above = tile.top - bounds.top - height - 14
-
-      top = below + height <= bottomEdge ? below : Math.max(topEdge, above)
-      panel.dataset['arrow'] = top >= tile.bottom - bounds.top ? 'up' : 'down'
+      panel.dataset['arrow'] = useBelow ? 'up' : 'down'
       panel.style.setProperty('--guide-arrow', `${Math.max(18, Math.min(width - 18, x - left))}px`)
     }
 
@@ -76,6 +82,7 @@ export function mountAnchoredLesson(
 
   observer.observe(frame)
   observer.observe(panel)
+  if (target) observer.observe(target)
   window.addEventListener('scroll', position, true)
   window.addEventListener('resize', position)
   position()

@@ -1,3 +1,4 @@
+import { mountBoardViewport, followTile } from './board-viewport.js'
 import { sonarCharges, sonarObscured, sonarRegion } from '../game/sonar.js'
 import { message as translate, translations } from '../i18n.js'
 import { icon } from '../icons.js'
@@ -24,6 +25,7 @@ export class SonarView {
   private state: Sonar
   private selected: readonly number[] = []
   private target: number | null = null
+  private readonly releaseBoard: () => void
   private enlarged = false
   private pulse: Animation | null = null
   private returnFocus: HTMLElement | null = null
@@ -49,6 +51,7 @@ export class SonarView {
     tutorial.dataset['control'] = 'help'
     tutorial.textContent = sonarCopy(language).help
     this.board = new BoardView(this.element('.board'), state.game.config, focus)
+    this.releaseBoard = mountBoardViewport(root)
     this.menu = new LanguageMenu(this.element('.language-picker'), onLanguage, feedback)
     this.dialog = this.element<HTMLDialogElement>('.sonar-dialog')
     this.dialog.addEventListener(
@@ -216,6 +219,10 @@ export class SonarView {
     const label = this.enlarged ? sonarCopy(this.language).fit : sonarCopy(this.language).zoom
 
     this.element('[data-control="zoom"]').setAttribute('aria-label', label)
+    this.element('[data-control="zoom"]').setAttribute('title', label)
+    this.element('[data-control="zoom"]').setAttribute('aria-pressed', String(this.enlarged))
+    this.element('[data-control="zoom"] span').textContent = this.enlarged ? '−' : '+'
+    followTile(this.root.querySelector('.cell[tabindex="0"]'), true)
     this.stopPulse()
   }
 
@@ -267,6 +274,7 @@ export class SonarView {
 
   /** Release all document listeners and animations before removing the shell. */
   dispose(): void {
+    this.releaseBoard()
     this.listeners.abort()
     this.resizing.disconnect()
     this.menu.dispose()

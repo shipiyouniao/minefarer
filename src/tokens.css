@@ -1,45 +1,28 @@
 :root {
   color-scheme: light;
-  --paper: #eaf0eb;
-  --surface: #f8fbf8d9;
-  --surface-alt: #e8eee7;
-  --ink: #263c34;
-  --muted: #617269;
-  --accent: #358b79;
-  --accent-soft: #e6f0eb;
-  --accent-line: #9dbdaf;
-  --line: #a8bcb052;
-  --dialog-surface: #f4f8f3ed;
-  --dock-surface: #edf4eddc;
-  --prologue-surface: #192a27ef;
-  --glass-blur: blur(22px) saturate(115%);
-  --panel-shadow: 0 12px 40px #213e3008, inset 0 1px #ffffffb3;
-  --blue: #3457db;
+  --paper: #eee6d7;
+  --surface: #fffaf0;
+  --surface-alt: #eee5d2;
+  --ink: #212c46;
+  --muted: #615e61;
+  --accent: #324c84;
+  --accent-soft: #e5eaf6;
+  --accent-line: #889bc6;
+  --line: #b39d795c;
+  --gold: #ebc17a;
+  --bronze: #83501e;
+  --night: #1b2946;
+  --display: Georgia, 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC', 'SimSun', 'Yu Mincho', serif;
+  --dialog-surface: #fffaf0;
+  --dock-surface: #f9f1e2;
+  --prologue-surface: #17223b;
+  --glass-blur: none;
+  --panel-shadow: 0 3px 0 #ad946639, 0 10px 24px #503d2110;
+  --blue: #3457bd;
   --blue-tint: #edf0fb;
-  --tile-covered-fill: linear-gradient(145deg, #b9c9b1, #d6dfce);
-  --tile-covered-edge: #9eaf97;
-  --tile-covered-shadow: inset 0 2px #e4eed7, 0 2px #758e6745;
+  --tile-covered-fill: linear-gradient(155deg, #d5e0f1, #a9bcd7);
+  --tile-covered-edge: #8297b6;
+  --tile-covered-shadow: inset 0 2px #f2f7ff9c, inset 0 -2px #778bb840;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Microsoft YaHei', sans-serif;
   --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-}
-
-/* Fallbacks share the defaults' unlayered cascade. Component-layer declarations
-   cannot override these root tokens, even when their media queries match. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
-    --surface: #f7faf7;
-    --dialog-surface: #f7faf7;
-    --dock-surface: #edf4ed;
-    --prologue-surface: #192a27;
-    --glass-blur: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --surface: #f7faf7;
-    --dialog-surface: #f7faf7;
-    --dock-surface: #edf4ed;
-    --prologue-surface: #192a27;
-    --glass-blur: none;
-  }
 }

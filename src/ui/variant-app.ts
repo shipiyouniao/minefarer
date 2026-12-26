@@ -1,3 +1,5 @@
+import { followTile } from './board-viewport.js'
+import { EncounterStage } from './encounter-stage.js'
 import { riverCellAction } from '../game/pressure.js'
 import { causewaySpans, causewayPickupPath } from '../game/causeway.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
@@ -16,7 +18,6 @@ import {
   pressureGuide,
   animatePressure,
   mountRiverLesson,
-  mountRiverDock,
   renderRiverPlan,
   riverRejectionHint,
 } from './pressure-view.js'
@@ -80,11 +81,11 @@ import { VariantView } from './variant-view.js'
 
 /** Coordinates special-mode sessions with dedicated input and rendering adapters. */
 export class VariantApp implements VariantInputActions {
-  private disposeRiverDock: (() => void) | null = null
   private riverSelection: number | null = null
   private riverLessonDismissed = false
   private convoyPlans: number[] = [0, 0]
   private convoySelected = 0
+  private trackedBoat = -1
   private bridgeChoosing = false
   private bridgeSelection: CausewaySpan | null = null
   private bridgeLessonDismissed = new Set<number>()
@@ -108,6 +109,7 @@ export class VariantApp implements VariantInputActions {
   private turnPerformance = false
   private walkGeneration = 0
   private readonly notices = new MilestoneNotices()
+  private readonly stage = new EncounterStage()
   private readonly prologue: BossPrologue
   private readonly signal: SignalPerformance
 
@@ -438,7 +440,7 @@ export class VariantApp implements VariantInputActions {
 
         this.turnPerformance = false
         this.moving = false
-        this.renderSignalScene()
+        this.render()
       })
     }
   }
@@ -1017,6 +1019,7 @@ export class VariantApp implements VariantInputActions {
   suspend(): void {
     this.cancelMovement()
     this.paused = true
+    this.stage.dispose()
     this.sounds.stop()
     this.view.closeMenu()
     this.session.persist()
@@ -1027,12 +1030,12 @@ export class VariantApp implements VariantInputActions {
   dispose(): void {
     // Cancelling a committed animation can render once more and replace both mounts.
     this.cancelMovement()
-    this.disposeRiverDock?.()
     this.disposeConvoy?.()
     this.disposeCampaignLesson?.()
     this.session.persist()
     this.input.dispose()
     this.view.dispose()
+    this.stage.dispose()
     this.prologue.dispose()
     this.signal.dispose()
     this.notices.dispose()
@@ -1041,8 +1044,6 @@ export class VariantApp implements VariantInputActions {
 
   /** Render one session snapshot, showing terminal twin layouts consistently on both sides. */
   private render(): void {
-    this.disposeRiverDock?.()
-    this.disposeRiverDock = null
     this.disposeConvoy?.()
     this.disposeConvoy = null
     // Uncover before measuring cell geometry, so a resumed board never starts at zero width.
@@ -1086,11 +1087,17 @@ export class VariantApp implements VariantInputActions {
         }
       }
 
+      const cinematic =
+        !this.paused &&
+        !this.turnPerformance &&
+        run &&
+        this.stage.pending(run, this.session.stageProgress)
       this.view.render(
         run ? expeditionTemplate(this.language, run, expeditionEarnings(run), this.inputMode) : '',
         run?.game ?? null,
         run?.encounter?.kind === 'mirror' ? run.encounter.other.game : null,
         run,
+        Boolean(cinematic) || this.turnPerformance,
       )
       if (this.turnPerformance && (run?.pressure || run?.convoy)) this.view.closeDialog()
       if (run?.pressure) renderRiverPlan(this.root, run, this.language, this.riverSelection)
@@ -1098,6 +1105,7 @@ export class VariantApp implements VariantInputActions {
         if (this.convoyPlans.length !== run.convoy.boats.length)
           this.convoyPlans = run.convoy.boats.map(() => 0)
         this.convoySelected = Math.min(this.convoySelected, run.convoy.boats.length - 1)
+        const previousBoat = this.trackedBoat
         this.disposeConvoy = mountConvoy(
           this.root,
           run,
@@ -1105,7 +1113,10 @@ export class VariantApp implements VariantInputActions {
           this.convoyPlans,
           this.convoySelected,
         )
-      }
+        this.trackedBoat = run.convoy.boats[this.convoySelected]?.position ?? -1
+        if (previousBoat !== this.trackedBoat)
+          followTile(this.root.querySelector('.convoy-focus'), previousBoat === -1)
+      } else this.trackedBoat = -1
       if (run?.causeway) {
         const selected = this.bridgeSelection
         this.bridgeSelection = selected
@@ -1118,8 +1129,12 @@ export class VariantApp implements VariantInputActions {
         this.bridgeSelection = null
         this.bridgeChoosing = false
       }
-      if (run?.pressure || run?.convoy || run?.causeway)
-        this.disposeRiverDock = mountRiverDock(this.root)
+      if (cinematic && run) {
+        this.disposeCampaignLesson?.()
+        this.disposeCampaignLesson = null
+        this.stage.present(this.root, run, this.language, this.sounds, () => this.render())
+        return
+      }
       this.renderCampaignLesson()
       this.renderSignalScene()
       if (

@@ -2,6 +2,9 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** zh interface messages. Keep keys aligned across locales. */
 export const zhMessages: MessageCatalog = {
+  'stage.skip': '跳过演出',
+  'stage.cleared': '战斗结束',
+  'stage.crossed': '探索完成',
   'causeway.reward': '回想已解锁 · 河洲架桥',
   'causeway.reset': '重新摆放桥板',
   'causeway.reset-note':

@@ -2,6 +2,8 @@
 
 The current Minefarer README and story scenes use the [chibi story artwork](story-artwork.md). The older cover below is retained as historical artwork.
 
+The journal theme uses a hand-coded SVG grid with registration marks in `src/paper.svg`. The landing page pairs the existing camp illustration with a CSS board. Encounter animations reuse the existing character, boss and item sprites. The two mobile views in `docs/assets/causeway-before.png` and `docs/assets/causeway-after.jpg` are in-game captures of Broken Causeway at 390 × 844. These captures stay outside the game bundle.
+
 - `docs/assets/readme-banner.png`: an original wide README cover created with the built-in image generation tool. The 2172 × 724 PNG is stored unchanged. It uses the game's ivory, charcoal, cobalt, and sage palette, with editorial typography and ceramic Minesweeper tiles. It is a decorative composition rather than a playable board. The image stays in `docs/` so it does not add to the deployed game's assets.
 - `public/assets/quiet-board.png`: created with the built-in image generation tool for this refresh. It is a decorative ceramic Minesweeper still life; the board itself is rendered as accessible HTML buttons.
 - `public/favicon.svg` and `src/icons.ts`: original SVG artwork written for the app. Classic and Twin boards use scalable flag, mine and control icons. Expedition uses the new generated dungeon sprites described below.

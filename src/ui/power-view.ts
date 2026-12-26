@@ -63,7 +63,6 @@ export function renderFloorPower(root: HTMLElement, run: Expedition, language: L
   const board = root.querySelector<HTMLElement>('[data-side="a"]')
   if (board) {
     board.dataset['powerPurpose'] = power.purpose
-    board.style.setProperty('--power-rows', String(run.game.config.height))
   }
 
   const controls = [

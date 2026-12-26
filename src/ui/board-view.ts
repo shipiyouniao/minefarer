@@ -92,6 +92,7 @@ export class BoardView {
 
   /** Allocate rows and buttons once per board instead of rebuilding them on each move. */
   private build(): void {
+    this.root.style.setProperty('--rows', String(this.config.height))
     this.root.style.setProperty('--columns', String(this.config.width))
     this.root.classList.toggle('dense', this.config.width > 9)
 
