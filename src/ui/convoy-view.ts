@@ -86,6 +86,7 @@ export function mountConvoy(
     const cell = board.querySelector<HTMLElement>(`[data-cell="${index}"]`)!
     const goal = convoy.boats.findIndex((boat) => boat.destination === index)
     cell.classList.add('convoy-port')
+    if (convoy.boats[selected]?.position === index) cell.classList.add('convoy-focus')
     cell.innerHTML = `${spriteImage('river-dock')}<span class="river-berth-label">${String.fromCharCode(65 + convoy.ports.indexOf(index))}</span>${goal < 0 ? '' : `<span class="convoy-goal convoy-color-${goal}">${String.fromCharCode(65 + goal)} ⚑</span>`}`
     cell.setAttribute('aria-label', portName(language, convoy, index))
   }
@@ -167,7 +168,7 @@ export function mountConvoyLesson(
   button.textContent = message(language, 'campaign.lesson-skip')
   button.addEventListener('click', dismiss)
   panel.append(button)
-  return mountAnchoredLesson(root, panel, `[data-cell="${run.convoy.boats[0]!.position}"]`)
+  return mountAnchoredLesson(root, panel, '.convoy-focus')
 }
 
 /** Illustrate movement, occupied bays and unequal speeds using the actual boat asset. */

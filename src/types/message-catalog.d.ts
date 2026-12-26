@@ -1,5 +1,8 @@
 /** Complete shared catalog: every supported language implements every key. */
 export interface MessageCatalog {
+  readonly 'stage.skip': string
+  readonly 'stage.cleared': string
+  readonly 'stage.crossed': string
   readonly 'causeway.reward': string
   readonly 'causeway.reset': string
   readonly 'causeway.reset-note': string

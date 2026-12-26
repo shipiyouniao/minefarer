@@ -94,13 +94,7 @@ h1 {
   visibility: hidden;
 }
 .board {
-  --cell-max: 40px;
   --gap: 4px;
-  --cell: clamp(
-    18px,
-    calc((100cqi - (var(--columns) - 1) * var(--gap) - 1px) / var(--columns)),
-    var(--cell-max)
-  );
   width: max-content;
   margin-inline: auto;
   display: flex;
@@ -115,7 +109,6 @@ h1 {
   gap: var(--gap);
 }
 .board.dense {
-  --cell-max: 32px;
   --gap: 2px;
 }
 .cell {
@@ -152,8 +145,8 @@ h1 {
   transform: translateY(1px);
 }
 .cell.revealed {
-  background: #f0f1ec;
-  border: 1px solid #e9ebe5;
+  background: #fbf5e9;
+  border: 1px solid #e6dac6;
   cursor: default;
 }
 .cell.flagged {
@@ -312,7 +305,6 @@ input {
 }
 @media (min-width: 801px) and (max-height: 850px) {
   .board {
-    --cell-max: 32px;
     --gap: 3px;
   }
   .board-viewport {

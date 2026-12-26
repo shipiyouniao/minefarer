@@ -1,0 +1,497 @@
+.story-stage .story-viewport {
+  border-radius: 8px;
+}
+.story-stage .story-zoom {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+.action-dock .dock-slot.mode-cycle[data-mode='flag'] {
+  background: #944524;
+}
+.action-dock .dock-slot.mode-cycle[data-mode='chord'] {
+  background: #624480;
+}
+.action-dock .dock-slot.mode-cycle[data-mode='mark-safe'] {
+  background: #266473;
+}
+.twin .variant-difficulty,
+.twin .variant-heading,
+.twin .variant-status,
+.twin .twin-tools,
+.twin .twin-layout,
+.twin .variant-heading h2 {
+  margin-block: 6px;
+}
+.twin .variant-metrics {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+  padding: 8px 0;
+}
+.twin .variant-metric {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.twin .variant-metric strong {
+  font-size: 16px;
+}
+.twin .variant-difficulty button {
+  flex: 1 1 55px;
+  padding: 8px;
+  align-items: center;
+}
+.twin .variant-difficulty legend {
+  margin-bottom: 4px;
+}
+.twin .twin-tools {
+  display: inline-flex;
+  margin-left: 12px;
+}
+.twin .variant-status {
+  display: inline;
+}
+.twin .variant-heading h2 {
+  font-family: var(--display);
+}
+/* Ink, linen and gilt. Reserve terrain colors for information inside the grid. */
+.site-header {
+  width: 100%;
+  margin: 0;
+  min-height: 58px;
+  padding: 8px max(3vw, 16px);
+  color: #f9f0dd;
+  background: var(--night);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid #cba063;
+  box-shadow: 0 2px 8px #101d3921;
+}
+.site-header .brand {
+  font: 700 clamp(20px, 1.55vw, 32px) var(--display);
+  letter-spacing: 0.03em;
+}
+.site-header .brand-mark {
+  color: var(--gold);
+  border: 1px solid #e8bf7088;
+  border-radius: 50%;
+  transform: none;
+  box-shadow: 0 0 0 3px #e8bf7012;
+}
+.site-header .brand-mark .icon {
+  transform: none;
+}
+.site-header .route-back,
+.site-header nav > button,
+.site-header .language-picker > button {
+  color: #efe6d6;
+}
+.site-header .language-menu {
+  color: var(--ink);
+}
+.site-header :is(.route-back, nav > button, .language-picker > button):hover {
+  color: var(--gold);
+  background: #ffffff0e;
+}
+.site-header :focus-visible {
+  outline-color: var(--gold);
+}
+.site-header .language-picker {
+  border-color: #fffaee45;
+}
+.home-heading {
+  text-align: center;
+  margin-bottom: clamp(20px, 3.5vh, 46px);
+}
+.home-main .home-heading h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48em;
+  margin-bottom: 8px;
+  font: bold clamp(44px, 5.2vw, 90px)/1.06 var(--display);
+  letter-spacing: -0.04em;
+}
+.home-main .home-heading h1::before,
+.home-main .home-heading h1::after {
+  content: '';
+  width: min(12vw, 130px);
+  height: 6px;
+  border-block: 1px solid #af8756;
+  background: linear-gradient(90deg, transparent 95%, #ad7741 95%);
+}
+.home-main .home-heading h1::after {
+  transform: scaleX(-1);
+}
+.home-main {
+  width: min(92%, 1280px);
+  padding: clamp(24px, 4vh, 60px) 0;
+}
+.home-footer {
+  width: min(92%, 1280px);
+  font-size: 12px;
+}
+.home-destinations {
+  grid-template-columns: 1.55fr 1fr;
+  gap: 24px;
+}
+.destination-card,
+.free-mode-card {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #b09872;
+  background: var(--surface);
+  box-shadow:
+    0 4px 0 #c6b595,
+    0 14px 30px #45311613;
+}
+.destination-card {
+  min-height: 0;
+  padding: 0;
+}
+.destination-card .destination-copy {
+  padding: 24px 30px;
+  max-width: 100%;
+  min-height: 136px;
+  margin: 0;
+}
+.destination-card h2,
+.free-mode-card h2,
+.story-banner h1,
+.camp-panel h1,
+.recollection-heading h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.destination-card h2 {
+  font-size: clamp(26px, 2.2vw, 40px);
+  margin-bottom: 6px;
+}
+.destination-card p {
+  color: var(--muted);
+  font-size: 15px;
+}
+.destination-card .destination-enter {
+  margin-top: auto;
+  padding: 12px 30px;
+  color: #fff7e6;
+  background: var(--night);
+  font-size: 15px;
+}
+.destination-card .destination-arrow {
+  color: var(--gold);
+  opacity: 1;
+  border: 0;
+}
+.destination-card:hover .destination-enter {
+  background: var(--accent);
+}
+.destination-card .destination-arrow .icon {
+  width: 30px;
+  height: 26px;
+}
+.expedition-art,
+.free-art {
+  margin: 0;
+  height: clamp(210px, 33dvh, 420px);
+  overflow: hidden;
+  border-bottom: 1px solid #b49d73;
+}
+.expedition-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 63%;
+  transition: transform 0.5s;
+}
+.free-art {
+  background: radial-gradient(ellipse at center, #415986, #1d2d52);
+}
+.free-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0 40px,
+    #f6c679 41px,
+    transparent 42px 62px
+  );
+}
+.free-art .mini-board,
+.mode-illustration .mini-board {
+  background: #efe3c9;
+  border-color: #cfab6c;
+  color: var(--accent);
+  box-shadow:
+    0 6px 0 #ad8b59,
+    0 15px 32px #18264530;
+}
+.free-art .mini-cell:not(.is-open),
+.mode-illustration .mini-cell:not(.is-open) {
+  background: var(--tile-covered-fill);
+  border: 1px solid #7087af;
+}
+.free-art-flag {
+  background: #fff6e3;
+  color: #a34232;
+  top: 14%;
+  right: 20%;
+  border-radius: 50%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .destination-card:hover .expedition-art img {
+    transform: scale(1.04);
+  }
+}
+@media (max-width: 850px) {
+  .home-destinations {
+    grid-template-columns: 1fr;
+  }
+  .destination-card .destination-copy {
+    min-height: 0;
+    padding: 15px 20px;
+  }
+  .destination-card .destination-enter {
+    padding: 6px 20px;
+  }
+  .expedition-art,
+  .free-art {
+    height: clamp(135px, 22dvh, 215px);
+  }
+  .free-art > .mode-illustration {
+    width: 112px;
+    height: 112px;
+  }
+  .free-art-flag {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 520px) {
+  .site-header {
+    padding-inline: 10px;
+    gap: 8px;
+    min-height: 52px;
+  }
+  .home-main {
+    padding: 24px 0;
+  }
+  .destination-card p {
+    font-size: 13px;
+  }
+  .home-main .home-heading h1 {
+    font-size: 36px;
+  }
+}
+:is(
+  .variant-board-panel,
+  .game-card,
+  .sonar-board-panel,
+  .survey-board-panel,
+  .story-stage,
+  .story-sidebar,
+  .run-overview,
+  .relic-menu,
+  .camp-facility,
+  .shop-detail,
+  .tactical-panel
+) {
+  border: 1px solid #bca781;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+.board-frame-heading,
+.sonar-board-heading {
+  background: var(--night);
+  color: var(--gold);
+  padding: 6px 14px;
+}
+.variant-board-panel .board-frame-heading h2,
+.board-frame-heading .mine-counter {
+  color: #fff6de;
+}
+.board-frame-heading .zoom-icon,
+.sonar-board-heading .zoom-icon {
+  background: #ffffff10;
+  color: #fff5df;
+  border-color: #f4ce8685;
+}
+.board-frame-heading .zoom-icon:hover,
+.sonar-board-heading .zoom-icon:hover {
+  background: #ffffff27;
+}
+.story-banner {
+  border-radius: 12px;
+  border-color: #bda77e;
+  background: #fff8e9;
+}
+.story-banner::before {
+  opacity: 1;
+  background:
+    linear-gradient(90deg, #fff8e9 5%, transparent 76%),
+    var(--story-hero) right 55% / auto 245% no-repeat;
+}
+.story-banner .eyebrow {
+  color: var(--bronze);
+  letter-spacing: 0.16em;
+}
+.story-banner h1 {
+  margin-block: 3px;
+}
+.story-sidebar {
+  border-top: 4px solid var(--accent);
+}
+.story-stage,
+.board-viewport {
+  background-color: #f3ead9;
+}
+.story-board
+  .story-cell:not(
+    .is-flagged,
+    .is-triggered,
+    .story-bridge-plank,
+    [data-story-mechanism],
+    .is-teaching
+  ) {
+  border-color: #b4a58888;
+}
+.story-cell.is-site .story-site-label {
+  font-size: clamp(11px, calc(var(--cell) * 0.19), 19px);
+  line-height: 1.3;
+  color: var(--night);
+  background: #fff9e9;
+  border-color: #c5ad82;
+  box-shadow: 0 1px 2px #8058392a;
+}
+.story-clue-badge {
+  border-color: #c7b18e;
+}
+.story-board .story-cell:hover {
+  outline: 2px solid #946b34;
+  outline-offset: -2px;
+}
+.story-dock,
+.action-dock {
+  border-top: 2px solid #baa072;
+  background: var(--dock-surface);
+  box-shadow: 0 -4px 16px #28160010;
+}
+.action-dock .dock-slot,
+.story-dock-inner > button,
+.secondary-button,
+.facility-close,
+.campaign-world-return,
+.recollection-summary button,
+.recollection-back,
+.river-control,
+.story-quest summary,
+.story-quest-bubble {
+  background: #fff9ef;
+  color: var(--ink);
+  border-color: #c1ae89;
+  border-radius: 8px;
+}
+.action-dock .dock-slot small {
+  color: inherit;
+}
+.action-dock .dock-slot:is([aria-pressed='true'], .mode-cycle),
+.story-primary,
+.dialogue-next,
+.primary-button,
+.story-modes button[aria-pressed='true'],
+.river-control[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fffaf0;
+  border-color: #273c6c;
+  border-radius: 8px;
+}
+.dialogue-next:hover,
+.primary-button:hover,
+.story-primary:hover {
+  background: var(--night);
+}
+.campaign-world-return:hover,
+.recollection-summary button:hover,
+.secondary-button:hover,
+.river-control:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+:is(
+  .causeway-card,
+  .campaign-lesson,
+  .keelcrab-panel,
+  .river-survey-key,
+  .power-objective,
+  .pressure-objective,
+  .rail-objective,
+  .convoy-objective,
+  .signal-objective,
+  .story-wallet,
+  .story-vitals
+) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  border-radius: 9px;
+}
+.causeway-card.is-held,
+.recollection-choice:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.causeway-card small,
+.causeway-hint,
+.pressure-objective small,
+.river-survey-key small {
+  color: var(--muted);
+}
+.recollection-choice input,
+progress {
+  accent-color: var(--accent);
+}
+dialog.dialogue-bar[open] {
+  border-color: #b89762;
+  box-shadow: 0 -6px 30px #1e26352b;
+}
+.dialogue-copy strong {
+  font-family: var(--display);
+  font-size: 19px;
+}
+@media (max-height: 850px) {
+  .story-banner {
+    min-height: 0;
+    padding: 12px 24px;
+    margin-bottom: 12px;
+  }
+  .story-banner h1 {
+    font-size: 26px;
+  }
+  .variant-content > .variant-status,
+  .variant-content > .variant-note {
+    margin-block: 4px;
+  }
+}
+
+@media (min-width: 851px) and (max-height: 800px) {
+  .home-main {
+    padding: 16px 0;
+  }
+  .home-heading {
+    margin-bottom: 16px;
+  }
+  .destination-card .destination-copy {
+    min-height: 0;
+    padding: 18px 24px;
+  }
+  .home-footer {
+    padding-block: 14px;
+  }
+}

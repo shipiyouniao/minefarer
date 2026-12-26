@@ -1,3 +1,5 @@
+import { variantCopy } from './variant-copy.js'
+import { mountBoardViewport, followTile } from './board-viewport.js'
 import type { BoardInputMode } from '../types/ui.js'
 import type { NavigationKey, NavigationResult } from '../types/ui.js'
 import type { InteractionCue } from '../types/audio.js'
@@ -17,6 +19,7 @@ import { boardControlsTemplate } from './board-controls.js'
 export class AppView {
   private readonly root: HTMLElement
   private readonly onDialogClose: () => void
+  private releaseBoard?: () => void
   private board: BoardView | null = null
   private menu: LanguageMenu | null = null
   private readonly onLanguageChange: (language: Language) => void
@@ -55,6 +58,7 @@ export class AppView {
     document.title = `${messages.title} · Minefarer`
     this.menu?.dispose()
     this.resizing.disconnect()
+    this.releaseBoard?.()
     this.root.innerHTML = appTemplate(state, language, inputMode)
     this.element('.layout').classList.toggle('wide-board', state.game.config.width > 20)
     this.menu = new LanguageMenu(
@@ -63,6 +67,17 @@ export class AppView {
       this.onFeedback,
     )
     this.board = new BoardView(this.element('#board'), state.game.config, focusIndex)
+    this.releaseBoard = mountBoardViewport(this.root)
+    const zoom = this.element<HTMLButtonElement>('[data-control="zoom"]')
+    zoom.addEventListener('click', () => {
+      const large = this.element('.board-shell').classList.toggle('enlarged-boards')
+      const label = large ? variantCopy(language).fit : variantCopy(language).zoom
+      zoom.title = label
+      zoom.setAttribute('aria-label', label)
+      zoom.setAttribute('aria-pressed', String(large))
+      zoom.querySelector('span')!.textContent = large ? '−' : '+'
+      followTile(this.root.querySelector('.cell[tabindex="0"]'), true)
+    })
     this.resizing.observe(this.element('.board-viewport'))
     this.resizing.observe(this.element('#board'))
     this.updateOverflowHint()
@@ -183,6 +198,7 @@ export class AppView {
 
   /** Release the mounted DOM when the application is disposed or hot-reloaded. */
   dispose(): void {
+    this.releaseBoard?.()
     this.resizing.disconnect()
     this.menu?.dispose()
     this.menu = null

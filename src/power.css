@@ -73,7 +73,7 @@
   min-width: 0;
   position: relative;
   border-radius: 5px;
-  background: #e9efe7;
+  background: var(--surface-alt);
   color: #426d53;
   font-size: 1.2rem;
 }
@@ -162,12 +162,4 @@
   border-top: 2px solid #b9edf0;
   background: linear-gradient(#5caeb6a6, #2c718799);
   border-radius: 40% 40% 0 0;
-}
-
-/* Large authored chambers also fit the desktop's height; manual zoom stays available. */
-@media (min-width: 1000px) {
-  .variant-board-panel
-    .board:is([data-power-purpose='drainage'], [data-power-purpose='restoration']) {
-    --cell-max: clamp(28px, calc((100svh - 480px) / var(--power-rows) - var(--gap)), 64px);
-  }
 }

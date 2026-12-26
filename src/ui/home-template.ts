@@ -2,7 +2,6 @@ import { message, translations } from '../i18n.js'
 import { icon } from '../icons.js'
 import type { Language } from '../types/localization.js'
 import type { FreeMode, MenuPage } from '../types/navigation.js'
-import { spriteImage } from './dungeon-sprites.js'
 import { FREE_MODES, routeHref } from './navigation.js'
 import { sharedStyles } from './shared-styles.js'
 import { brandTemplate, languageMenuTemplate } from './templates.js'
@@ -45,13 +44,11 @@ function modeIllustration(mode: FreeMode): string {
 function homeCards(language: Language): string {
   return `<div class="home-destinations">
     <a class="destination-card destination-expedition" data-route href="${routeHref({ page: 'story' }, language)}">
-      <span class="destination-index" aria-hidden="true">01 / EXPEDITION</span>
-      <div class="expedition-art" aria-hidden="true"><span class="expedition-orbit"></span>${spriteImage('player', 'home-explorer')}${spriteImage('exit', 'home-stairs')}</div>
+      <div class="expedition-art" aria-hidden="true"><img src="${import.meta.env.BASE_URL}assets/story/camp-banner.png" alt=""></div>
       <div class="destination-copy"><h2>${variantCopy(language).expedition}</h2><p>${message(language, 'home.expedition-note')}</p></div>
       <span class="destination-enter">${message(language, 'home.enter-expedition')}<span class="destination-arrow">${icon('arrow')}</span></span>
     </a>
     <a class="destination-card destination-free glass-panel" data-route href="${routeHref({ page: 'free' }, language)}">
-      <span class="destination-index" aria-hidden="true">02 / FREE PLAY</span>
       <div class="free-art" aria-hidden="true">${modeIllustration('classic')}<span class="free-art-flag">${icon('flag')}</span></div>
       <div class="destination-copy"><h2>${message(language, 'home.free')}</h2><p>${message(language, 'home.free-note')}</p></div>
       <span class="destination-enter">${message(language, 'home.choose-mode')}<span class="destination-arrow">${icon('arrow')}</span></span>
@@ -68,6 +65,6 @@ function freeCards(language: Language): string {
 export function homeTemplate(page: MenuPage, language: Language, sound: boolean): string {
   const t = translations[language]
   return `<header class="site-header ${sharedStyles['site-header']}"><div class="header-identity">${brandTemplate(language)}${page === 'free' ? `<a class="route-back" data-route href="${routeHref({ page: 'home' }, language)}">${icon('arrow')}<span>${message(language, 'home.back')}</span></a>` : ''}</div><nav aria-label="${message(language, 'home.settings')}"><button class="icon-button ${sharedStyles['icon-button']}" data-home-sound aria-label="${sound ? t.soundOn : t.soundOff}" aria-pressed="${sound}">${icon(sound ? 'volume' : 'volumeOff')}</button>${languageMenuTemplate(language)}</nav></header>
-    <main class="home-main" data-menu="${page}"><div class="home-heading"><p class="home-eyebrow">MINEFARER</p><h1 tabindex="-1" data-route-heading>${page === 'home' ? message(language, 'home.title') : message(language, 'home.free')}</h1><p>${page === 'home' ? message(language, 'home.note') : message(language, 'home.directory-note')}</p></div>${page === 'home' ? homeCards(language) : freeCards(language)}</main>
+    <main class="home-main" data-menu="${page}"><div class="home-heading"><h1 tabindex="-1" data-route-heading>${page === 'home' ? 'Minefarer' : message(language, 'home.free')}</h1><p>${page === 'home' ? message(language, 'home.note') : message(language, 'home.directory-note')}</p></div>${page === 'home' ? homeCards(language) : freeCards(language)}</main>
     <footer class="home-footer"><span>${message(language, 'home.saved')}</span><a href="https://github.com/shipiyouniao/minefarer" target="_blank" rel="noopener noreferrer">${t.source} ↗</a></footer>`
 }

@@ -70,16 +70,20 @@ try {
         await page.setViewportSize(viewport)
         await page.waitForTimeout(120)
         const size = await page.locator('.convoy-board').evaluate((board) => ({
-          rows: Number(board.style.getPropertyValue('--naval-rows')),
+          rows: Number(board.style.getPropertyValue('--rows')),
           cell: board.querySelector('.cell').getBoundingClientRect().width,
           boat: board.querySelector('.convoy-boat').getBoundingClientRect().width,
           width: board.getBoundingClientRect().width,
+          scrollWidth: board.closest('.board-viewport').scrollWidth,
           viewport: board.closest('.board-viewport').clientWidth,
         }))
         assert.equal(size.rows, floor === 4 ? 23 : floor === 3 ? 15 : 13)
-        assert.ok(size.cell > 5 && size.cell < 100, JSON.stringify(size))
+        assert.ok(size.cell >= (width < 760 ? 38 : 30) && size.cell <= 120, JSON.stringify(size))
         assert.ok(size.boat <= size.cell + 1, JSON.stringify(size))
-        assert.ok(size.width <= size.viewport + 2, JSON.stringify(size))
+        assert.ok(
+          size.width <= (width >= 1440 ? size.viewport : size.scrollWidth) + 2,
+          JSON.stringify(size),
+        )
       }
       if (floor === 4) await page.screenshot({ path: `.native/harbor-settled-${width}.png` })
       assert.deepEqual(errors, [])

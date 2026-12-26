@@ -86,6 +86,16 @@ try {
     const press = async (locator) => (touch ? locator.tap() : locator.click())
     const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
     const dismiss = async () => {
+      const shot = page.locator('dialog.encounter-stage[open]')
+      if (await shot.count()) {
+        assert.equal(
+          await page
+            .locator('dialog.expedition-dialog[open], dialog.signal-dialogue[open]')
+            .count(),
+          0,
+        )
+        await press(shot.locator('button'))
+      }
       for (let i = 0; i < 20 && (await page.locator('[data-signal-next]').count()); i++)
         await press(page.locator('[data-signal-next]'))
       assert.equal(await page.locator('dialog.signal-dialogue[open]').count(), 0)
@@ -220,10 +230,11 @@ try {
           const cells = [...board.querySelectorAll('.cell')]
           const size = cells[0].getBoundingClientRect()
           return {
-            rows: board.style.getPropertyValue('--naval-rows'),
+            rows: board.style.getPropertyValue('--rows'),
             cellWidth: size.width,
             cellHeight: size.height,
             width: board.getBoundingClientRect().width,
+            scrollWidth: board.closest('.board-viewport').scrollWidth,
             viewport: board.closest('.board-viewport').clientWidth,
           }
         })
@@ -232,10 +243,15 @@ try {
           'Settlement retains the chart row count after the dock disappears',
         )
         assert.ok(
-          settled.cellWidth > 5 && settled.cellWidth < 100 && settled.cellHeight < 100,
+          settled.cellWidth >= (touch ? 38 : 30) &&
+            settled.cellWidth <= 120 &&
+            settled.cellHeight <= 120,
           JSON.stringify(settled),
         )
-        assert.ok(settled.width <= settled.viewport + 2, JSON.stringify(settled))
+        assert.ok(
+          settled.width <= (width >= 1440 ? settled.viewport : settled.scrollWidth) + 2,
+          JSON.stringify(settled),
+        )
         await page.locator('dialog[open] [data-control="descend"]').waitFor()
         await press(page.locator('dialog[open] [data-control="descend"]'))
         if (floor === 1) {

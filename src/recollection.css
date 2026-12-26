@@ -115,9 +115,6 @@
 .recollection-loadout p {
   margin-top: 0.35rem;
 }
-[data-story-scene='reed-camp'] .story-board {
-  background: linear-gradient(145deg, #d8e2cb, #c8ddd7);
-}
 [data-story-scene='reed-camp'] .story-river {
   background: #a1c9c8;
 }
@@ -191,7 +188,7 @@
   border: 1px solid var(--line);
   border-radius: 1.5rem;
   color: var(--ink);
-  background: #f7faf4;
+  background: var(--surface);
   box-shadow: 0 24px 90px #183a3438;
   overflow: hidden;
 }
@@ -207,11 +204,11 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 0.75rem;
-  background: #e5eddf;
+  background: var(--surface-alt);
   border: 1px solid var(--line);
 }
 .facility-close:hover {
-  background: #d6e4cd;
+  background: var(--accent-soft);
 }
 .camp-facility .story-service {
   margin: 0;
@@ -249,12 +246,12 @@
   padding: 1rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #eaf0e5;
+  background: var(--surface-alt);
   text-align: left;
 }
 .recollection-summary button:hover,
 .recollection-back:hover {
-  background: #dce9d4;
+  background: var(--accent-soft);
 }
 .recollection-summary button:focus-visible {
   outline: 2px solid #488679;
@@ -265,7 +262,7 @@
 .recollection-back {
   padding: 0.5rem 1rem;
   border-radius: 0.75rem;
-  background: #eaf0e5;
+  background: var(--surface-alt);
   margin-bottom: 1rem;
 }
 .recollection-actions {
@@ -362,7 +359,7 @@
   margin-bottom: 1.25rem;
   border: 1px solid #ccdcd2;
   border-radius: 1rem;
-  background: #edf4ee;
+  background: var(--surface-alt);
   color: #294b42;
 }
 .loadout-budget strong {
@@ -410,9 +407,9 @@
   justify-content: center;
   gap: 0.75rem;
   padding: 2rem 0.6rem 1rem;
-  border: 1px solid #d3dfd7;
+  border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #f6faf7;
+  background: var(--surface);
   color: #36554b;
   cursor: pointer;
   transition:
@@ -426,14 +423,14 @@
   object-fit: contain;
 }
 .loadout-tile:hover {
-  background: #eaf2eb;
+  background: var(--accent-soft);
   border-color: #6b9681;
   transform: translateY(-2px);
 }
 .loadout-tile[aria-pressed='true'] {
   border-color: #476cba;
   box-shadow: inset 0 0 0 1px #476cba;
-  background: #eff3fa;
+  background: var(--accent-soft);
 }
 .loadout-tile:focus-visible {
   outline: 3px solid #668bc8;
@@ -443,7 +440,7 @@
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
-  background: #e8eee4;
+  background: var(--surface-alt);
   color: #516748;
   border: 1px solid #c9d7bc;
   border-radius: 0.5rem;
@@ -459,10 +456,10 @@
   font-weight: 800;
 }
 .loadout-detail {
-  border: 1px solid #d3dfd7;
+  border: 1px solid var(--line);
   border-radius: 1.25rem;
   padding: 1.5rem;
-  background: #f6faf7;
+  background: var(--surface);
   min-width: 0;
 }
 .loadout-detail > img {
@@ -554,13 +551,13 @@
 }
 .atlas-camp-card button {
   padding: 0.45rem 0.65rem;
-  border: 1px solid #b8c9af;
+  border: 1px solid #bfa87f;
   border-radius: 0.6rem;
-  background: #e7efdf;
+  background: var(--surface-alt);
   cursor: pointer;
 }
 .atlas-camp-card button:hover {
-  background: #d3e4c9;
+  background: var(--accent-soft);
 }
 .atlas-camp-card button:disabled {
   opacity: 0.5;

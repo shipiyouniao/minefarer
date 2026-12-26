@@ -9,49 +9,6 @@ import { mountAnchoredLesson } from './anchored-lesson.js'
 import type { Expedition, ExpeditionAction } from '../types/variants.js'
 import type { Language } from '../types/localization.js'
 
-/** Fit naval charts even after settlement removes the dock; release measurements on disposal. */
-export function mountRiverDock(root: HTMLElement): (() => void) | null {
-  const dock = root.querySelector<HTMLElement>('.action-dock:has(.river-controls)')
-  const app = root.closest<HTMLElement>('#app')
-  const chart = root.querySelector<HTMLElement>('.convoy-board, .keelcrab-board, .causeway-board')
-  if (!app || (!dock && !chart)) return null
-  const previous = app.style.getPropertyValue('--dock-space')
-  // The measured dock reserves host space; it must not use that result as its own minimum.
-  const minimum = dock?.style.minHeight ?? ''
-  if (dock) dock.style.minHeight = '0px'
-  const host = root.closest<HTMLElement>('.ruleset-host')
-  if (chart)
-    chart.style.setProperty(
-      '--naval-rows',
-      String(Math.max(1, chart.querySelectorAll('.board-row').length)),
-    )
-  /** Font loading, translation and resizing can all change the fixed dock's height. */
-  const measure = (): void => {
-    if (dock)
-      app.style.setProperty('--dock-space', `${Math.ceil(dock.getBoundingClientRect().height)}px`)
-    if (chart) {
-      // Ignore the scroll position so choosing an order cannot make the board grow as it scrolls.
-      const top = chart.getBoundingClientRect().top + (host?.scrollTop ?? 0)
-      chart.style.setProperty(
-        '--naval-height',
-        `${Math.max(240, (dock?.getBoundingClientRect().top ?? host?.getBoundingClientRect().bottom ?? window.innerHeight) - top - 24)}px`,
-      )
-    }
-  }
-  measure()
-  const observer = new ResizeObserver(measure)
-  if (dock) observer.observe(dock)
-  if (host && chart) observer.observe(host)
-  window.addEventListener('resize', measure)
-  return () => {
-    observer.disconnect()
-    window.removeEventListener('resize', measure)
-    if (dock) dock.style.minHeight = minimum
-    if (previous) app.style.setProperty('--dock-space', previous)
-    else app.style.removeProperty('--dock-space')
-  }
-}
-
 /** One contextual instruction follows the real boat state, without duplicating quest prose. */
 export function pressureHint(language: Language, run: Expedition): string {
   if (run.encounter?.kind === 'keelcrab') return message(language, 'keelcrab.choose')

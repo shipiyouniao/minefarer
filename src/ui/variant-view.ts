@@ -1,3 +1,4 @@
+import { mountBoardViewport, followTile } from './board-viewport.js'
 import { renderRiverPassenger } from './pressure-view.js'
 import { renderCauseway } from './causeway-view.js'
 import { renderKeelcrab } from './keelcrab-view.js'
@@ -69,6 +70,7 @@ export class VariantView {
   private walking: Animation | null = null
   private resize: ResizeObserver | null = null
   private config: Config | null = null
+  private releaseBoard?: () => void
   private enlarged = false
   private floorIdentity: string | null = null
   private expedition: Expedition | null = null
@@ -157,7 +159,7 @@ export class VariantView {
       this.expeditionDialog.open ||
       Boolean(
         this.root.querySelector(
-          'dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
+          'dialog.encounter-stage[open], dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
         ),
       )
     )
@@ -179,9 +181,16 @@ export class VariantView {
   }
 
   /** Replace content and restore a still-existing control or cell focus after repaint. */
-  render(html: string, a: Game | null, b: Game | null, expedition: Expedition | null): void {
+  render(
+    html: string,
+    a: Game | null,
+    b: Game | null,
+    expedition: Expedition | null,
+    deferResult = false,
+  ): void {
     this.resize?.disconnect()
 
+    this.releaseBoard?.()
     const previous = this.expedition
 
     this.animateClock = Boolean(
@@ -201,6 +210,7 @@ export class VariantView {
     const oldB = this.content
       .querySelector<HTMLElement>('[data-side="b"]')
       ?.closest<HTMLElement>('.board-viewport')
+    const visibleBefore = Boolean(oldA?.clientWidth)
     const scrollA = [oldA?.scrollLeft ?? 0, oldA?.scrollTop ?? 0]
     const scrollB = [oldB?.scrollLeft ?? 0, oldB?.scrollTop ?? 0]
     const identity = expedition
@@ -268,7 +278,8 @@ export class VariantView {
       this.content.querySelector('[data-side="b"]')?.setAttribute('aria-readonly', 'true')
     }
 
-    if (sameBoard) {
+    this.releaseBoard = mountBoardViewport(this.root)
+    if (sameBoard && visibleBefore) {
       this.content
         .querySelector('[data-side="a"]')
         ?.closest('.board-viewport')
@@ -278,6 +289,9 @@ export class VariantView {
         ?.closest('.board-viewport')
         ?.scrollTo(scrollB[0] ?? 0, scrollB[1] ?? 0)
     }
+
+    if (expedition && (!sameBoard || !visibleBefore || previous?.player !== expedition.player))
+      followTile(this.content.querySelector('.player-cell'), !sameBoard || !visibleBefore)
 
     const selector =
       cell !== undefined && (side === 'a' || side === 'b')
@@ -298,7 +312,7 @@ export class VariantView {
         .querySelector<HTMLElement>('.variant-status, .tactical-event, h1')
         ?.focus({ preventScroll: true })
 
-    this.expeditionDialog.render(expedition, this.content.hidden !== false)
+    this.expeditionDialog.render(expedition, this.content.hidden !== false || deferResult)
   }
 
   /** Update availability warnings and accessible sound/pause state independently of the board. */
@@ -550,6 +564,12 @@ export class VariantView {
   toggleZoom(): void {
     this.enlarged = !this.enlarged
     this.applyZoom()
+    followTile(
+      this.content.querySelector('.convoy-focus') ??
+        this.content.querySelector('.player-cell') ??
+        this.content.querySelector('.cell[tabindex="0"]'),
+      true,
+    )
   }
 
   /** Restore the chosen zoom after every content repaint. */
@@ -678,6 +698,7 @@ export class VariantView {
 
   /** Release native dialog and language listeners before removing the shell. */
   dispose(): void {
+    this.releaseBoard?.()
     this.cancelWalk()
     this.resize?.disconnect()
     this.listeners.abort()

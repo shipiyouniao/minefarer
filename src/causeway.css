@@ -14,12 +14,12 @@
   padding: 7px 10px;
   border: 1px solid #bacac0;
   border-radius: 12px;
-  background: #f8faf3;
+  background: var(--surface);
   flex: 1 1 175px;
 }
 .causeway-card.is-held {
   border-color: #4e806e;
-  background: #e3efe5;
+  background: var(--accent-soft);
 }
 .causeway-card strong,
 .causeway-card small {
@@ -124,7 +124,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  background: linear-gradient(90deg, #dce6ca 0 24%, #b7d2d2 25% 75%, #dce6ca 76%);
+  background: linear-gradient(90deg, #e9dabc 0 24%, #b7d2d2 25% 75%, #e9dabc 76%);
 }
 .causeway-diagram .causeway-plank-picture {
   transform: rotate(90deg);

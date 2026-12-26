@@ -1,3 +1,4 @@
+import { mountBoardViewport, followTile } from './board-viewport.js'
 import { stats } from '../game/engine.js'
 import { surveyLine } from '../game/survey.js'
 import { message, translations } from '../i18n.js'
@@ -26,6 +27,7 @@ export class SurveyView {
   private targetRow = -1
   private targetColumn = -1
   private paused = false
+  private readonly releaseBoard: () => void
   private enlarged = false
   private returnFocus: HTMLElement | null = null
 
@@ -63,6 +65,7 @@ export class SurveyView {
       String(Math.max(...state.rows.map((runs) => runs.length), 1)),
     )
 
+    this.releaseBoard = mountBoardViewport(root)
     this.dialog.addEventListener(
       'close',
       () => {
@@ -186,6 +189,7 @@ export class SurveyView {
     button.setAttribute('title', label)
     button.setAttribute('aria-pressed', String(this.enlarged))
     this.element('[data-control="zoom"] span').textContent = this.enlarged ? '−' : '+'
+    followTile(this.root.querySelector('.cell[tabindex="0"]'), true)
   }
 
   /** Privacy covers and modal dialogs also dismiss the language popover. */
@@ -225,6 +229,7 @@ export class SurveyView {
 
   /** Detach callbacks before removing a potentially open modal during restart or unmount. */
   dispose(): void {
+    this.releaseBoard()
     this.listeners.abort()
     this.menu.dispose()
     stopTutorial(this.dialog)

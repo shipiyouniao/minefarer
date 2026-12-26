@@ -128,7 +128,6 @@ html:has(.expedition-dialog[open]) {
 }
 .variant-board-panel .board,
 .variant-board-panel .board.dense {
-  --cell-max: clamp(48px, 4.2vw, 88px);
   position: relative;
 }
 .variant-board-panel .cell {
@@ -278,19 +277,6 @@ dialog > p {
   .variant-board-panel .board-viewport {
     padding: 22px 12px;
   }
-}
-.variant-board-panel .board {
-  --fit-cell: min(
-    var(--cell-max),
-    calc((100cqi - (var(--columns) - 1) * var(--gap) - 1px) / var(--columns))
-  );
-  --cell: var(--fit-cell);
-}
-.enlarged-boards .board-viewport {
-  max-height: 70vh;
-}
-.enlarged-boards .board {
-  --cell: max(44px, calc(var(--fit-cell) * 1.4));
 }
 .board .cell.tactical-danger {
   background-image: repeating-linear-gradient(

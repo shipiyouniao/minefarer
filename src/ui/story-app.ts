@@ -1,3 +1,5 @@
+import { variantCopy } from './variant-copy.js'
+import { mountBoardViewport, followTile } from './board-viewport.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
 import { causewayLines } from './causeway-view.js'
 import { pendingPressureScene } from '../game/pressure-story.js'
@@ -59,6 +61,8 @@ export class StoryApp implements MountedGame {
   private readonly onLanguage: (language: Language) => void
   private language: Language
   private recollection: RecollectionApp | null = null
+  private releaseBoard?: () => void
+  private enlarged = false
   private service: CampScreen | null = null
   private conversation: 'guide' | 'road' | null = null
   private flagMode = false
@@ -132,6 +136,7 @@ export class StoryApp implements MountedGame {
 
   /** Cancel presentation only; accepted movement was already checkpointed by the session. */
   dispose(): void {
+    this.releaseBoard?.()
     this.recollection?.dispose()
     this.disposeLesson?.()
     this.transition.cancel()
@@ -223,7 +228,37 @@ export class StoryApp implements MountedGame {
 
     this.recollection?.dispose()
     this.recollection = null
+    const old = this.root.querySelector('.story-viewport')
+    const offset = [old?.scrollLeft ?? 0, old?.scrollTop ?? 0]
+    const previous = old?.querySelector<HTMLElement>('.story-traveler')?.dataset['player']
+    const same =
+      this.root.querySelector<HTMLElement>('.story-main')?.dataset['storyScene'] ===
+      state.board.scene.id
+    this.releaseBoard?.()
     this.root.innerHTML = storyTemplate(state)
+    const stage = this.root.querySelector<HTMLElement>('.story-stage')!
+    const viewport = stage.querySelector<HTMLElement>('.story-viewport')!
+    const zoom = stage.querySelector<HTMLButtonElement>('[data-control="zoom"]')!
+    /** Keep the player's current shore in view while changing scale. */
+    const scale = (): void => {
+      stage.classList.toggle('enlarged-boards', this.enlarged)
+      const label = this.enlarged ? variantCopy(this.language).fit : variantCopy(this.language).zoom
+      zoom.title = label
+      zoom.setAttribute('aria-pressed', String(this.enlarged))
+      zoom.setAttribute('aria-label', label)
+      zoom.querySelector('span')!.textContent = this.enlarged ? '−' : '+'
+    }
+    scale()
+    this.releaseBoard = mountBoardViewport(this.root)
+    if (same && old) viewport.scrollTo(offset[0]!, offset[1]!)
+    const traveler = viewport.querySelector<HTMLElement>('.story-traveler')
+    if (!same || previous !== String(state.player)) followTile(traveler, !same)
+    zoom.addEventListener('click', (event) => {
+      event.stopPropagation()
+      this.enlarged = !this.enlarged
+      scale()
+      followTile(traveler, true)
+    })
     const facility = this.root.querySelector<HTMLDialogElement>('dialog.camp-facility')
     facility?.showModal()
     facility?.addEventListener(
@@ -1204,6 +1239,7 @@ export class StoryApp implements MountedGame {
     if (Math.abs(delta) === 1 && Math.floor(target / width) !== Math.floor(index / width)) return
 
     this.focusCell(target)
+    followTile(this.root.querySelector('[data-story-cell][tabindex="0"]'))
     this.sounds.play('navigate')
   }
 

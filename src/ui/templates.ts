@@ -1,3 +1,5 @@
+import { boardZoomTemplate } from './board-zoom.js'
+import { variantCopy } from './variant-copy.js'
 import { sharedStyles } from './shared-styles.js'
 import { gameplayStyles } from './gameplay-styles.js'
 import { DIFFICULTIES, RANKED_DIFFICULTIES } from '../game/difficulty.js'
@@ -178,6 +180,7 @@ export function appTemplate(
               <strong id="best">—</strong>
             </div>
           </div>
+          <div class="classic-zoom">${boardZoomTemplate(variantCopy(language).zoom)}</div>
           <div class="board-play-area">
             <div
               class="action-dock ${gameplayStyles['action-dock']} compact-dock ${gameplayStyles['compact-dock']}"
