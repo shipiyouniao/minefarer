@@ -12,6 +12,40 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'drive':
+      case 'reverse': {
+        const direction = icon === 'drive' ? 1 : -1
+        put(block, wood, 0, 0.088, 0, 0.73, 0.18, 0.52)
+        for (const s of [-1, 1]) put(block, brass, s * 0.225, 0.33, 0, 0.1, 0.52, 0.34)
+        put(timber, wood, 0, 0.42, 0, 0.36, 0.56, 0.36, 0, Math.PI * 0.5)
+        put(block, slate, direction * 0.37, 0.53, 0, 0.11, 0.36, 0.11)
+        put(
+          sphere,
+          direction > 0 ? '#42fdc4' : '#ff9121',
+          direction * 0.37,
+          0.73,
+          0,
+          0.189,
+          0.185,
+          0.182,
+        )
+        break
+      }
+      case 'plate':
+        put(block, brass, 0, 0.06, 0, 0.7, 0.12, 0.71)
+        put(block, t.lit ? '#79ffc1' : '#d94827', 0, 0.14, 0, 0.56, 0.08, 0.59)
+        break
+      case 'port':
+        for (const x of [-0.387, 0.387])
+          for (const z of [-0.34, 0.34]) {
+            put(timber, wood, x, 0.13, z, 0.113, 0.55, 0.113)
+            put(timber, brass, x, 0.319, z, 0.129, 0.079, 0.129)
+          }
+        break
+      case 'bank':
+        put(block, '#b58453', 0, -0.248, 0, 1, 0.411, 1)
+        put(block, t.i % 3 ? '#b0a566' : '#b6ac73', 0, -0.057, 0, 0.996, 0.08, 0.996)
+        break
       case 'masonry':
         for (let j = 0; j < 3; j++) {
           const c = j === 2 ? '#afa699' : '#736776'

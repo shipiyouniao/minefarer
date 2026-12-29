@@ -141,6 +141,10 @@ export const enMessages: MessageCatalog = {
   'field.readyFoe': 'Engage',
   'field.feint': 'Dodges',
   'field.loading': 'Unfolding the map…',
+  'field.quickSpan':
+    'Tap the dashes on the water or a gold ring across the channel to build. Tap the bridge to take it back.',
+  'field.spanHelp':
+    'Short planks span two tiles, long ones four. Tap a gold ring to build. Before lifting a bridge, walk to the bank you want to keep.',
   'stage.skip': 'Skip scene',
   'stage.cleared': 'Battle over',
   'stage.crossed': 'Stage clear',

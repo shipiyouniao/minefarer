@@ -23,7 +23,7 @@ export function createField(hooks, initial) {
   scene.followCenter = () => {
     const p = follow()
     const target = scene.view.tiles[scene.view.lesson]
-    if (target && scene.w < 700) {
+    if (target && !scene.view.convoy && scene.w < 700) {
       p.x = target.x
       p.z = target.z
     }
@@ -157,6 +157,7 @@ export function createField(hooks, initial) {
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointerdown = (e) => {
+    element.parentElement?.querySelector('.field-choice')?.remove()
     if (hooks.blocked()) return
     canvas.setPointerCapture(e.pointerId)
     const p = coords(e)
@@ -271,6 +272,10 @@ export function createField(hooks, initial) {
         scene.yaw = -0.12
         scene.offset = frame.width < 14 ? (scene.w > scene.h * 1.2 ? 0.07 : -0.12) : 0
         scene.focus.copy(scene.followCenter())
+        if (frame.convoy) {
+          scene.yaw = 0
+          scene.overview()
+        }
       }
       hover(null)
     },
@@ -303,6 +308,12 @@ export function createField(hooks, initial) {
     },
     aim(x, z) {
       scene.focusOn?.({ x, z })
+    },
+    point(i) {
+      return scene.view.tiles[i] ? scene.tileAnchor(i) : null
+    },
+    sail(paths) {
+      return scene.fleet?.sail(paths) ?? Promise.resolve()
     },
     hit(x, y) {
       const b = canvas.getBoundingClientRect()

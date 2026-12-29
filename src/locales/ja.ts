@@ -134,6 +134,9 @@ export const jaMessages: MessageCatalog = {
   'field.readyFoe': '戦う',
   'field.feint': '回避回数',
   'field.loading': '地図を広げています…',
+  'field.quickSpan': '水面の点線か対岸の金の輪を押すと橋を架けられる。橋板を押すと回収できる。',
+  'field.spanHelp':
+    '短い板は2マス、長い板は4マスに届く。金の輪で橋を架け、残りたい岸に渡ってから回収しよう。',
   'stage.skip': '演出をスキップ',
   'stage.cleared': '戦闘終了',
   'stage.crossed': '探索完了',

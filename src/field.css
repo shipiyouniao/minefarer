@@ -1327,3 +1327,85 @@
     padding: 8px 9px;
   }
 }
+
+.in-dungeon .field-choice {
+  position: absolute;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #142942f5;
+  box-shadow: 0 5px 22px #09142466;
+  max-width: 95%;
+  border: 1px solid #f3cd8a;
+}
+.in-dungeon .field-choice button {
+  cursor: pointer;
+  padding: 9px 13px;
+  color: #ffebc7;
+  background: #284766;
+  border: 1px solid #728897;
+  border-radius: 8px;
+  font-weight: 650;
+}
+.in-dungeon .field-choice button:first-child {
+  background: #ffcf82;
+  color: #152437;
+}
+.in-dungeon .field-choice button:hover {
+  filter: brightness(1.2);
+}
+.in-dungeon .field-choice button:last-child {
+  background: none;
+  border: 0;
+}
+.in-dungeon .dungeon-field .river-survey-key {
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  z-index: 2;
+  background: #142942ed;
+  border-radius: 10px;
+  color: #fff0ca;
+  max-width: 96%;
+  padding: 6px 9px;
+  pointer-events: none;
+}
+.in-dungeon .river-survey-key small {
+  display: none;
+}
+.in-dungeon .river-survey-key .river-survey-legend {
+  font-size: 12px;
+  color: inherit;
+}
+.in-dungeon .variant-board-panel:has(.convoy-board) .board-viewport {
+  display: block;
+}
+
+.in-dungeon .causeway-placement {
+  display: none;
+}
+.in-dungeon .causeway-controls {
+  align-content: center;
+}
+.in-dungeon .causeway-hint {
+  white-space: normal;
+  line-height: 1.35;
+}
+
+.in-dungeon .river-control[aria-pressed='true'] {
+  background: #284568;
+  color: #fff5dc;
+}
+.in-dungeon .river-survey-legend i.river-swatch.available {
+  background: #107f9a;
+  border: 2px solid #85f5ea;
+}
+.in-dungeon .river-survey-legend i.river-swatch.distant {
+  background: #283f62;
+}
+.in-dungeon .river-survey-legend i.river-swatch.revealed {
+  background: #98daf0;
+}

@@ -1,3 +1,4 @@
+import { Fleet } from './vessels.mjs'
 import * as T from 'three'
 import { props } from './landmarks.mjs'
 import { traveler } from './traveler.mjs'
@@ -133,7 +134,7 @@ function landscape(parent, view) {
     for (let x = -8; x < w + 8; x++) {
       const outside = Math.max(-x, -z, x - w + 1, z - h + 1)
       if (outside < (view.dungeon ? 1 : 0)) continue
-      if (view.dungeon && outside > 1 && outside < 3 && rng() < 0.3) continue
+      if (view.dungeon && outside === 2 && rng() < 0.3) continue
       if (view.dungeon && outside === 1) {
         add(rock, choice(stone), x, -0.49, z, 1.06, 0.95, 1.01, rng() * 4)
         if (rng() < 0.28) tuft(x, -0.15, z, 0.6)
@@ -642,6 +643,10 @@ export class Valley {
     this.labelHits = []
     const prev = this.view
     this.view = view
+    if (view.dungeon) {
+      this.fleet ??= new Fleet(this, terrainHeight)
+      this.fleet.draw(view)
+    }
     const { width: w, height: h, tiles } = view
     if (!prev || !sameFloor) {
       landscape(this.terrain, view)
@@ -664,7 +669,7 @@ export class Valley {
         tiles.filter((t) => prev.tiles[t.i]?.kind === 'closed' && t.kind === 'open'),
         here,
       )
-    this.hero.position.set(here.x, terrainHeight(here), here.z)
+    this.hero.position.set(here.x, terrainHeight(here) + (view.onboard ? 0.19 : 0), here.z)
     if (!prev || !sameFloor) this.focus.copy(this.followCenter())
     if (this.picker.instanceMatrix.count < tiles.length) {
       this.picker.dispose()
@@ -688,8 +693,103 @@ export class Valley {
   remesh() {
     clear(this.ground)
     const b = batch(this.ground)
+    for (const l of this.view.lines ?? []) {
+      for (let j = 1; j < l.path.length; j++) {
+        const a = this.view.tiles[l.path[j - 1]],
+          d = this.view.tiles[l.path[j]]
+        if (!a || !d) continue
+        const x = d.x - a.x,
+          z = d.z - a.z,
+          length = Math.hypot(x, z)
+        const y1 = terrainHeight(a),
+          y2 = terrainHeight(d)
+        for (const [size, ink, boost] of [
+          [0.128, '#163654', 0.061],
+          [0.078, l.color, 0.084],
+        ]) {
+          b.add(
+            block,
+            ink,
+            (a.x + d.x) * 0.5,
+            (y1 + y2) * 0.5 + boost,
+            (a.z + d.z) * 0.5,
+            size,
+            0.041,
+            Math.hypot(length, y1 - y2) + 0.045,
+            Math.atan2(x, z),
+            Math.atan2(y1 - y2, length),
+            0,
+            glass,
+          )
+        }
+      }
+    }
     for (const t of this.view.tiles) {
       if (this.view.dungeon) b.bind(t.i)
+      const groundY = terrainHeight(t)
+      if (t.cue) {
+        const y = groundY + 0.052
+        if (t.kind === 'water') {
+          for (let k = -1; k <= 1; k++)
+            b.add(
+              block,
+              t.cue === 'selected' ? '#ffbd47' : '#96d4c7',
+              t.x + 0.24 * k,
+              y,
+              t.z,
+              0.127,
+              0.034,
+              0.18,
+            )
+        } else {
+          const color =
+            t.cue === 'blocked'
+              ? '#ff5259'
+              : t.cue === 'survey'
+                ? '#79ffef'
+                : t.cue === 'landing'
+                  ? '#ffb342'
+                  : '#fff774'
+          b.add(ring, color, t.x, y, t.z, 0.91, 0.64, 0.91, 0, 0, 0, glass)
+        }
+      }
+      if (t.track) {
+        for (const n of t.track) {
+          const other = this.view.tiles[n],
+            dx = other.x - t.x,
+            dz = other.z - t.z
+          for (const k of [-1, 1])
+            b.add(
+              cube,
+              t.forecast ? '#fbac42' : '#686378',
+              t.x + dx * 0.25 + dz * 0.126 * k,
+              groundY + 0.02,
+              t.z + dz * 0.25 + dx * 0.126 * k,
+              dx ? 0.54 : 0.054,
+              0.027,
+              dx ? 0.054 : 0.54,
+            )
+        }
+      }
+      if (t.flow) {
+        const a = { north: Math.PI, south: 0, west: -Math.PI / 2, east: Math.PI / 2 }[t.flow]
+        for (const k of [-1, 1]) {
+          b.add(
+            block,
+            t.kind === 'open' ? '#326887' : '#a7e3ee',
+            t.x + Math.cos(a) * k * 0.095,
+            groundY + 0.018,
+            t.z - 0.235 - Math.sin(a) * k * 0.095,
+            0.237,
+            0.01,
+            0.038,
+            a + k * 0.51,
+            0,
+            0,
+            glass,
+          )
+        }
+      }
       if (!['rock', 'water'].includes(t.kind)) tileGeometry(b, t, terrainHeight(t))
       else if (t.icon && t.icon !== 'tree') landmark(b, t, 0)
       else if (
@@ -1063,7 +1163,9 @@ export class Valley {
     if (label) return label.index
     this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
     const hit = this.movingHit(this.ray.intersectObject(this.picker, false)[0])
-    const travelerHit = this.ray.intersectObject(this.hero, true)[0]
+    const ship = this.fleet?.pick(this.ray)
+    if (ship && (!hit || ship.distance <= hit.distance)) return ship.index
+    const travelerHit = this.hero.visible ? this.ray.intersectObject(this.hero, true)[0] : undefined
     for (const part of this.ray.intersectObjects(this.props, false)) {
       if (
         (hit && part.distance > hit.distance) ||
@@ -1076,7 +1178,7 @@ export class Valley {
     if (travelerHit && (!hit || travelerHit.distance < hit.distance)) return this.view.player
     if (hit?.object === this.sinking) return this.sinking.userData.owners[hit.instanceId]
     const t = hit ? this.view.tiles[hit.instanceId] : null
-    return t && t.kind !== 'rock' && t.kind !== 'water' ? t.i : null
+    return t && t.kind !== 'rock' && (t.kind !== 'water' || t.cue) ? t.i : null
   }
   screen(x, y, z) {
     const v = new T.Vector3(x, y, z).project(this.camera)
@@ -1128,15 +1230,22 @@ export class Valley {
     // Paint signs under clues so even a tilted lane badge cannot hide a neighboring number.
     for (const t of tiles) {
       if (t.kind === 'water') continue
-      if (t.label && (!this.top || t.icon || this.h / this.distance() > 17)) {
-        const badge = t.icon || t.number || t.mark || t.kind === 'flag'
+      if (
+        t.label &&
+        (!this.top || t.icon || t.dock || t.loose >= 0 || this.h / this.distance() > 17)
+      ) {
+        const badge = t.icon || t.number || t.mark || t.kind === 'flag' || t.dock
         const p = this.screen(t.x, terrainHeight(t) + (t.icon && !this.top ? 1.1 : 0.09), t.z)
         const projected = (this.h / this.distance()) * 1.45
         if (badge) {
           p.y -= projected * (t.icon && !this.top ? 0.2 : 0.26)
           p.x -= projected * 0.16
         }
-        if (t.i === this.view.player) {
+        if (t.dock) {
+          p.x += projected * 0.19
+          p.y += projected * 0.68
+        }
+        if (t.i === this.view.player && !t.dock) {
           p.x -= projected * 0.31
           p.y -= projected * 0.31
         }
@@ -1175,7 +1284,9 @@ export class Valley {
       const dist = this.camera.position.distanceTo(new T.Vector3(t.x, y, t.z))
       const cell = this.h / (2 * dist * Math.tan(this.camera.fov * rad * 0.5))
       const tight = this.top || cell < 27
-      const movingOver = Math.hypot(t.x - hero.position.x, t.z - hero.position.z) < 0.57
+      const movingOver =
+        Math.hypot(t.x - hero.position.x, t.z - hero.position.z) < 0.57 ||
+        this.view.fleet?.some((v) => v.index === t.i)
       // If a number projects onto the hood, move it to the far edge of its own tile.
       const dx = p.x - head.x,
         dy = p.y - head.y
@@ -1298,7 +1409,11 @@ export class Valley {
     return 0.285 * (1 - u * u * (3 - 2 * u))
   }
   surface(tile, now) {
-    return terrainHeight(tile) + this.slabHeight(tile.i, now)
+    return (
+      terrainHeight(tile) +
+      this.slabHeight(tile.i, now) +
+      (this.view.onboard && tile.dock ? 0.19 : 0)
+    )
   }
   stride(a, b, v, now, turn) {
     const floor = this.surface(a, now) * (1 - v) + this.surface(b, now) * v
@@ -1345,6 +1460,7 @@ export class Valley {
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
     this.animate(now, dt)
+    this.fleet?.animate(now)
     this.moveCurrent(now)
     this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
@@ -1357,18 +1473,21 @@ export class Valley {
     }
     if (this.dirty || this.changed.size || this.motion) {
       this.paintClues(now)
+      this.fleet?.drawRoutes()
       this.onChange()
     }
     this.lastDraw = now
     this.dirty = !!(
       this.motion ||
       this.cycle ||
+      this.fleet?.trip ||
       this.changed.size ||
       (this.follow && this.focus.distanceTo(this.followCenter()) > 0.002)
     )
   }
   dispose() {
     this.finishShift()
+    this.fleet?.stop()
     cancelAnimationFrame(this.frameHandle)
     this.observer.disconnect()
     for (const g of [this.terrain, this.ground, this.hints]) clear(g)

@@ -56,7 +56,20 @@ export function mountBoardViewport(root: HTMLElement): () => void {
       }
     }
   }
-  const observer = new ResizeObserver(measure)
+  let pendingMeasure = 0
+  const observer = new ResizeObserver(() => {
+    // A wrapping transport dock resizes the observed host and WebGL canvas together.
+    // Apply the reservation outside this delivery so the browser can notify both.
+    if (!host.classList.contains('stage-loading') && !ports[0]?.closest('.dungeon-field')) {
+      measure()
+      return
+    }
+    if (!pendingMeasure)
+      pendingMeasure = requestAnimationFrame(() => {
+        pendingMeasure = 0
+        measure()
+      })
+  })
   if (dock) observer.observe(dock)
   observer.observe(host)
   for (const element of root.querySelectorAll(
@@ -136,6 +149,7 @@ export function mountBoardViewport(root: HTMLElement): () => void {
   return () => {
     listeners.abort()
     observer.disconnect()
+    cancelAnimationFrame(pendingMeasure)
     if (app) {
       if (previous) app.style.setProperty('--dock-space', previous)
       else app.style.removeProperty('--dock-space')
