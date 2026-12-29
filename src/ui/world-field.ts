@@ -1,3 +1,6 @@
+import { dens, pursue } from '../game/wildlife.js'
+import type { Contact, Den } from '../types/wildlife.js'
+import { beastLabel } from './wildlife.js'
 import { Countryside, globalCell, steps, hike } from '../game/countryside.js'
 import { Trail, canCross, directions } from '../game/trail.js'
 import { width, height, index, layout } from '../game/wild-country.js'
@@ -113,7 +116,7 @@ export class WorldField {
   }
   /** Outside markers cannot open a new destination without its storyline gate. */
   outsideAt(i: number): boolean {
-    return !!this.visible[i] && !this.limits.has(i) && !this.gates.has(i)
+    return !!this.visible[i] && !this.tile(i)?.den && !this.limits.has(i) && !this.gates.has(i)
   }
   /** Use the last reachable story cell as the reversible point of entry. */
   back(): readonly number[] | null {
@@ -124,6 +127,43 @@ export class WorldField {
       (i) => i === this.base || (this.outsideAt(i) && this.trail.safe(i)),
     )
     return path
+  }
+  /** A keyboard-accessible alternative to clicking a moving model. */
+  nearby(city: PlaceId): Den | undefined {
+    return this.frame?.world?.animals.find((d) => d.area === city)
+  }
+  /** Only chase after an ordinary outdoor walk. Stay on surveyed, passable ground. */
+  hunt(walked: number): Contact | null {
+    const p = this.trail.position
+    if (p === null || !walked) return null
+    for (const d of this.frame?.world?.animals ?? []) {
+      const contact = pursue(d, p, walked, (n) => {
+        const tile = this.tile(n)
+        return (
+          this.outsideAt(n) &&
+          this.trail.safe(n) &&
+          !!tile &&
+          !tile.site &&
+          !tile.plot &&
+          !tile.den &&
+          !tile.icon
+        )
+      })
+      if (contact) return contact
+    }
+    return null
+  }
+  /** Never stand inside a creature or route through its square. */
+  approach(state: StoryViewState, d: Den): TrailAction | null {
+    return (
+      steps(d.home)
+        .flatMap((n) => {
+          if (!this.trail.safe(n) || this.tile(n)?.den) return []
+          const a = this.plan(state, n, false)
+          return a?.action === 'walk' ? [a] : []
+        })
+        .sort((a, b) => a.path.length - b.path.length)[0] ?? null
+    )
   }
   /** Return a legal approach through known local ground, followed by the outdoor segment. */
   plan(state: StoryViewState, i: number, secondary: boolean): TrailAction | null {
@@ -353,6 +393,25 @@ export class WorldField {
             bridge: { vertical: true },
           }
     }
+    const animals: Den[] = []
+    if (scene.id !== 'awakening')
+      for (const d of dens) {
+        const tile = tiles[d.home]
+        if (
+          !tile ||
+          !this.seen.has(d.area) ||
+          state.progress.hero?.clearedDens?.includes(d.home) ||
+          tile.plot ||
+          tile.place ||
+          tile.icon ||
+          tile.site ||
+          tile.kind !== 'open' ||
+          trail.position === d.home
+        )
+          continue
+        tiles[d.home] = { ...tile, den: d, title: beastLabel(l, d) }
+        animals.push(d)
+      }
     const changed: FieldTile[] = []
     // A completed ferry changes the chart even if the player stays in the same region.
     // Immutable paths let us compare the two sets of open roads by reference.
@@ -393,6 +452,7 @@ export class WorldField {
       player,
       lesson,
       world: {
+        animals,
         interior: tiles[player]?.plot?.shop?.inside.has(player)
           ? tiles[player]!.plot!.shop!.door
           : null,

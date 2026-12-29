@@ -39,6 +39,7 @@ export function createField(hooks, initial) {
     keyboard = null,
     finish
   function redraw() {
+    if (scene.combat?.current) return
     const t = scene.view.tiles[scene.view.lesson]
     if (t) {
       const p = scene.tileAnchor(t.i)
@@ -277,6 +278,10 @@ export function createField(hooks, initial) {
         }
         scene.walk(path, finish)
       })
+    },
+    clash(state) {
+      reset()
+      scene.combat?.show(state)
     },
     face(action) {
       if (action === 'follow') scene.track()

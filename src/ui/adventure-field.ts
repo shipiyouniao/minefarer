@@ -226,6 +226,11 @@ export class AdventureField {
     return !!this.view && !!this.frame?.world
   }
 
+  /** Temp battle framing never mutates the exploration camera preferences. */
+  clash(state: import('../types/wildlife.js').Clash | null): void {
+    this.view?.clash(state)
+  }
+
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {
     return this.view?.walk(path)

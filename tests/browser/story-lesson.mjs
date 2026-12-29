@@ -75,6 +75,34 @@ async function mark(page, index, touch) {
   await cdp.detach()
 }
 
+/** Exercise keyboard entry, immediate re-entry after retreat, and settlement on the first trail. */
+async function encounter(page, language, width, touch) {
+  const track = page.locator('.wild-track')
+  const panel = page.locator('dialog.wild-battle[open]')
+  const move = (name) => panel.locator(`[data-move="${name}"]`)
+
+  await track.press('Enter')
+  await move('begin').press('Enter')
+  await page.keyboard.press('Escape')
+  await track.press('Enter')
+  await move('begin').press('Enter')
+  assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await page.screenshot({
+    path: `.native/story-lesson-screenshots/${language}-${width}-encounter.png`,
+  })
+  for (const command of ['trick', 'dodge', 'strike', 'trick', 'dodge', 'strike']) {
+    if (touch) await move(command).tap()
+    else await move(command).press('Enter')
+  }
+  assert.equal(await panel.locator('button').count(), 1)
+  await move('leave').press('Enter')
+  assert.equal(await track.count(), 0)
+  await page.reload()
+  await page.locator('[data-story-scene="trail"]').waitFor()
+  assert.equal(await track.count(), 0)
+  assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
+}
+
 try {
   for (const [width, language] of [
     [320, 'zh'],
@@ -139,6 +167,7 @@ try {
     await page.locator('[data-story-scene="trail"]').waitFor()
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
+    await encounter(page, language, width, touch)
     assert.deepEqual(errors, [])
     await page.close()
     console.log(

@@ -7,6 +7,7 @@ export interface FieldTile {
   readonly number: number
   readonly mark?: string
   readonly icon?: string
+  readonly den?: import('./wildlife.js').Den
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
   readonly tint?: string
@@ -37,6 +38,7 @@ export interface Objective {
 }
 export interface FieldWorld {
   readonly interior: number | null
+  readonly animals: readonly import('./wildlife.js').Den[]
   readonly worn: readonly string[]
   readonly targets: readonly Objective[]
   readonly visible: Uint8Array
@@ -79,6 +81,7 @@ export interface Field {
   readonly follow: boolean
   draw(frame: FieldFrame, settings: FieldSettings): void
   walk(path: readonly number[]): Promise<void>
+  clash(state: import('./wildlife.js').Clash | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void
   survey(
