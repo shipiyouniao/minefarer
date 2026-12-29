@@ -1,0 +1,1140 @@
+import * as T from 'three'
+import { traveler } from './traveler.mjs'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { clamp, directionAngle, markGlyph } from './model.mjs'
+
+const rad = Math.PI / 180
+const boardPlane = new T.Plane(new T.Vector3(0, 1, 0), -0.06)
+const day = new T.Color('#9cdad9')
+const mat = new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true })
+const glass = new T.MeshBasicMaterial()
+const cube = new T.BoxGeometry(),
+  block = new RoundedBoxGeometry(1, 1, 1, 2, 0.095)
+const slab = new RoundedBoxGeometry(1, 0.25, 1, 2, 0.068)
+const rock = new T.DodecahedronGeometry(0.56, 0),
+  leaf = new T.ConeGeometry(0.5, 1, 8)
+const timber = new T.CylinderGeometry(0.5, 0.52, 1, 10)
+const sphere = new T.SphereGeometry(0.5, 20, 14)
+const diamond = new T.OctahedronGeometry(0.5)
+const rim = new T.TorusGeometry(0.42, 0.058, 8, 40).rotateX(-Math.PI / 2)
+const ring = new T.TorusGeometry(0.42, 0.023, 5, 40).rotateX(-Math.PI / 2)
+const dot = new T.Object3D(),
+  color = new T.Color()
+
+/** Instances share one geometry and material per shape, including the shoreline details. */
+function batch(parent) {
+  const groups = new Map()
+  let owner = null
+  return {
+    pickAs(tileIndex) {
+      owner = tileIndex
+    },
+    add(shape, tint, x, y, z, w, h, d, ay = 0, ax = 0, az = 0, material = mat) {
+      dot.position.set(x, y, z)
+      dot.scale.set(w, h, d)
+      dot.rotation.set(ax, ay, az, 'YXZ')
+      dot.updateMatrix()
+      const id = shape.uuid + material.uuid
+      let set = groups.get(id)
+      if (!set) {
+        set = { shape, material, items: [] }
+        groups.set(id, set)
+      }
+      set.items.push([dot.matrix.clone(), tint, owner])
+    },
+    finish() {
+      for (const { shape, material, items } of groups.values()) {
+        const mesh = new T.InstancedMesh(shape, material, items.length)
+        if (items.some((item) => item[2] != null))
+          mesh.userData.owners = items.map((item) => item[2])
+        mesh.castShadow = material !== glass
+        mesh.receiveShadow = mesh.castShadow
+        items.forEach(([m, c], i) => {
+          mesh.setMatrixAt(i, m)
+          mesh.setColorAt(i, color.set(c))
+        })
+        parent.add(mesh)
+      }
+    },
+  }
+}
+function clear(group) {
+  for (const child of group.children) if (child.isInstancedMesh) child.dispose()
+  group.clear()
+}
+function randomizer(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+
+/** Sculpted riverbanks, erosion, luminous shore flowers and clusters of pines surround the board. */
+function landscape(parent, view) {
+  clear(parent)
+  const { width: w, height: h } = view
+  const rng = randomizer(91545 + w)
+  const b = batch(parent),
+    add = b.add
+  const choice = (colors) => colors[Math.floor(rng() * colors.length)]
+  const stone = ['#514e60', '#696378', '#626675', '#8a8693', '#8a7480']
+  function pine(x, z, y, s) {
+    const colors =
+      rng() < 0.48
+        ? ['#18444b', '#215c60', '#33817a', '#64a389']
+        : ['#164056', '#265872', '#337688', '#579f9b']
+    add(timber, '#644532', x, y + s * 0.26, z, 0.12 * s, 0.72 * s, 0.12 * s)
+    for (let j = 0; j < 4; j++) {
+      const r = (0.69 - 0.116 * j) * s
+      add(leaf, colors[j], x, y + s * (0.45 + 0.176 * j), z, r, s * (0.6 - 0.051 * j), r, rng() * 3)
+    }
+  }
+  function tuft(x, y, z, s) {
+    for (let j = -1; j <= 1; j++)
+      add(
+        leaf,
+        choice(['#99c37a', '#e0cf77', '#7cab80', '#b0cc6c']),
+        x + 0.065 * j,
+        y + 0.12 * s,
+        z + rng() * 0.08,
+        0.075 * s,
+        (0.19 + rng() * 0.22) * s,
+        0.07 * s,
+        rng(),
+        0.3 * rng(),
+        -0.3 * j,
+      )
+    if (rng() < 0.35)
+      add(
+        rock,
+        choice(['#ffc758', '#fff5cd', '#eb987e']),
+        x,
+        y + 0.32 * s,
+        z,
+        0.09,
+        0.085,
+        0.09,
+        0,
+        0,
+        0,
+        glass,
+      )
+  }
+  for (let z = -8; z < h + 8; z++)
+    for (let x = -8; x < w + 8; x++) {
+      const outside = Math.max(-x, -z, x - w + 1, z - h + 1)
+      if (outside < 0) continue
+      const riverMouth =
+        (x >= 0 && x < w && view.tiles[(z < 0 ? 1 : h - 2) * w + x].kind === 'water') ||
+        (z >= 0 && z < h && view.tiles[z * w + (x < 0 ? 1 : w - 2)].kind === 'water')
+      if (riverMouth) {
+        if (rng() < 0.11) add(rock, choice(stone), x, -0.4, z, 0.6, 0.55, 0.54, rng() * 4)
+        continue
+      }
+      if (outside > 1 && rng() < 0.06) continue
+      const high =
+        outside === 0 ? -0.1 + rng() * 0.16 : rng() * 0.24 + Math.min(1.2, outside * 0.085)
+      const size = outside === 0 ? 1.11 : 1.52
+      add(rock, choice(stone), x, high - 0.57, z, size, 1.34, size, rng() * 4)
+      add(
+        rock,
+        choice(['#98ad69', '#6c985c', '#8aad6b', '#76a180']),
+        x,
+        high - 0.14,
+        z,
+        size * 0.96,
+        0.58,
+        size * 0.98,
+        rng() * 5,
+      )
+      if (outside === 0) {
+        for (let j = 0; j < 2; j++)
+          tuft(x + rng() * 0.55 - 0.27, high + 0.09, z + rng() * 0.5 - 0.25, 0.75)
+        if (rng() < 0.37) add(rock, choice(stone), x, high + 0.11, z, 0.55, 0.42, 0.5, rng() * 4)
+      } else if (rng() < 0.53)
+        pine(
+          x + rng() * 0.5 - 0.25,
+          z + rng() * 0.5 - 0.25,
+          high - 0.04,
+          0.59 + rng() * Math.min(2.7, outside * 0.41),
+        )
+      else if (outside === 1) tuft(x, high + 0.15, z, 1.2)
+    }
+  for (const t of view.tiles) {
+    if (t.kind === 'water' || t.kind === 'bridge' || t.kind === 'rock') continue
+    const { x, z } = t
+    add(cube, '#70564a', x, -0.43, z, 1, 0.84, 1)
+    add(cube, '#907053', x, -0.13, z, 1, 0.105, 1)
+    for (const [dx, dz] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (!['water', 'bridge'].includes(view.tiles[t.i + dx + dz * w]?.kind)) continue
+      for (let j = 0; j < 3; j++) {
+        const a = (j - 1) * 0.32
+        add(
+          rock,
+          choice(['#846c58', '#645867', '#716161', '#876956']),
+          x + 0.51 * dx + a * dz,
+          -0.24,
+          z + 0.51 * dz + a * dx,
+          0.38,
+          0.3 + rng() * 0.14,
+          0.4,
+          rng() * 4,
+        )
+        if (rng() < 0.21) tuft(x + 0.5 * dx + a * dz, -0.1, z + 0.5 * dz + a * dx, 0.72)
+        add(
+          cube,
+          '#a6ece0',
+          x + (0.69 + rng() * 0.07) * dx + a * dz,
+          -0.294,
+          z + (0.69 + rng() * 0.07) * dz + a * dx,
+          dx ? 0.025 : 0.17,
+          0.009,
+          dx ? 0.17 : 0.025,
+          rng() * 0.2,
+          0,
+          0,
+          glass,
+        )
+      }
+    }
+  }
+  // Patches of lilies stay close to the banks so the shipping lanes remain open.
+  for (const t of view.tiles.filter((t) => t.kind === 'water' || t.kind === 'bridge')) {
+    if (rng() > 0.105) continue
+    for (let j = 0; j < 3; j++) {
+      let r = 0.12 + rng() * 0.2
+      const x = t.x + rng() * 0.6 - 0.3,
+        z = t.z + rng() * 0.6 - 0.3
+      add(timber, '#5da886', x, -0.287, z, r, 0.024, r, rng())
+      if (j === 1) add(diamond, '#ffd1c9', x, -0.217, z, r * 0.42, 0.14, r * 0.42, 0, 0, 0, glass)
+    }
+  }
+  b.finish()
+}
+
+function createWater() {
+  const material = new T.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec3 world;
+ #include <common>
+ #include <fog_pars_vertex>
+ void main(){
+   world=(modelMatrix*vec4(position,1.)).xyz;
+   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+ }`,
+    fragmentShader: `uniform float uTime;
+ varying vec3 world;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+ }
+ void main(){
+   vec2 p=world.xz;float t=uTime*.32;
+   float a=noise(p*.91+vec2(t,-t*.4));
+   float n=noise(p*vec2(1.7,4.5)+vec2(t*.6,t)+a);
+   float r=noise(p*vec2(3.,16.)+vec2(a,-t*2.));
+   vec3 water=mix(vec3(.025,.29,.40),vec3(.069,.545,.55),a*.8+n*.28);
+   water+=vec3(.4,.42,.36)*smoothstep(.69,.84,r)*smoothstep(.28,.71,n);
+   water+=vec3(.055,.05,.04)*smoothstep(.75,.78,sin(n*18.+a*3.));
+   gl_FragColor=vec4(water,1.);
+   #include <colorspace_fragment>
+ }`,
+  })
+  const plane = new T.Mesh(new T.PlaneGeometry(130, 130), material)
+  plane.rotation.x = -Math.PI / 2
+  plane.position.y = -0.315
+  return plane
+}
+
+function terrainHeight(t) {
+  if (t.kind === 'rock' || t.kind === 'water') return -0.315
+  if (t.kind === 'bridge') return 0.12
+  return t.kind === 'open' ? 0.06 : 0.345
+}
+const numberInk = [
+  '',
+  '#245799',
+  '#14614c',
+  '#b43c2a',
+  '#5f3488',
+  '#8f312e',
+  '#086377',
+  '#292d46',
+  '#534e50',
+]
+
+/** The physical stones use different silhouettes even with color removed. */
+function tileGeometry(b, t, y) {
+  const { x, z } = t,
+    add = b.add
+  if (t.kind === 'bridge') {
+    const v = t.bridge.vertical
+    for (let sign of [-1, 1]) {
+      add(
+        cube,
+        '#72402a',
+        x + (v ? 0.32 * sign : 0),
+        -0.028,
+        z + (v ? 0 : 0.32 * sign),
+        v ? 0.1 : 1,
+        0.16,
+        v ? 1 : 0.1,
+      )
+      add(
+        timber,
+        '#643c27',
+        x + (v ? 0.405 * sign : 0.35),
+        0.035,
+        z + (v ? 0.35 : 0.405 * sign),
+        0.083,
+        0.35,
+        0.083,
+      )
+    }
+    for (let j = -2; j <= 2; j++) {
+      add(
+        block,
+        j % 2 ? '#c58d50' : '#e2a956',
+        x + (v ? 0 : j * 0.2),
+        0.066,
+        z + (v ? j * 0.2 : 0),
+        v ? 0.88 : 0.186,
+        0.107,
+        v ? 0.186 : 0.88,
+      )
+      if (j % 2)
+        for (const d of [-0.328, 0.328])
+          add(
+            timber,
+            '#653923',
+            x + (v ? d : j * 0.2),
+            0.125,
+            z + (v ? j * 0.2 : d),
+            0.044,
+            0.021,
+            0.044,
+          )
+    }
+    return
+  }
+  const raised = t.kind !== 'open',
+    front = t.frontier,
+    flag = t.kind === 'flag'
+  if (raised) {
+    add(slab, flag ? '#6e3739' : front ? '#275d80' : '#243d56', x, y - 0.18, z, 0.968, 1.39, 0.968)
+    add(slab, flag ? '#895651' : front ? '#4985a4' : '#385976', x, y - 0.066, z, 0.953, 0.52, 0.953)
+    const chip = front ? '#97faff' : '#61819b'
+    if (!flag && !t.icon && !t.mark) {
+      add(cube, chip, x, y + 0.006, z, 0.121, 0.008, 0.121, 0.785, 0, 0, front ? glass : mat)
+      add(cube, front ? '#33759a' : '#36546d', x, y + 0.015, z, 0.069, 0.01, 0.069, 0.785)
+    }
+    if (front)
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          add(
+            cube,
+            chip,
+            x + sx * 0.31,
+            y + 0.007,
+            z + sz * 0.399,
+            0.19,
+            0.008,
+            0.023,
+            0,
+            0,
+            0,
+            glass,
+          )
+          add(
+            cube,
+            chip,
+            x + sx * 0.399,
+            y + 0.007,
+            z + sz * 0.31,
+            0.023,
+            0.008,
+            0.19,
+            0,
+            0,
+            0,
+            glass,
+          )
+        }
+  } else {
+    add(
+      slab,
+      ['#eed9aa', '#f0dfbb', '#eddcb9', '#ead6ab'][(x + z * 3) % 4],
+      x,
+      y - 0.106,
+      z,
+      0.981,
+      0.84,
+      0.981,
+    )
+  }
+  // Raycast the rendered parts themselves, including the gaps in the gate.
+  b.pickAs(t.i)
+  if (t.mark === 'triggered') {
+    add(sphere, '#c92b1f', x, y + 0.175, z, 0.36, 0.36, 0.36)
+    for (let a = 0; a < Math.PI; a += Math.PI / 4)
+      add(cube, '#87241e', x, y + 0.175, z, 0.49, 0.054, 0.054, a)
+  } else if (flag) {
+    add(timber, '#573121', x - 0.1, y + 0.368, z, 0.05, 0.75, 0.05)
+    add(sphere, '#fed663', x - 0.1, y + 0.76, z, 0.098, 0.098, 0.098)
+    add(
+      cube,
+      t.mark === 'mine' ? '#f59127' : '#ef4437',
+      x + 0.082,
+      y + 0.559,
+      z,
+      0.34,
+      0.267,
+      0.055,
+      0,
+      0,
+      -0.12,
+    )
+    add(cube, '#ffce67', x + 0.264, y + 0.529, z, 0.067, 0.267, 0.055, 0, 0, -0.12)
+  }
+  if (t.loose >= 0) {
+    for (let i = -1; i <= 1; i++)
+      add(block, '#d39147', x + 0.14 * i, y + 0.074, z, 0.133, 0.104, 0.57)
+    add(cube, '#705329', x, y + 0.134, z, 0.44, 0.024, 0.079)
+  }
+  if (t.icon === 'treasure') {
+    add(block, '#8f5025', x, y + 0.197, z, 0.626, 0.356, 0.442)
+    add(block, '#d3883e', x, y + 0.391, z, 0.638, 0.183, 0.436)
+    for (const d of [-0.21, 0.21]) add(block, '#ffc751', x + d, y + 0.264, z, 0.067, 0.464, 0.457)
+    add(cube, '#ffc356', x, y + 0.299, z, 0.65, 0.048, 0.453)
+    add(block, '#ffdd75', x, y + 0.255, z + 0.243, 0.134, 0.143, 0.046)
+  }
+  if (t.icon === 'exit') {
+    for (const d of [-1, 1]) {
+      add(block, '#a16c42', x + d * 0.34, y + 0.53, z, 0.16, 1.06, 0.245)
+      add(block, '#ffc25e', x + d * 0.34, y + 0.9, z, 0.19, 0.127, 0.275)
+    }
+    add(block, '#536074', x, y + 1.05, z, 0.96, 0.18, 0.378)
+    add(leaf, '#275a62', x, y + 1.295, z, 1.245, 0.47, 0.731)
+    add(diamond, '#ffea9d', x, y + 0.78, z, 0.314, 0.48, 0.315, 0, 0, 0, glass)
+  }
+  b.pickAs(null)
+}
+function billboard(ctx, s, x, y, size, ink, badge = false) {
+  ctx.font = '900 ' + size + 'px Georgia, "Microsoft YaHei", sans-serif'
+  ctx.textBaseline = 'middle'
+  ctx.textAlign = 'center'
+  ctx.lineJoin = 'round'
+  if (badge) {
+    ctx.fillStyle = '#fff3d5'
+    ctx.strokeStyle = '#694e2f'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.arc(x, y, size * 0.69, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  } else {
+    ctx.strokeStyle = '#fff2d395'
+    ctx.lineWidth = size * 0.11
+    ctx.strokeText(s, x, y)
+  }
+  ctx.fillStyle = ink
+  ctx.fillText(s, x, y + 0.035 * size)
+}
+function contactShadow() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  const shade = ctx.createRadialGradient(64, 64, 10, 64, 64, 64)
+  shade.addColorStop(0, 'rgba(21,12,25,.69)')
+  shade.addColorStop(0.5, 'rgba(24,15,28,.42)')
+  shade.addColorStop(1, 'rgba(30,19,36,0)')
+  ctx.fillStyle = shade
+  ctx.fillRect(0, 0, 128, 128)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(1.03, 0.82),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  )
+  mesh.rotation.x = -Math.PI / 2
+  return mesh
+}
+
+function pedestal() {
+  const base = new T.Group()
+  for (const [r, y, h, hex] of [
+    [0.76, -0.12, 0.07, '#172337'],
+    [0.772, -0.082, 0.018, '#da9e4d'],
+    [0.754, -0.047, 0.057, '#2a4462'],
+    [0.729, -0.012, 0.024, '#425e75'],
+  ]) {
+    const deck = new T.Mesh(
+      new T.CylinderGeometry(r, r, h, 96),
+      new T.MeshStandardMaterial({ color: hex }),
+    )
+    deck.position.y = y
+    base.add(deck)
+  }
+  const inlay = new T.Mesh(
+    new T.TorusGeometry(0.657, 0.005, 6, 96),
+    new T.MeshBasicMaterial({ color: '#ddb66a' }),
+  )
+  inlay.rotation.x = Math.PI / 2
+  inlay.position.y = 0.002
+  base.add(inlay)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 512
+  const ctx = canvas.getContext('2d')
+  const g = ctx.createRadialGradient(256, 230, 0, 256, 230, 320)
+  g.addColorStop(0, '#617b91')
+  g.addColorStop(0.66, '#223953')
+  g.addColorStop(1, '#122037')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 512, 512)
+  const backdrop = new T.CanvasTexture(canvas)
+  backdrop.colorSpace = T.SRGBColorSpace
+  const rimLight = new T.DirectionalLight('#b6dcff', 2.35)
+  rimLight.target = base
+  base.add(rimLight)
+  base.visible = false
+  return { base, backdrop, rimLight }
+}
+
+export class Valley {
+  constructor(canvas, labels, onChange) {
+    this.canvas = canvas
+    this.labels = labels
+    this.ctx = labels.getContext('2d')
+    this.onChange = onChange
+    this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    })
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.autoUpdate = false
+    this.renderer.shadowMap.type = T.PCFSoftShadowMap
+    this.scene = new T.Scene()
+    this.scene.background = day
+    this.scene.fog = new T.FogExp2('#bfddd9', 0.01)
+    this.camera = new T.PerspectiveCamera(37, 1, 0.08, 420)
+    this.terrain = new T.Group()
+    this.ground = new T.Group()
+    this.hints = new T.Group()
+    this.water = createWater()
+    Object.assign(this, traveler(), pedestal())
+    this.scene.add(this.base)
+    this.hero.traverse((o) => {
+      o.castShadow = false
+    })
+    this.sun = new T.DirectionalLight('#ffebc6', 2.14)
+    const light = this.sun
+    light.castShadow = true
+    light.shadow.mapSize.set(1536, 1536)
+    Object.assign(light.shadow.camera, {
+      left: -16,
+      right: 16,
+      top: 16,
+      bottom: -16,
+      near: 0.2,
+      far: 68,
+    })
+    light.shadow.camera.updateProjectionMatrix()
+    light.shadow.normalBias = 0.025
+    light.shadow.bias = -0.00036
+    light.shadow.radius = 3
+    this.scene.add(
+      new T.HemisphereLight('#fcf8ee', '#dde9ff', 1.78),
+      light,
+      light.target,
+      this.terrain,
+      this.ground,
+      this.water,
+      this.hints,
+      this.hero,
+    )
+    this.shadow = contactShadow()
+    this.scene.add(this.shadow)
+    // Reuse a single instance buffer when several stones sink together.
+    this.sinking = new T.InstancedMesh(
+      slab,
+      new T.MeshStandardMaterial({ color: '#447e9d', roughness: 0.83 }),
+      600,
+    )
+    this.sinking.count = 0
+    this.sinking.userData.owners = []
+    this.sinking.frustumCulled = false
+    this.scene.add(this.sinking)
+    this.ray = new T.Raycaster()
+    this.pickShape = new T.BoxGeometry(1, 1, 1)
+    this.picker = new T.InstancedMesh(this.pickShape, glass, 600)
+    this.focus = new T.Vector3()
+    this.aim = new T.Vector3()
+    this.hero.rotation.y = -0.08
+    this.yaw = -0.5
+    this.pitch = 52
+    this.follow = true
+    this.top = false
+    this.overheadZoom = 0
+    this.offset = 0
+    this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.motion = null
+    this.resize()
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(canvas)
+    this.last = performance.now()
+    this.lastDraw = 0
+    this.frame = this.frame.bind(this)
+    this.frameHandle = requestAnimationFrame(this.frame)
+  }
+  resize() {
+    this.w = this.canvas.clientWidth
+    this.h = this.canvas.clientHeight
+    if (this.w === 0 || this.h === 0) return
+    const dpr = Math.min(devicePixelRatio || 1, 2.25)
+    if (!this.portrait) {
+      this.labels.width = Math.round(this.w * dpr)
+      this.labels.height = Math.round(this.h * dpr)
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    this.renderer.setPixelRatio(Math.min(dpr, Math.sqrt(4200000 / (this.w * this.h))))
+    this.renderer.setSize(this.w, this.h, false)
+    this.camera.aspect = this.w / this.h
+    this.camera.updateProjectionMatrix()
+    this.dirty = true
+  }
+  draw(view, sameFloor = true) {
+    this.labelHits = []
+    const prev = this.view
+    this.view = view
+    const { width: w, height: h, tiles } = view
+    if (!prev || !sameFloor) {
+      landscape(this.terrain, view)
+      this.sun.position.set(w / 2 - 10, 19, h / 2 + 9)
+      this.sun.target.position.set(w / 2, 0, h / 2)
+      this.motion = null
+      this.offset = 0
+      this.overheadZoom = 0
+      this.top = false
+      this.follow = true
+      this.hero.rotation.y = -0.08
+      this.yaw = -0.5
+      this.pitch = 52
+    }
+    this.sinking.count = 0
+    if (!sameFloor || !prev) this.changed = new Map()
+    if (sameFloor && prev && !this.reduced)
+      for (const t of tiles) {
+        if (prev.tiles[t.i]?.kind === 'closed' && t.kind === 'open') {
+          this.changed.set(
+            t.i,
+            performance.now() +
+              Math.min(
+                130,
+                Math.hypot(tiles[view.player].x - t.x, tiles[view.player].z - t.z) * 24,
+              ),
+          )
+        }
+      }
+    const here = tiles[view.player]
+    this.hero.position.set(here.x, terrainHeight(here), here.z)
+    if (!prev || !sameFloor) this.focus.copy(this.followCenter())
+    this.picker.count = tiles.length
+    for (const t of tiles) {
+      const y = terrainHeight(t)
+      dot.position.set(t.x, y - 0.155, t.z)
+      dot.scale.set(0.995, 0.31, 0.995)
+      dot.rotation.set(0, 0, 0)
+      dot.updateMatrix()
+      this.picker.setMatrixAt(t.i, dot.matrix)
+    }
+    this.picker.boundingSphere = null
+    this.remesh()
+    this.highlight(null, [], [])
+    this.renderer.shadowMap.needsUpdate = true
+    this.dirty = true
+  }
+  remesh() {
+    clear(this.ground)
+    const b = batch(this.ground)
+    for (const t of this.view.tiles)
+      if (!['rock', 'water'].includes(t.kind)) tileGeometry(b, t, terrainHeight(t))
+    b.finish()
+    this.props = this.ground.children.filter((mesh) => mesh.userData.owners)
+  }
+  highlight(target, path, spots, selected = [], shade = '#ffdc71') {
+    clear(this.hints)
+    const b = batch(this.hints),
+      add = b.add
+    const tiles = this.view.tiles
+    for (const id of spots) {
+      const t = tiles[id]
+      if (!t) continue
+      const y = terrainHeight(t)
+      add(rim, '#925019', t.x, y + 0.046, t.z, 0.8, 0.24, 0.8, 0, 0, 0, glass)
+      add(ring, '#ffe577', t.x, y + 0.063, t.z, 0.8, 0.6, 0.8, 0, 0, 0, glass)
+    }
+    for (const id of selected) {
+      const t = tiles[id]
+      if (!t) continue
+      if (t.kind === 'water') add(block, '#f8c96a', t.x, 0.036, t.z, 0.78, 0.052, 0.78)
+      else add(ring, shade, t.x, terrainHeight(t) + 0.066, t.z, 0.88, 0.88, 0.88, 0, 0, 0, glass)
+    }
+    for (let i = 1; i < path.length; i++) {
+      const a = tiles[path[i - 1]],
+        t = tiles[path[i]]
+      for (let j = 0; j < 3; j++) {
+        const u = (j + 0.5) / 3
+        add(
+          sphere,
+          '#ffbc30',
+          a.x + (t.x - a.x) * u,
+          0.178,
+          a.z + (t.z - a.z) * u,
+          0.087,
+          0.078,
+          0.087,
+          0,
+          0,
+          0,
+          glass,
+        )
+      }
+    }
+    if (target != null) {
+      const t = tiles[target],
+        y = terrainHeight(t) + 0.04
+      for (const j of [-0.455, 0.455]) {
+        add(cube, shade, t.x + j, y, t.z, 0.046, 0.026, 0.956, 0, 0, 0, glass)
+        add(cube, shade, t.x, y, t.z + j, 0.956, 0.026, 0.046, 0, 0, 0, glass)
+      }
+    }
+    b.finish()
+    this.dirty = true
+  }
+  followCenter() {
+    const { x, z } = this.hero.position
+    const wide = this.w / this.h > 1.15
+    const midX = (this.view.width - 1) / 2,
+      midZ = (this.view.height - 1) / 2
+    const scale = this.distance() / 13
+    return this.aim.set(
+      x + clamp(midX - x, -(wide ? 1.35 : 0.44) * scale, (wide ? 1.35 : 0.44) * scale),
+      0,
+      z + clamp(midZ - z, -0.72 * scale, 0.72 * scale),
+    )
+  }
+  distance() {
+    const ratio = this.w / this.h
+    if (this.top) {
+      const { width: w, height: h } = this.view
+      // A board diagonal fits at every heading without zooming while rotating.
+      const fit = (1.87 * Math.hypot(w, h)) / Math.min(1, ratio)
+      return Math.min(fit * Math.exp(this.overheadZoom), this.camera.far - 20)
+    }
+    return clamp(clamp(9.7 / ratio, 14.7, 23) * Math.exp(this.offset), 6.5, 37)
+  }
+  center(x, z) {
+    this.follow = false
+    this.top = false
+    this.focus.set(x, 0, z)
+    this.dirty = true
+  }
+  walk(path, arrive) {
+    if (path.length < 2 || this.reduced) {
+      arrive()
+      return
+    }
+    this.motion = {
+      path,
+      arrive,
+      elapsed: 0,
+      duration: Math.min(1950, 165 * (path.length - 1)),
+    }
+    this.dirty = true
+  }
+  resetPreview() {
+    Object.assign(this.portrait, { yaw: this.hero.rotation.y - 0.58, pitch: 10, zoom: 0 })
+    this.dirty = true
+  }
+  // Keep the board frozen behind the dialog while reusing the existing WebGL context.
+  previewIn(slot) {
+    if (slot) {
+      const still = document.createElement('canvas')
+      still.width = this.canvas.width
+      still.height = this.canvas.height
+      still.setAttribute('aria-hidden', 'true')
+      still.className = 'boardStill'
+      this.renderer.render(this.scene, this.camera)
+      still.getContext('2d').drawImage(this.canvas, 0, 0)
+      this.canvas.replaceWith(still)
+      slot.append(this.canvas)
+      this.portrait = { still }
+      this.resetPreview()
+      this.scene.background = this.backdrop
+      this.base.position.copy(this.hero.position)
+    } else if (this.portrait) {
+      this.portrait.still.replaceWith(this.canvas)
+      this.portrait = null
+      this.scene.background = day
+      this.last = performance.now()
+    }
+    for (const layer of [this.ground, this.hints, this.terrain, this.sinking, this.water])
+      layer.visible = !this.portrait
+    this.base.visible = !!this.portrait
+    this.resize()
+    this.dirty = true
+  }
+  orbit(dx, dy) {
+    if (this.portrait) {
+      this.portrait.yaw -= dx * 0.009
+      this.portrait.pitch = clamp(this.portrait.pitch + dy * 0.17, 0, 65)
+      this.dirty = true
+      return
+    }
+    this.yaw -= dx * 0.008
+    if (!this.top) this.pitch = clamp(this.pitch + dy * 0.19, 36, 79)
+    this.dirty = true
+  }
+  groundPoint({ x, y }) {
+    this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
+    return this.ray.ray.intersectPlane(boardPlane, new T.Vector3())
+  }
+  pan(from, to) {
+    if (this.portrait) return
+    // Both rays use the same camera pose. Translate parallel to the board so
+    // the point grabbed stays under the cursor even at a shallow viewing angle.
+    const a = this.groundPoint(from),
+      b = this.groundPoint(to)
+    if (!a || !b) return
+    this.follow = false
+    this.focus.x = clamp(this.focus.x + a.x - b.x, 0, this.view.width - 1)
+    this.focus.z = clamp(this.focus.z + a.z - b.z, 0, this.view.height - 1)
+    this.dirty = true
+  }
+  zoom(delta) {
+    if (this.portrait) {
+      this.portrait.zoom = clamp(this.portrait.zoom + delta, -0.25, 0.28)
+      this.dirty = true
+      return
+    }
+    if (this.top) {
+      this.overheadZoom = clamp(this.overheadZoom + delta, -1.4, 0.35)
+      this.dirty = true
+      return
+    }
+    this.offset = clamp(this.offset + delta, -0.82, 0.88)
+    this.dirty = true
+  }
+  track() {
+    this.top = false
+    this.follow = true
+    this.dirty = true
+  }
+  overview() {
+    if (this.top) {
+      this.track()
+      return
+    }
+    this.top = true
+    this.overheadZoom = 0
+    this.follow = false
+    this.focus.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2)
+    this.dirty = true
+  }
+  updateCamera(dt) {
+    const { camera } = this
+    if (this.portrait) {
+      const { yaw, pitch, zoom } = this.portrait
+      const a = pitch * rad,
+        d = Math.max(3.91, 2.74 / camera.aspect) * Math.exp(zoom)
+      const center = this.aim.copy(this.hero.position)
+      center.y += 0.68
+      camera.position
+        .set(Math.cos(a) * Math.sin(yaw), Math.sin(a), Math.cos(a) * Math.cos(yaw))
+        .multiplyScalar(d)
+        .add(center)
+      this.rimLight.position.set(-Math.sin(yaw + 0.65), 0.7, -Math.cos(yaw + 0.65))
+      camera.lookAt(center)
+      camera.updateMatrixWorld()
+      return
+    }
+    if (this.follow) {
+      const desired = this.followCenter()
+      const delta = this.focus.distanceTo(desired)
+      if (delta > 0.002) {
+        this.focus.lerp(desired, this.reduced ? 1 : 1 - Math.exp(-dt * 10))
+        this.dirty = true
+      } else this.focus.copy(desired)
+    }
+    const angle = (this.top ? 89.99 : this.pitch) * rad,
+      d = this.distance()
+    camera.position.set(
+      this.focus.x + d * Math.cos(angle) * Math.sin(this.yaw),
+      d * Math.sin(angle),
+      this.focus.z + d * Math.cos(angle) * Math.cos(this.yaw),
+    )
+    camera.lookAt(this.focus)
+    camera.updateMatrixWorld()
+  }
+  tileAnchor(index) {
+    const tile = this.view.tiles[index]
+    return this.screen(tile.x, terrainHeight(tile) + 0.1, tile.z)
+  }
+  pick(x, y) {
+    if (!this.view || this.portrait) return null
+    // Clues are painted over the scene. Pick them in reverse paint order, including
+    // badges offset from occupied cells, before casting a ray at the scenery.
+    const label = this.labelHits.findLast((h) => {
+      const dx = (x - h.x) / h.w,
+        dy = (y - h.y) / h.h
+      return h.round ? dx * dx + dy * dy <= 1 : Math.abs(dx) <= 1 && Math.abs(dy) <= 1
+    })
+    if (label) return label.index
+    this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
+    let hit = this.ray.intersectObject(this.picker, false)[0]
+    if (this.sinking.count) {
+      const moving = this.ray.intersectObject(this.sinking, false)[0]
+      if (moving && (!hit || moving.distance < hit.distance)) hit = moving
+    }
+    const travelerHit = this.ray.intersectObject(this.hero, true)[0]
+    for (const part of this.ray.intersectObjects(this.props, false)) {
+      if (
+        (hit && part.distance > hit.distance) ||
+        (travelerHit && part.distance > travelerHit.distance)
+      )
+        break
+      const owner = part.object.userData.owners[part.instanceId]
+      if (owner != null) return owner
+    }
+    if (travelerHit && (!hit || travelerHit.distance < hit.distance)) return this.view.player
+    if (hit?.object === this.sinking) return this.sinking.userData.owners[hit.instanceId]
+    const t = hit ? this.view.tiles[hit.instanceId] : null
+    return t && t.kind !== 'rock' && t.kind !== 'water' ? t.i : null
+  }
+  screen(x, y, z) {
+    const v = new T.Vector3(x, y, z).project(this.camera)
+    return {
+      x: ((v.x + 1) * this.w) / 2,
+      y: ((1 - v.y) * this.h) / 2,
+      visible: v.z < 1 && v.z > -1,
+    }
+  }
+
+  paintClues(now) {
+    const { ctx, view, hero } = this
+    this.labelHits.length = 0
+    const clue = (index, s, x, y, size, ink, badge) => {
+      billboard(ctx, s, x, y, size, ink, badge)
+      this.labelHits.push({
+        index,
+        x,
+        y,
+        w: size * (badge ? 0.69 : 0.39),
+        h: size * (badge ? 0.69 : 0.48),
+        round: !!badge,
+      })
+    }
+    ctx.clearRect(0, 0, this.w, this.h)
+    const head = this.screen(hero.position.x, hero.position.y + 1.1, hero.position.z)
+    for (const t of view.tiles) {
+      if (t.kind === 'water' || t.kind === 'rock') continue
+      if (!t.number && !t.mark && t.kind !== 'flag' && t.icon !== 'exit' && !this.changed.has(t.i))
+        continue
+      const y = terrainHeight(t)
+      const p = this.screen(t.x, y + 0.02, t.z)
+      if (this.changed.has(t.i) && now - this.changed.get(t.i) < 178) continue
+      if (!p.visible || p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue
+      const dist = this.camera.position.distanceTo(new T.Vector3(t.x, y, t.z))
+      const cell = this.h / (2 * dist * Math.tan(this.camera.fov * rad * 0.5))
+      const tight = this.top || cell < 27
+      const movingOver = Math.hypot(t.x - hero.position.x, t.z - hero.position.z) < 0.57
+      // If a number projects onto the hood, move it to the far edge of its own tile.
+      const dx = p.x - head.x,
+        dy = p.y - head.y
+      const overlap = !movingOver && Math.hypot(dx, dy) < 0.75 * cell
+      if (overlap) {
+        const side = dx < 0 ? -1 : 1
+        p.x += 0.32 * cell * side
+        p.y += 0.23 * cell * (dy < 0 ? -1 : 1)
+      }
+      const badge = movingOver || overlap || t.icon || t.loose >= 0
+      const number = t.number
+      if (number) {
+        const bx = badge && !overlap ? 0.246 * cell : 0,
+          by = badge && !overlap ? 0.193 * cell : 0
+        const size = Math.max(tight ? 8 : 12, cell * (badge ? 0.266 : 0.444))
+        clue(t.i, String(number), p.x + bx, p.y + by, size, numberInk[number], badge)
+      }
+      if (t.mark === 'safe' || t.mark === 'note' || t.mark === 'triggered') {
+        clue(
+          t.i,
+          markGlyph[t.mark],
+          p.x,
+          p.y,
+          Math.max(10, cell * 0.34),
+          t.mark === 'safe' ? '#007362' : t.mark === 'triggered' ? '#bd281a' : '#087298',
+          true,
+        )
+      } else if (t.kind === 'flag' && (this.top || t.mark === 'mine')) {
+        clue(
+          t.i,
+          t.mark === 'mine' ? '!' : '⚑',
+          p.x,
+          p.y,
+          Math.max(9, cell * 0.245),
+          t.mark === 'mine' ? '#a72a10' : '#c13b27',
+          true,
+        )
+      }
+      if (t.icon === 'exit' && !this.top) {
+        let q = this.screen(t.x, 1.8 + y, t.z)
+        ctx.fillStyle = '#112839ed'
+        ctx.beginPath()
+        ctx.roundRect(q.x - 23, q.y - 12, 46, 24, 8)
+        ctx.fill()
+        ctx.fillStyle = '#ffdc8d'
+        ctx.font = 'bold 13px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('出口', q.x, q.y)
+        this.labelHits.push({ index: t.i, x: q.x, y: q.y, w: 23, h: 12 })
+      }
+      if (this.changed.has(t.i)) {
+        const u = clamp((now - this.changed.get(t.i)) / 460, 0, 1)
+        if (u < 1) {
+          ctx.strokeStyle = 'rgba(255,230,141,' + (1 - u) + ')'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.ellipse(p.x, p.y, 0.58 * u * cell, 0.38 * u * cell, 0, 0, Math.PI * 2)
+          ctx.stroke()
+          for (let j = 0; j < 5; j++) {
+            ctx.fillStyle = 'rgba(255,249,183,' + (1 - u) + ')'
+            ctx.fillRect(
+              p.x + Math.sin((j * 6.28) / 5) * u * cell * 0.48,
+              p.y - u * cell * (0.4 + (j % 3) * 0.22),
+              3,
+              3,
+            )
+          }
+        }
+      }
+    }
+  }
+  lowerTiles(now) {
+    if (!this.changed.size) return
+    let n = 0
+    for (const [id, time] of this.changed) {
+      if (now - time > 460) {
+        this.changed.delete(id)
+        continue
+      }
+      const t = this.view.tiles[id]
+      const h = this.slabHeight(id, now)
+      if (!h) continue
+      dot.position.set(t.x, terrainHeight(t) + h / 2, t.z)
+      dot.scale.set(0.953, h / 0.25, 0.953)
+      dot.rotation.set(0, 0, 0)
+      dot.updateMatrix()
+      this.sinking.userData.owners[n] = id
+      this.sinking.setMatrixAt(n++, dot.matrix)
+    }
+    this.sinking.count = n
+    this.sinking.boundingSphere = null
+    this.sinking.instanceMatrix.needsUpdate = true
+  }
+  slabHeight(id, now) {
+    const time = this.changed.get(id)
+    if (time == null) return 0
+    const u = clamp((now - time) / 230, 0, 1)
+    return 0.285 * (1 - u * u * (3 - 2 * u))
+  }
+  surface(tile, now) {
+    return terrainHeight(tile) + this.slabHeight(tile.i, now)
+  }
+  animate(now, dt) {
+    const { hero, motion } = this
+    let speed = 0
+    if (motion && !this.portrait) {
+      motion.elapsed += dt * 1000
+      const u = clamp(motion.elapsed / motion.duration, 0, 1)
+      const p = u * (motion.path.length - 1),
+        j = Math.min(Math.floor(p), motion.path.length - 2),
+        v = p - j
+      const a = this.view.tiles[motion.path[j]],
+        b = this.view.tiles[motion.path[j + 1]]
+      const floor = this.surface(a, now) * (1 - v) + this.surface(b, now) * v
+      hero.position.set(a.x + (b.x - a.x) * v, floor, b.z * v + (1 - v) * a.z)
+      hero.rotation.y += directionAngle(Math.atan2(b.x - a.x, b.z - a.z), hero.rotation.y) * 0.57
+      speed = Math.sin(p * Math.PI * 2)
+      if (u === 1) {
+        this.motion = null
+        motion.arrive()
+        hero.position.y = this.surface(this.view.tiles[this.view.player], now)
+        this.dirty = true
+      }
+    } else if (!this.portrait)
+      hero.position.y = this.surface(this.view.tiles[this.view.player], now)
+    this.shadow.position.set(hero.position.x, hero.position.y + 0.017, hero.position.z)
+    const tilt = this.portrait ? 0.042 : clamp((this.pitch - 8) * 0.54, 0, 29) * rad
+    this.pose(now, speed, !!this.motion && !this.portrait, tilt, this.reduced)
+  }
+  frame(now) {
+    this.frameHandle = requestAnimationFrame(this.frame)
+    if (!this.view || document.hidden || (this.blocked && !this.portrait) || !this.w || !this.h)
+      return
+    if (
+      !this.dirty &&
+      (this.portrait || (!this.motion && !this.changed.size)) &&
+      (this.reduced || now - this.lastDraw < 65)
+    )
+      return
+    const dt = Math.min(0.1, (now - this.last) / 1000)
+    this.last = now
+    this.animate(now, dt)
+    this.updateCamera(dt)
+    if (!this.portrait) this.lowerTiles(now)
+    this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
+    this.renderer.render(this.scene, this.camera)
+    if (this.portrait) {
+      this.dirty = false
+      this.lastDraw = now
+      return
+    }
+    if (this.dirty || this.changed.size || this.motion) {
+      this.paintClues(now)
+      this.onChange()
+    }
+    this.lastDraw = now
+    this.dirty = !!(
+      this.motion ||
+      this.changed.size ||
+      (this.follow && this.focus.distanceTo(this.followCenter()) > 0.002)
+    )
+  }
+  dispose() {
+    cancelAnimationFrame(this.frameHandle)
+    this.observer.disconnect()
+    for (const g of [this.terrain, this.ground, this.hints]) clear(g)
+    this.sinking.dispose()
+    this.picker.dispose()
+    this.pickShape.dispose()
+    this.scene.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.dispose()
+        o.material.dispose()
+      }
+    })
+    this.shadow.material.map.dispose()
+    this.backdrop.dispose()
+    this.sun.shadow.dispose()
+    this.renderer.dispose()
+  }
+}
