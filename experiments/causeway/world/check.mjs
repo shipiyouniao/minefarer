@@ -120,6 +120,19 @@ const mine = tile('old-ferry', 30),
 assert.equal(mine.kind, 'closed')
 assert.equal(mine.number, 0)
 assert.equal(clue.number, 1)
+// A player can cancel midway. The approach must not give away what is under a stone.
+for (const target of [mine, safe]) {
+  walkTo(target.i)
+  const from = world.tiles[world.player]
+  model.reveal([target.i], () => assert.fail('A cancelled approach cannot reveal a stone'))
+  model.animate(0, 0.0825)
+  assert.equal(model.hero.position.x, (from.x + target.x) / 2)
+  assert.equal(model.hero.position.z, (from.z + target.z) / 2)
+  model.motion = null
+  assert.equal(world.player, from.i)
+  assert.equal(target.kind, 'closed')
+  assert.equal(world.health, 3)
+}
 assert.ok(world.act(mine.i, 'flag'))
 walkTo(clue.i)
 const targets = world.targets(clue.i)

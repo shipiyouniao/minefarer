@@ -120,8 +120,8 @@ export class WorldView extends Valley {
       m.elapsed += dt
       const f = this.reduced ? 1 : Math.min(1, m.elapsed / (m.reveal ? 0.165 : 0.128))
       const b = land.tiles[m.to]
-      const danger = m.reveal && land.game.cells[b.i].mine
-      this.stride(a, b, danger ? 0.25 * Math.sin(Math.PI * f) : f, now, 1 - Math.exp(-dt * 28))
+      // Resolve hazards only on arrival, after the player can no longer cancel the step.
+      this.stride(a, b, f, now, 1 - Math.exp(-dt * 28))
       speed = this.reduced ? 0 : Math.sin(now * 0.024)
       if (f === 1) {
         this.motion = null

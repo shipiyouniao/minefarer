@@ -12,6 +12,7 @@ const el = (id) => document.getElementById(id),
 const settings = readSettings(),
   sound = new FieldAudio(settings)
 const land = new Overworld()
+const treasureTotal = land.chests.size + land.sites.length
 let timer,
   hold,
   drag,
@@ -73,8 +74,7 @@ function refresh() {
   if (!el('goal').hidden) el('goal').textContent = '远眺 · ' + nearest.name
   el('health').textContent = land.health + ' / 3'
   el('hp').value = land.health
-  el('treasure').textContent =
-    land.taken.size + ' / ' + (land.chests.size + land.sites.filter((s) => !s.done).length)
+  el('treasure').textContent = land.taken.size + ' / ' + treasureTotal
   el('top').setAttribute('aria-pressed', view.top)
   el('follow').setAttribute('aria-pressed', view.follow)
   el('mark').setAttribute('aria-pressed', mark)
@@ -91,7 +91,7 @@ function refresh() {
 function onStep(a, b, found) {
   if (found) {
     sound.play('confirm')
-    toast('找到了宝箱　' + land.taken.size + ' / ' + land.chests.size)
+    toast('找到了宝箱　' + land.taken.size + ' / ' + treasureTotal)
   } else if (a.place !== b.place && view.follow) toast(b.place.name)
 }
 view.onStep = onStep
