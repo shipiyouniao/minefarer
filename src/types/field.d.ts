@@ -38,6 +38,7 @@ export interface FieldWorld {
   readonly targets: readonly Objective[]
   readonly visible: Uint8Array
   readonly discovery: string
+  readonly chartRevision: number
   readonly water: ReadonlySet<number>
   readonly points: readonly MapPoint[]
   readonly roads: readonly (readonly number[])[]

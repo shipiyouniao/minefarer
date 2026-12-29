@@ -89,6 +89,17 @@ export class Journey extends WorldView {
     const [a, b] = cameraLimit(this.view.world.visible, this.focus.x, this.focus.z)
     this.focus.set(a, 0, b)
   }
+  updateCamera(dt) {
+    super.updateCamera(dt)
+    if (!this.follow) return
+    // A straight return from a distant map pin can cut across an unvisited region.
+    // Snap to the traveler when the interpolation would cross the boundary.
+    const { x, z } = this.focus
+    const [a, b] = cameraLimit(this.view.world.visible, x, z)
+    if (x === a && z === b) return
+    this.focus.copy(this.followCenter())
+    super.updateCamera(0)
+  }
   focusOn(t) {
     const [x, z] = cameraLimit(this.view.world.visible, t.x, t.z)
     super.focusOn({ x, z })

@@ -57,7 +57,7 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
   }
 }
 
-/** Co-located quests share a marker, with the active main story taking priority. */
+/** Keep both quest categories visible when the next step is the same doorway. */
 export function bearings(state: StoryViewState, land: Countryside): Objective[] {
   const list: Objective[] = []
   const p = state.progress
@@ -66,10 +66,11 @@ export function bearings(state: StoryViewState, land: Countryside): Objective[] 
     const cell = targetCell(state, id, land)
     if (cell === null || state.board.walls.includes(cell)) continue
     const i = globalCell(state.board.scene, cell)
-    if (!list.some((x) => x.i === i))
+    const main = storyTaskCategory(id) === 'main'
+    if (!list.some((x) => x.i === i && x.main === main))
       list.push({
         i,
-        main: storyTaskCategory(id) === 'main',
+        main,
         name: storyTaskName(state.language, id),
       })
   }

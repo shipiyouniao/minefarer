@@ -39,6 +39,7 @@ export class WorldField {
   private trail = new Trail(this.land)
   private visible = new Uint8Array(width * height)
   private footprint = ''
+  private chartRevision = 0
   private last: FieldTile[] = []
   private frame: FieldFrame | null = null
   private seen = new Set<PlaceId>()
@@ -182,14 +183,14 @@ export class WorldField {
     this.fog(state)
     if (trail.position !== null && !this.visible[trail.position]) trail.position = null
     const tiles: FieldTile[] = []
-    const roads: number[][] = []
+    const roads: (readonly number[])[] = []
     const points: MapPoint[] = []
     this.limits.clear()
     this.gates.clear()
     for (const link of this.land.passages) {
       if (!this.seen.has(link.from)) continue
       const open = canCross(link, state.progress)
-      if (this.seen.has(link.to) && open) roads.push([...link.path])
+      if (this.seen.has(link.to) && open) roads.push(link.path)
       if (link.from !== scene.id) continue
       const door = link.path[0]!
       this.gates.set(door, link)
@@ -300,10 +301,18 @@ export class WorldField {
           }
     }
     const changed: FieldTile[] = []
+    // A completed ferry changes the chart even if the player stays in the same region.
+    // Immutable paths let us compare the two sets of open roads by reference.
+    const previous = this.frame?.world
+    let redrawChart =
+      previous?.discovery !== this.footprint ||
+      previous.roads.length !== roads.length ||
+      roads.some((path, n) => path !== previous.roads[n])
     for (let i = 0; i < Math.max(tiles.length, this.last.length); i++) {
       const a = this.last[i],
         b = tiles[i]
       if (!a && !b) continue
+      if (!a || !b || !!a.bridge !== !!b.bridge) redrawChart = true
       if (
         a &&
         b &&
@@ -319,6 +328,7 @@ export class WorldField {
         tiles[i] = a
       else changed.push((b ?? a)!)
     }
+    if (redrawChart) this.chartRevision++
     this.last = tiles
     const player = trail.position !== null && tiles[trail.position] ? trail.position : this.base
     const lesson = local.lesson === null ? null : this.global(local.lesson)
@@ -338,6 +348,7 @@ export class WorldField {
         changed,
         visible: this.visible,
         discovery: this.footprint,
+        chartRevision: this.chartRevision,
       },
     }
     return this.frame

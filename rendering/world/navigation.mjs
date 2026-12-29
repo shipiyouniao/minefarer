@@ -130,9 +130,9 @@ export function survey(scene, canvas, mini, north) {
   const { view, focus, hero } = scene
   const w = canvas.width,
     h = canvas.height
-  if (!scene.paper || scene.discovery !== view.world.discovery) {
+  if (!scene.paper || scene.chartRevision !== view.world.chartRevision) {
     scene.paper = paper(view)
-    scene.discovery = view.world.discovery
+    scene.chartRevision = view.world.chartRevision
   }
   const ctx = canvas.getContext('2d')
   const k = mini ? w / 30 : w / width
@@ -175,6 +175,15 @@ export function survey(scene, canvas, mini, north) {
       angle = Math.atan2(y - h / 2, x - w / 2)
       x = w / 2 + w * 0.423 * Math.cos(angle)
       y = h / 2 + h * 0.423 * Math.sin(angle)
+    }
+    // Separate a shared main/side bearing along the rim so neither arrow is clipped.
+    if (view.world.targets.some((other) => other.i === t.i && other.main !== t.main)) {
+      const offset = (t.main ? -1 : 1) * r * 1.55
+      if (angle === undefined) x += offset
+      else {
+        x -= Math.sin(angle) * offset
+        y += Math.cos(angle) * offset
+      }
     }
     gem(ctx, x, y, r * 1.31, t.main, angle)
   }

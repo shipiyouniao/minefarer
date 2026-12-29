@@ -1370,21 +1370,8 @@ export class StoryApp implements MountedGame {
         this.panel = null
         break
       case 'pin': {
-        const id = button.dataset['task']
-        if (
-          id === 'reach-camp' ||
-          id === 'lost-satchel' ||
-          id === 'meet-guide' ||
-          id === 'survey-road' ||
-          id === 'repair-lift' ||
-          id === 'reach-tower' ||
-          id === 'survey-ridge' ||
-          id === 'find-beacon' ||
-          id === 'rescue-toma' ||
-          id === 'restore-west-line' ||
-          id === 'open-blockade'
-        )
-          this.session.togglePin(id)
+        const id = this.session.camp.story.accepted?.find((id) => id === button.dataset['task'])
+        if (id) this.session.togglePin(id)
 
         break
       }
