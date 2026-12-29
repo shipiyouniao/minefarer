@@ -1,4 +1,5 @@
 import { resolveLanguage } from './i18n.js'
+import { AdventureStorage } from './platform/adventure-storage.js'
 import { BrowserStorage } from './platform/browser.js'
 import { Repository } from './storage.js'
 import { GameRouter } from './ui/game-router.js'
@@ -28,7 +29,7 @@ function bootstrap(): GameRouter {
     preferences.language,
     navigator.languages[0] ?? navigator.language,
   )
-  const variants = new VariantRepository(storage)
+  const variants = new VariantRepository(new AdventureStorage(storage))
 
   return new GameRouter(
     root,

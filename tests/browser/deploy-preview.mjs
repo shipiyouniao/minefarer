@@ -32,31 +32,48 @@ const server = createServer(async (req, res) => {
   }
 })
 await new Promise((resolve) => server.listen(4184, '127.0.0.1', resolve))
-const browser = await chromium.launch({ channel: 'msedge' })
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
 try {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
   const failures = []
   page.on('pageerror', (e) => failures.push(e.message))
   page.on('response', (r) => {
     if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`)
   })
   const base = 'http://127.0.0.1:4184/minefarer/'
-  const key = 'minesweeper.variants.v1.expedition'
-  await page.goto(base + '?page=story&lang=zh')
-  await page.locator('.story-board').waitFor()
-  const stable = await page.evaluate((key) => localStorage.getItem(key), key)
+  const key = 'minefarer.adventure.v1'
+  const settings = 'minefarer.field.settings.v1'
+  const read = (key) => page.evaluate((key) => localStorage.getItem(key), key)
+  const music = page.locator('.field-settings input[name="music"]')
+  /** Use the same browser origin for both releases, as on GitHub Pages. */
+  async function openSettings(path) {
+    await page.goto(base + path + '?page=story&lang=zh')
+    const next = page.locator('dialog.story-dialogue[open] [data-story-action="dialogue"]')
+    await next.waitFor()
+    for (let i = 0; i < 24 && (await next.count()); i++) await next.click()
+    await page.locator('[data-field-action="settings"]').click()
+  }
+  await openSettings('')
+  await music.press('Home')
+  const stable = await read(key)
   assert.ok(stable)
-  await page.goto(base + 'dev/?page=story&lang=zh')
-  await page.locator('.story-board').waitFor()
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), stable)
-  assert.ok(await page.evaluate((key) => localStorage.getItem('minefarer.dev:' + key), key))
+  assert.equal(JSON.parse(await read(settings)).music, 0)
+  await openSettings('dev/')
+  assert.notEqual(await music.inputValue(), '0')
+  await music.press('End')
+  assert.equal(JSON.parse(await read('minefarer.dev:' + settings)).music, 100)
+  assert.equal(JSON.parse(await read(settings)).music, 0)
+  assert.equal(await read(key), stable)
+  assert.ok(await read('minefarer.dev:' + key))
   assert.ok(
     await page
       .locator('link[rel="stylesheet"]')
       .evaluateAll((links) => links.every((l) => l.href.includes('/minefarer/dev/'))),
   )
   assert.deepEqual(failures, [])
-  console.log('Production root and /dev/ load with independent saves and no missing assets')
+  console.log(
+    'Production root and /dev/ load with independent saves, settings and no missing assets',
+  )
 } finally {
   await browser.close()
   server.close()

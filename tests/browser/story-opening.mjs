@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const base = process.env.GAME_URL || 'http://127.0.0.1:5173/minefarer/'
-const key = 'minesweeper.variants.v1.expedition'
+const key = 'minefarer.adventure.v1'
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
 
 /** Model host visibility events deterministically; this does not emulate a QQ browser kernel. */
@@ -65,6 +65,7 @@ try {
       await page.goto(`${base}?page=story&lang=${language}`)
       await page.locator('.story-awakening').waitFor()
       const saved = await page.evaluate((key) => localStorage.getItem(key), key)
+      assert.ok(saved)
       if (!startHidden) await visibility(page, true)
       await pausedOpening(page)
       await visibility(page, false)

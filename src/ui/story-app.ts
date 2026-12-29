@@ -1,3 +1,5 @@
+import { AdventureField } from './adventure-field.js'
+import { storyField } from './story-field.js'
 import { variantCopy } from './variant-copy.js'
 import { mountBoardViewport, followTile } from './board-viewport.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
@@ -53,6 +55,7 @@ import { parseVariantCommand } from './variant-input.js'
 
 /** Coordinate scene rules, shared camp services and gesture-safe chibi movement. */
 export class StoryApp implements MountedGame {
+  private readonly field: AdventureField
   private readonly root: HTMLElement
   private readonly session: StorySession
   private readonly repository: VariantRepository
@@ -130,12 +133,33 @@ export class StoryApp implements MountedGame {
     window.addEventListener('pointercancel', this.release, options)
     root.addEventListener('contextmenu', this.context, options)
     window.addEventListener('blur', this.cancelHold, options)
+    this.field = new AdventureField(
+      root,
+      language,
+      sounds,
+      this.selectLanguage,
+      (i, alt) => {
+        void this.activate(i, alt || this.flagMode)
+      },
+      () =>
+        this.moving ||
+        this.performance.busy ||
+        !!this.panel ||
+        !!this.service ||
+        !!this.recollection ||
+        !!this.root.querySelector('dialog[open]'),
+      () => {
+        this.disposeLesson?.()
+        this.disposeLesson = mountStoryLesson(this.root, this.snapshot())
+      },
+    )
     this.render()
     if (openLantern) this.openRecollection()
   }
 
   /** Cancel presentation only; accepted movement was already checkpointed by the session. */
   dispose(): void {
+    this.field.dispose()
     this.releaseBoard?.()
     this.recollection?.dispose()
     this.disposeLesson?.()
@@ -279,6 +303,7 @@ export class StoryApp implements MountedGame {
           entry.panel === !!details.closest('.story-quest-panel'),
       )
 
+    this.field.mount(stage, storyField(state, this.root), this.language)
     this.performance.present(state)
     this.mapControls.mount(this.root)
 
@@ -721,13 +746,18 @@ export class StoryApp implements MountedGame {
 
     const hurt = state.run && this.session.run && state.run.health > this.session.run.health
     const destination = this.session.run?.player ?? this.session.camp.story.campPosition
-    const animationPath = path.at(-1) === destination ? path : [...path, destination]
+    const animationPath =
+      cell.visibility === 'hidden' && !chord
+        ? [...path, index]
+        : path.at(-1) === destination
+          ? path
+          : [...path, destination]
     const generation = ++this.generation
 
     this.moving = true
-    this.sounds.play(hurt ? 'loss' : chord || cell.visibility === 'hidden' ? 'reveal' : 'navigate')
     await this.walk(animationPath)
     if (generation !== this.generation) return
+    this.sounds.play(hurt ? 'loss' : chord || cell.visibility === 'hidden' ? 'reveal' : 'navigate')
 
     if (control) {
       this.sounds.play('confirm')
@@ -746,6 +776,7 @@ export class StoryApp implements MountedGame {
     }
 
     this.moving = false
+    this.inspected = null
     this.feedback = hurt ? 'hurt' : 'none'
     if (state.run && state.run.floor >= 3 && !chord) {
       if (this.session.travelWorld()) {
@@ -948,6 +979,8 @@ export class StoryApp implements MountedGame {
 
   /** Animate the existing chibi over a path; reduced-motion users see the committed destination. */
   private async walk(path: readonly number[]): Promise<void> {
+    const movement = this.field.walk(path)
+    if (movement) return movement
     const traveler = this.root.querySelector<HTMLElement>('.story-traveler')
     if (!traveler || path.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches)
       return
@@ -1343,7 +1376,7 @@ export class StoryApp implements MountedGame {
     history.replaceState(null, '', url)
     this.onLanguage(language)
     this.render()
-    this.languageMenu?.focus()
+    if (!this.root.classList.contains('in-field')) this.languageMenu?.focus()
     this.sounds.play('confirm')
   }
 }

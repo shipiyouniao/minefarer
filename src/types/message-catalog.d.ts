@@ -1,5 +1,23 @@
 /** Complete shared catalog: every supported language implements every key. */
 export interface MessageCatalog {
+  readonly 'field.settings': string
+  readonly 'field.controls': string
+  readonly 'field.mouse': string
+  readonly 'field.pan': string
+  readonly 'field.rotate': string
+  readonly 'field.north': string
+  readonly 'field.heading': string
+  readonly 'field.mini': string
+  readonly 'field.music': string
+  readonly 'field.effects': string
+  readonly 'field.top': string
+  readonly 'field.follow': string
+  readonly 'field.resume': string
+  readonly 'field.hint': string
+  readonly 'field.touch': string
+  readonly 'field.unavailable': string
+  readonly 'field.move': string
+  readonly 'field.open': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

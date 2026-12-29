@@ -1,0 +1,100 @@
+// Low-poly props share the world's instance pools, materials and pick IDs.
+export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock }) {
+  return (b, t, y) => {
+    const { x, z, icon } = t
+    if (!icon || icon === 'treasure' || icon === 'exit') return
+    const put = (g, c, a, h, d, w, l, k, yaw = 0, tilt = 0, lit = false) =>
+      b.add(g, c, x + a, y + h, z + d, w, l, k, yaw, 0, tilt, lit ? glass : undefined)
+    const wood = '#884523',
+      brass = '#edae50',
+      light = '#ffefa3',
+      slate = '#263d53'
+    const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
+    b.pickAs(t.i)
+    switch (icon) {
+      case 'barrier':
+        for (let j = -2; j <= 2; j++)
+          put(block, j % 2 ? wood : '#b66538', j * 0.19, 0.41, 0, 0.17, 0.91, 0.16)
+        for (let s of [-1, 1]) put(block, slate, 0, 0.41 + s * 0.24, 0.02, 1, 0.12, 0.24)
+        put(diamond, brass, 0, 0.43, 0.17, 0.25, 0.36, 0.15)
+        break
+      case 'guide':
+      case 'resident':
+      case 'professions': {
+        const coat = icon === 'guide' ? '#26765e' : icon === 'resident' ? '#973f42' : '#415296'
+        for (let s of [-1, 1]) put(sphere, wood, s * 0.11, 0.096, 0.04, 0.18, 0.18, 0.28)
+        put(leaf, coat, 0, 0.38, 0, 0.51, 0.58, 0.49)
+        put(sphere, coat, 0, 0.79, 0, 0.72, 0.72, 0.73)
+        put(leaf, coat, 0, 1.08, -0.12, 0.64, 0.41, 0.64)
+        put(sphere, '#ffe1a9', 0, 0.74, 0.17, 0.6, 0.54, 0.51)
+        for (let s of [-1, 1]) put(sphere, '#342337', s * 0.106, 0.735, 0.407, 0.048, 0.102, 0.044)
+        put(diamond, brass, 0, 0.4, 0.256, 0.13, 0.15, 0.09)
+        put(timber, wood, 0.33, 0.45, 0.12, 0.05, 0.9, 0.05, 0, -0.08)
+        put(diamond, light, 0.36, 0.94, 0.12, 0.16, 0.22, 0.16, 0, 0, true)
+        break
+      }
+      case 'shop':
+      case 'equipment':
+      case 'missions':
+      case 'achievements': {
+        const roof = {
+          shop: '#cc5345',
+          equipment: '#377390',
+          missions: '#347966',
+          achievements: '#76528c',
+        }[icon]
+        for (let s of [-1, 1]) timberPost(s * 0.36, -0.19, 1)
+        put(block, wood, 0, 0.22, 0.06, 0.89, 0.44, 0.54)
+        put(block, brass, 0, 0.42, 0.06, 0.94, 0.08, 0.58)
+        for (let j = -2; j <= 2; j++) {
+          const hue = Math.abs(j) % 2 ? '#f7dfa0' : roof
+          put(block, hue, j * 0.19, 0.99, 0.025, 0.186, 0.12, 0.74)
+          put(block, hue, j * 0.19, 0.92, 0.35, 0.186, 0.21, 0.095)
+        }
+        if (icon === 'missions') {
+          put(block, wood, 0, 0.64, -0.15, 0.83, 0.5, 0.1)
+          for (let j = -1; j <= 1; j++)
+            put(block, '#f8dfa7', j * 0.21, 0.66, -0.084, 0.17, 0.285, 0.03, 0, j * 0.21)
+        } else if (icon === 'equipment') {
+          put(timber, wood, 0, 0.61, 0.12, 0.06, 0.48, 0.06, 0, -0.72)
+          put(block, '#687486', 0.13, 0.77, 0.12, 0.31, 0.14, 0.19, 0, -0.72)
+        } else if (icon === 'achievements') {
+          put(block, slate, 0, 0.5, 0.11, 0.26, 0.095, 0.24)
+          put(diamond, brass, 0, 0.677, 0.1, 0.34, 0.335, 0.33)
+        } else {
+          for (let j = -1; j <= 1; j++)
+            put(
+              sphere,
+              ['#ed753a', '#95b752', '#e44433'][j + 1],
+              j * 0.21,
+              0.56,
+              0.1,
+              0.215,
+              0.19,
+              0.2,
+            )
+        }
+        break
+      }
+      case 'winch':
+      case 'winch-off': {
+        put(block, slate, 0, 0.095, 0, 0.66, 0.19, 0.64)
+        for (let s of [-1, 1]) put(block, wood, s * 0.235, 0.34, 0, 0.12, 0.51, 0.264)
+        put(timber, brass, 0, 0.47, 0, 0.3, 0.8, 0.3, 0, Math.PI / 2)
+        put(sphere, icon === 'winch-off' ? '#6adcc2' : '#fc7729', 0.32, 0.73, 0, 0.18, 0.18, 0.18)
+        break
+      }
+      case 'road':
+      case 'recollection':
+      case 'stage':
+        put(rock, slate, 0, 0.1, 0, 0.68, 0.35, 0.67)
+        timberPost(0, 0, 0.89)
+        put(block, brass, 0, 0.77, 0, 0.48, 0.1, 0.48)
+        put(block, icon === 'stage' ? '#9cf3ff' : light, 0, 0.985, 0, 0.31, 0.39, 0.31, 0, 0, true)
+        put(leaf, icon === 'recollection' ? '#85457b' : slate, 0, 1.25, 0, 0.7, 0.32, 0.7)
+        put(diamond, brass, 0, 1.46, 0, 0.14, 0.21, 0.14)
+        break
+    }
+    b.pickAs(null)
+  }
+}

@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { props } from './landmarks.mjs'
 import { traveler } from './traveler.mjs'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { clamp, directionAngle, markGlyph } from './model.mjs'
+import { clamp, directionAngle, markGlyph } from './geometry.mjs'
 
 const rad = Math.PI / 180
 const boardPlane = new T.Plane(new T.Vector3(0, 1, 0), -0.06)
@@ -20,6 +21,8 @@ const rim = new T.TorusGeometry(0.42, 0.058, 8, 40).rotateX(-Math.PI / 2)
 const ring = new T.TorusGeometry(0.42, 0.023, 5, 40).rotateX(-Math.PI / 2)
 const dot = new T.Object3D(),
   color = new T.Color()
+
+const landmark = props({ cube, block, leaf, timber, diamond, sphere, glass, rock })
 
 /** Instances share one geometry and material per shape, including the shoreline details. */
 function batch(parent) {
@@ -321,6 +324,7 @@ function tileGeometry(b, t, y) {
             0.044,
           )
     }
+    landmark(b, t, y)
     return
   }
   const raised = t.kind !== 'open',
@@ -424,6 +428,7 @@ function tileGeometry(b, t, y) {
     add(diamond, '#ffea9d', x, y + 0.78, z, 0.314, 0.48, 0.315, 0, 0, 0, glass)
   }
   b.pickAs(null)
+  landmark(b, t, y)
 }
 function billboard(ctx, s, x, y, size, ink, badge = false) {
   ctx.font = '900 ' + size + 'px Georgia, "Microsoft YaHei", sans-serif'
@@ -639,6 +644,10 @@ export class Valley {
       )
     this.hero.position.set(here.x, terrainHeight(here), here.z)
     if (!prev || !sameFloor) this.focus.copy(this.followCenter())
+    if (this.picker.instanceMatrix.count < tiles.length) {
+      this.picker.dispose()
+      this.picker = new T.InstancedMesh(this.pickShape, glass, tiles.length)
+    }
     this.picker.count = tiles.length
     for (const t of tiles) {
       const y = terrainHeight(t)
@@ -657,8 +666,36 @@ export class Valley {
   remesh() {
     clear(this.ground)
     const b = batch(this.ground)
-    for (const t of this.view.tiles)
+    for (const t of this.view.tiles) {
       if (!['rock', 'water'].includes(t.kind)) tileGeometry(b, t, terrainHeight(t))
+      else if (t.icon === 'barrier') landmark(b, t, 0)
+      else if (
+        t.kind === 'rock' &&
+        t.icon === 'tree' &&
+        t.x > 0 &&
+        t.z > 0 &&
+        t.x < this.view.width - 1 &&
+        t.z < this.view.height - 1
+      ) {
+        const turn = t.i * 5.8
+        b.add(rock, '#6f8352', t.x, -0.32, t.z, 1.42, 0.98, 1.42, turn)
+        if (t.i % 3 !== 2) {
+          b.add(timber, '#74523c', t.x, 0.24, t.z, 0.14, 0.54, 0.14)
+          for (let j = 0; j < 3; j++)
+            b.add(
+              leaf,
+              ['#215154', '#367767', '#69955d'][j],
+              t.x,
+              0.45 + 0.24 * j,
+              t.z,
+              0.91 - 0.16 * j,
+              0.73,
+              0.91 - 0.16 * j,
+              turn,
+            )
+        } else b.add(rock, '#867d74', t.x, 0.1, t.z, 0.72, 0.61, 0.74, turn)
+      }
+    }
     b.finish()
     this.props = this.ground.children.filter((mesh) => mesh.userData.owners)
   }
@@ -999,7 +1036,7 @@ export class Valley {
           true,
         )
       }
-      if (t.icon === 'exit' && !this.top) {
+      if (t.icon === 'exit' && !this.top && this.view.exitLabel) {
         let q = this.screen(t.x, 1.8 + y, t.z)
         ctx.fillStyle = '#112839ed'
         ctx.beginPath()
@@ -1009,7 +1046,7 @@ export class Valley {
         ctx.font = 'bold 13px sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText('出口', q.x, q.y)
+        ctx.fillText(this.view.exitLabel, q.x, q.y)
         this.labelHits.push({ index: t.i, x: q.x, y: q.y, w: 23, h: 12 })
       }
       if (this.changed.has(t.i)) {

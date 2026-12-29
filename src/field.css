@@ -1,0 +1,617 @@
+/* WebGL draws in the host's local coordinates. Keep the accessible board in the focus order. */
+.field-surface,
+.field-surface canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+}
+.field-surface canvas + canvas,
+.field-anchor {
+  pointer-events: none;
+}
+.field-surface canvas:first-child {
+  cursor: grab;
+}
+.field-surface canvas.dragging {
+  cursor: grabbing;
+}
+.field-surface > span:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  padding: 6px 11px;
+  font-size: 14px;
+  color: #ffedc2;
+  background: #0c1c31e8;
+  border-radius: 7px;
+  max-width: 85%;
+}
+.field-anchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+}
+.field-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.field-tools button {
+  display: grid;
+  place-items: center;
+  min-width: 41px;
+  min-height: 41px;
+  padding: 8px;
+}
+.field-tools button svg {
+  width: 22px;
+  height: 22px;
+}
+:not(.in-field) > .story-main .field-tools button:not(:first-child) {
+  display: none;
+}
+.in-field {
+  --field-ink: #fff5dc;
+  --ifoil: #edca85;
+  --itab: #162d44ec;
+  --ipanel: linear-gradient(160deg, #203e58ed, #0d1c31f0);
+  --iborder: 1px solid #ecce8f94;
+  --ishadow: 0 4px 14px #0e162333;
+  --ispace: clamp(12px, 1.5vw, 30px);
+}
+.in-field > .story-main,
+.in-field .story-layout,
+.in-field .story-stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.in-field > .story-main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.in-field .story-stage {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.in-field .story-viewport,
+.in-field .story-zoom,
+.in-field > .site-header .brand,
+.in-field > .site-header > nav,
+.in-field .story-loadout > img,
+.in-field .story-loadout > p,
+.in-field .story-loadout > h2 {
+  position: absolute !important;
+  display: block;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.in-field > .site-header,
+.in-field .story-banner,
+.in-field .story-sidebar,
+.in-field .story-quest-panel,
+.in-field .story-dock,
+.in-field .field-tools {
+  position: fixed;
+}
+.in-field > .site-header {
+  left: var(--ispace);
+  top: var(--ispace);
+  right: auto;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  z-index: 8;
+  border: 0;
+}
+.in-field > .site-header .header-identity {
+  gap: 0;
+}
+.in-field > .site-header .route-back span {
+  display: none;
+}
+.in-field > .site-header .route-back,
+.in-field .field-tools button,
+.in-field .story-sidebar,
+.in-field .story-banner,
+.in-field .story-dock-inner > *:not(.signal-stage-links),
+.in-field .story-notice,
+.field-settings {
+  background: var(--ipanel);
+  border: var(--iborder);
+  box-shadow: var(--ishadow);
+  color: var(--field-ink);
+  border-radius: 13px;
+}
+.in-field > .site-header .route-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.in-field .story-banner {
+  left: calc(var(--ispace) + 54px);
+  top: var(--ispace);
+  min-height: 44px;
+  padding: 6px 17px;
+  margin: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+.in-field .story-banner::before,
+.in-field .story-banner p {
+  display: none;
+}
+.in-field .story-banner h1 {
+  font-size: clamp(16px, 1.15vw, 24px);
+  margin: 0;
+  letter-spacing: 0.025em;
+  color: inherit;
+}
+.in-field .story-sidebar {
+  right: var(--ispace);
+  top: var(--ispace);
+  width: clamp(218px, 20vw, 330px);
+  padding: 10px 14px;
+  z-index: 4;
+  max-height: 46dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.in-field .story-tasks header {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.in-field .story-tasks h2 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ifoil);
+}
+.in-field .story-tasks .story-all-tasks {
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  color: #fcefd2;
+  padding: 4px;
+}
+.in-field .story-tasks > p,
+.in-field .story-loadout:empty,
+.in-field .story-loadout:not(:has(.title-cabinet)) {
+  display: none;
+}
+.in-field .story-quest {
+  margin: 6px 0 0;
+  background: #f8f3e6;
+  border: 0;
+  border-radius: 7px;
+  color: #28354a;
+}
+.in-field .story-quest summary {
+  font-size: 13px;
+  padding: 7px;
+}
+.in-field .story-loadout {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+}
+.in-field .field-tools {
+  right: var(--ispace);
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 3;
+  flex-direction: column;
+}
+.in-field .field-tools button[aria-pressed='true'],
+.in-field .field-tools button:hover,
+.in-field > .site-header .route-back:hover {
+  background: #f3ce83;
+  color: #17293a;
+}
+.in-field .story-dock {
+  padding: 0 var(--ispace) calc(var(--ispace) + env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.in-field .story-dock-inner {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+  gap: 10px;
+  display: flex;
+  align-items: center;
+}
+.in-field .story-dock-inner > * {
+  pointer-events: auto;
+}
+.in-field .story-dock-inner > .story-resources {
+  margin-left: auto;
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: static;
+}
+.in-field .story-resources .story-vitals,
+.in-field .story-resources .story-wallet {
+  background: transparent;
+  border: 0;
+  color: var(--field-ink);
+  box-shadow: none;
+  padding: 0;
+  position: static;
+}
+.in-field .story-resources *:not(.story-hearts) {
+  color: inherit;
+}
+.in-field .story-hearts {
+  color: #ff957f;
+}
+.in-field .story-modes button {
+  color: inherit;
+  min-height: 38px;
+}
+.in-field .story-modes button[aria-pressed='true'],
+.in-field .story-primary {
+  background: #f7d389;
+  color: #192a40;
+}
+.in-field .story-dock button[data-story-action='map'] {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+}
+.in-field .signal-stage-links:empty {
+  display: none;
+}
+.in-field .story-notice,
+.in-field > .story-main > p[role='alert'] {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: 70%;
+  padding: 6px 14px;
+  font-size: 14px;
+  pointer-events: none;
+}
+.in-field .story-notice {
+  animation: field-notice 3.1s both;
+}
+@keyframes field-notice {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.in-field > .story-main > p[role='alert'] {
+  background: #423342;
+  color: white;
+  top: 9%;
+  bottom: auto;
+  z-index: 5;
+  border-radius: 10px;
+}
+.in-field .story-stage .campaign-lesson {
+  z-index: 5;
+  pointer-events: none;
+}
+.in-field .story-stage .campaign-lesson-target {
+  outline: none;
+  box-shadow: none;
+}
+.field-settings {
+  padding: 0;
+  width: min(420px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  overflow: hidden;
+  color: #fff5dc;
+  background: linear-gradient(155deg, #213b56, #101e34);
+  border: 1px solid #cfb47a;
+  border-radius: 19px;
+  box-shadow: 0 18px 85px #10213280;
+}
+.field-settings::backdrop {
+  background: #0717257a;
+  backdrop-filter: blur(6px);
+}
+.field-settings form {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 89dvh;
+}
+.field-settings header,
+.field-settings label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: space-between;
+}
+.field-settings h2,
+.field-settings h3,
+.field-settings p {
+  margin: 0;
+  color: inherit;
+}
+.field-settings h2 {
+  font-size: 22px;
+}
+.field-settings h3 {
+  font-size: 14px;
+  line-height: 2;
+  color: #f6ce86;
+  border-top: 1px solid #e6dabb38;
+  padding-top: 7px;
+}
+.field-settings header button {
+  font-size: 25px;
+  line-height: 32px;
+  width: 36px;
+}
+.field-settings section {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: grid;
+  gap: 13px;
+}
+.field-settings p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d6dfeb;
+  margin: 0 0 10px;
+}
+.field-settings label {
+  font-size: 15px;
+}
+.field-settings select {
+  color: inherit;
+  background: #0f2439;
+  border: 1px solid #dfcc9277;
+  border-radius: 9px;
+  padding: 7px 12px;
+  max-width: 56%;
+}
+.field-settings output {
+  font-variant-numeric: tabular-nums;
+  min-width: 5ch;
+  text-align: right;
+}
+.field-settings input {
+  width: 42%;
+  margin-left: auto;
+  accent-color: #edca85;
+}
+.field-settings .field-accept {
+  padding: 11px;
+  color: #192736;
+  background: #f5d387;
+  border-radius: 9px;
+  font-weight: 700;
+}
+@media (max-width: 740px), (max-height: 500px) {
+  .in-field {
+    --ispace: 9px;
+  }
+  .in-field .story-banner {
+    max-width: calc(100vw - 162px);
+    left: 52px;
+    min-height: 37px;
+    padding: 5px 10px;
+  }
+  .in-field .story-banner h1 {
+    font-size: 14px;
+  }
+  .in-field .story-sidebar {
+    max-width: 118px;
+    width: auto;
+    padding: 3px 8px;
+  }
+  .in-field .story-tasks .story-quest,
+  .in-field .story-tasks header h2 {
+    display: none;
+  }
+  .in-field .field-tools {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  .in-field .field-tools button,
+  .in-field > .site-header .route-back {
+    width: 36px;
+    height: 37px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 6px;
+  }
+  .in-field .story-dock-inner {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .in-field .story-dock .story-modes button,
+  .in-field .story-dock button[data-story-action='map'] {
+    padding: 7px;
+    font-size: 0;
+    gap: 0;
+    min-height: 34px;
+  }
+  .in-field .story-resources .story-vitals > span,
+  .in-field .story-resources .story-wallet > span {
+    font-size: 0;
+  }
+  .in-field .story-resources .story-wallet strong {
+    font-size: 13px;
+  }
+  .in-field .story-dock-inner > .story-resources {
+    padding: 5px 9px;
+    gap: 8px;
+    flex-direction: row;
+  }
+  .in-field .story-dock-inner > .signal-stage-links:not(:empty) {
+    order: -1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .in-field .story-dock-inner > .signal-stage-links a {
+    min-height: 34px;
+    padding: 5px 12px;
+  }
+}
+@media (max-height: 420px) {
+  .in-field .field-tools {
+    bottom: 61px;
+    flex-direction: row;
+  }
+}
+
+.in-field .story-quest summary strong,
+.in-field .story-quest summary small,
+.in-field .story-lesson p {
+  color: #24354a;
+}
+.in-field .story-stage .campaign-lesson {
+  border: 1px solid #c49651;
+  box-shadow: 0 7px 18px #192e4352;
+  background: #fff9e9;
+  padding: 12px 15px;
+  border-radius: 13px;
+}
+.in-field .story-lesson strong {
+  color: #915221;
+}
+.in-field .story-lesson p {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.in-field .story-quest-reveal {
+  inset: 11% auto auto 50%;
+  translate: -50%;
+  min-width: 260px;
+  max-width: 85%;
+  padding: 9px 21px;
+  border-radius: 12px;
+  background: var(--ipanel);
+  border: var(--iborder);
+  box-shadow: var(--ishadow);
+}
+.in-field .story-quest-reveal h2 {
+  font-size: clamp(14px, 1.45vw, 24px);
+  line-height: 1.4;
+  color: #fff2cf;
+  letter-spacing: 0;
+  margin: 2px 0;
+}
+.in-field .story-quest-reveal p {
+  color: var(--ifoil);
+  font-size: 12px;
+  margin: 0;
+  letter-spacing: 0.08em;
+}
+.in-field > .site-header > nav {
+  display: none !important;
+}
+.in-field .story-dock button[data-story-action='map'].is-unavailable {
+  display: none;
+}
+.in-field .story-loadout:has(.title-cabinet) {
+  display: flex;
+  flex-flow: row wrap;
+}
+.in-field .story-sidebar:has(.title-cabinet) {
+  overflow: visible;
+}
+@media (max-width: 740px) {
+  .in-field .story-tasks .story-all-tasks {
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .in-field .story-banner h1 {
+    max-width: 46vw;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .in-field .story-lesson p {
+    font-size: 13px;
+  }
+}
+
+.in-field .story-sidebar .title-label,
+.in-field .story-sidebar #title-effect {
+  color: #f0e7cb;
+}
+.in-field .story-sidebar .title-trigger {
+  padding: 4px 9px;
+  min-height: 32px;
+  margin: 0;
+}
+.in-field .story-sidebar .title-cabinet {
+  gap: 4px;
+}
+.in-field .story-sidebar .title-options {
+  right: 0;
+  left: auto;
+  max-height: 50dvh;
+}
+@media (max-width: 740px) {
+  .in-field .story-sidebar .title-label,
+  .in-field .story-sidebar #title-effect {
+    display: none;
+  }
+  .in-field .story-sidebar .title-trigger {
+    font-size: 11px;
+    max-width: 100%;
+    padding: 4px;
+  }
+  .in-field .story-sidebar .title-cabinet,
+  .in-field .story-sidebar .title-choice {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .in-field .story-sidebar .title-options {
+    width: min(270px, 85vw);
+  }
+}

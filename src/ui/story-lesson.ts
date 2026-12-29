@@ -19,6 +19,8 @@ export function mountStoryLesson(root: HTMLElement, state: StoryViewState): () =
   const frame = root.querySelector<HTMLElement>('.story-stage')
   if (!step || target === null || !frame) return () => {}
 
+  const projected =
+    root.classList.contains('in-field') && frame.querySelector<HTMLElement>('.field-anchor')
   const panel = document.createElement('section')
   const heading = document.createElement('strong')
   const paragraph = document.createElement('p')
@@ -31,7 +33,9 @@ export function mountStoryLesson(root: HTMLElement, state: StoryViewState): () =
 
   switch (step) {
     case 'inspect':
-      paragraph.textContent = message(language, 'story.lesson-inspect')
+      paragraph.textContent = projected
+        ? message(language, 'field.open')
+        : message(language, 'story.lesson-inspect')
       break
     case 'flag':
       paragraph.textContent = state.touchInput
@@ -44,15 +48,22 @@ export function mountStoryLesson(root: HTMLElement, state: StoryViewState): () =
         : message(language, 'story.lesson-open-mouse')
       break
     case 'travel':
-      paragraph.textContent = message(language, 'story.lesson-travel')
+      paragraph.textContent = projected
+        ? message(language, 'field.move')
+        : message(language, 'story.lesson-travel')
       break
   }
 
   panel.append(heading, paragraph)
 
-  return mountAnchoredLesson(root, panel, `[data-story-cell="${target}"]`, {
-    frame,
-    viewport: frame,
-    dock: root.querySelector<HTMLElement>('.story-dock'),
-  })
+  return mountAnchoredLesson(
+    root,
+    panel,
+    projected ? '.field-anchor' : `[data-story-cell="${target}"]`,
+    {
+      frame,
+      viewport: frame,
+      dock: root.querySelector<HTMLElement>('.story-dock'),
+    },
+  )
 }

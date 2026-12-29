@@ -3,7 +3,7 @@ import { siteLabel } from './sites.mjs'
 import { WorldView } from './view.mjs'
 import { maps } from './chart.mjs'
 import { readSettings, FieldAudio, fieldPreferences } from '../settings.mjs'
-import { CameraGesture } from '../gesture.mjs'
+import { CameraGesture } from '../../../rendering/gesture.mjs'
 import { clamp } from '../model.mjs'
 
 const el = (id) => document.getElementById(id),

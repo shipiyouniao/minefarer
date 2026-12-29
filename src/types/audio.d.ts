@@ -76,6 +76,9 @@ export interface SoundEffects {
   /** Change the preference and immediately silence any notes when muted. */
   setEnabled(enabled: boolean): void
 
+  /** Set the adventure mix independently of the global mute switch. */
+  setLevel?(level: number): void
+
   /** Cancel active and pending sounds when the page leaves the foreground. */
   stop(): void
 

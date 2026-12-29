@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -10,7 +11,11 @@ export default defineConfig(({ mode }) => {
   return {
     base: '/minefarer/',
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
-    // Optional experiment pages install their own dependencies on demand.
+    resolve: {
+      alias: {
+        '@minefarer/field': fileURLToPath(new URL('./rendering/field.mjs', import.meta.url)),
+      },
+    },
     optimizeDeps: { entries: ['index.html'] },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
     cacheDir: benchmark ? `.bench/ab/cache-${variant}` : 'node_modules/.vite',

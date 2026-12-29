@@ -67,7 +67,7 @@ export class FieldAudio {
     const context = this.context
     this.status = 'loading'
     try {
-      const response = await fetch(new URL('./riverbank.mp3', import.meta.url))
+      const response = await fetch(new URL('../../rendering/riverbank.mp3', import.meta.url))
       if (!response.ok) throw Error('Audio unavailable')
       const buffer = await context.decodeAudioData(await response.arrayBuffer())
       if (context !== this.context) return

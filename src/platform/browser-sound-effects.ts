@@ -7,6 +7,14 @@ export class BrowserSoundEffects implements SoundEffects {
   private context: AudioContext | null = null
   private readonly voices = new Set<AudioVoice>()
   private active: boolean
+  private level = 1
+  private mix: GainNode | null = null
+
+  /** Keep dialog and interaction volumes on one adjustable bus. */
+  setLevel(level: number): void {
+    this.level = Math.max(0, Math.min(1, level))
+    if (this.mix) this.mix.gain.value = this.level
+  }
   private disposed = false
   private generation = 0
   private lastStart = -Infinity
@@ -92,6 +100,7 @@ export class BrowserSoundEffects implements SoundEffects {
     }
 
     this.context = null
+    this.mix = null
   }
 
   /** Create audio only after user input; unsupported or blocked devices are optional. */
@@ -129,7 +138,17 @@ export class BrowserSoundEffects implements SoundEffects {
         if (oldest) this.release(oldest)
       }
 
-      const voice = scheduleTone(context, tone, context.currentTime)
+      if (this.level !== 1 && !this.mix) {
+        this.mix = context.createGain()
+        this.mix.gain.value = this.level
+        this.mix.connect(context.destination)
+      }
+      const voice = scheduleTone(
+        context,
+        tone,
+        context.currentTime,
+        this.mix ?? context.destination,
+      )
 
       this.voices.add(voice)
       voice.oscillator.addEventListener('ended', () => this.voices.delete(voice), { once: true })

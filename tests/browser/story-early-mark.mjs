@@ -4,7 +4,7 @@ import { message } from '../../.native/tests/src/i18n.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const base = process.env.GAME_URL || 'http://127.0.0.1:5173/minefarer/'
-const key = 'minesweeper.variants.v1.expedition'
+const key = 'minefarer.adventure.v1'
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
 
 /** Finish only visible dialogue so pointer actions remain real and cannot pierce a modal. */
@@ -29,11 +29,9 @@ try {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`${base}?page=story&lang=${language}`)
     await dialogue(page)
-    if (width === 1440) await page.locator('[data-story-cell="22"]').click({ button: 'right' })
-    else {
-      await page.locator('[data-story-action="flag"]').tap()
-      await page.locator('[data-story-cell="22"]').tap()
-    }
+    await page.locator('.field-surface canvas').first().waitFor()
+    if (width === 390) await page.locator('[data-story-action="flag"]').tap()
+    await page.locator('[data-story-cell="22"]').press(width === 1440 ? 'f' : 'Enter')
     await page.locator('dialog.story-dialogue[open]').waitFor()
     await page.waitForFunction(
       (line) => document.querySelector('[data-story-dialogue-line]')?.textContent.startsWith(line),
@@ -45,7 +43,7 @@ try {
 
     // Ordinary opening also counts; players need not use the tutorial's suggested chord.
     for (const index of [31, 32]) {
-      await page.locator(`[data-story-cell="${index}"]`).click()
+      await page.locator(`[data-story-cell="${index}"]`).press('Enter')
       if (index === 31)
         await page.waitForFunction(
           (line) =>
@@ -70,7 +68,7 @@ try {
     })
     await page.goto(`${base}?page=story&lang=${language}`)
     await dialogue(page)
-    await page.locator('[data-story-cell="34"]').click()
+    await page.locator('[data-story-cell="34"]').press('Enter')
     await page.locator('[data-story-scene="trail"]').waitFor()
     await dialogue(page)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')

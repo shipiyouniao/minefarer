@@ -1,6 +1,6 @@
 # Reading the code: an OOP shell around a functional core
 
-All game behavior is written in TypeScript. The `.mjs` files under `scripts/` are development, build, and measurement tools. The application uses objects for state ownership and resource lifetimes, and pure functions for rules, derived values, and HTML generation.
+All game rules and sessions are written in TypeScript. The lazy Three.js renderer in `rendering/` consumes visible board data through `src/types/field.d.ts`. It owns GPU resources, projection and pointer gestures. Storage, progression, localization and input validation stay in the native-compiled application. The `.mjs` files under `scripts/` are development, build, and measurement tools. The application uses objects for state ownership and resource lifetimes, and pure functions for rules, derived values, and HTML generation.
 
 ## Responsibilities
 
