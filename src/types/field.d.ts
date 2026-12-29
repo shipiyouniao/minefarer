@@ -12,6 +12,7 @@ export interface FieldTile {
   readonly tint?: string
   readonly frontier?: boolean
   readonly scope?: boolean
+  readonly plot?: import('./town.js').CityPlot
   readonly station?: number
   readonly lit?: boolean
   readonly site?: { readonly id: string; readonly claims?: ReadonlySet<number> }
@@ -35,6 +36,8 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly interior: number | null
+  readonly worn: readonly string[]
   readonly targets: readonly Objective[]
   readonly visible: Uint8Array
   readonly discovery: string

@@ -1,0 +1,15 @@
+import { GEAR, gear } from '../game/adventurer.js'
+import type { Adventurer, GearId } from '../types/adventurer.js'
+import type { JsonObjectReader } from './json-reader.js'
+
+/** Armor and weapons are catalog IDs. Arbitrary stats and duplicate slot effects are ignored. */
+export function decodeAdventurer(o: JsonObjectReader | null | undefined): Adventurer | null {
+  if (!o) return null
+  const xp = o.number('combatXP') ?? 0
+  const forged = GEAR.filter((i) => o.array('forged')?.includes(i.id)).map((i) => i.id)
+  const worn: GearId[] = []
+  for (const id of forged)
+    if (o.array('worn')?.includes(id) && !worn.some((other) => gear(id).slot === gear(other).slot))
+      worn.push(id)
+  return { combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0, forged, worn }
+}

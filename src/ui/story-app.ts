@@ -1,4 +1,10 @@
+import { character } from '../game/adventurer.js'
+import { gearSheet } from './adventurer.js'
 import { AdventureField } from './adventure-field.js'
+import { tradeName, townDirectory } from './town.js'
+import { buildings } from '../game/towns.js'
+import type { Premises } from '../types/town.js'
+import { isRegionalCamp } from '../game/regional-camps.js'
 import { WorldField, siteName } from './world-field.js'
 import { travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
@@ -674,7 +680,46 @@ export class StoryApp implements MountedGame {
   private mountDiscovery(stage: HTMLElement, state: StoryViewState): void {
     const trail = this.world.exploration
     const i = trail.position ?? this.world.global(state.player)
-    if (trail.position !== null) {
+    const city = state.board.scene.id
+    const notebook = document.createElement('button')
+    notebook.className = 'traveler-sheet'
+    notebook.setAttribute('aria-label', message(state.language, 'field.gear'))
+    notebook.title = message(state.language, 'field.gear')
+    notebook.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6V4q0-2 4-2t4 2v2M5 8q0-3 7-3t7 3l2 11q0 3-4 3H7q-4 0-4-3Z"/><path d="M4 11q8 6 16 0m-8 2v4M8 21v-5m8 5v-5"/></svg><b>${message(state.language, 'field.rank', { n: character(state.progress).level })}</b>`
+    notebook.onclick = () => this.openGear(false)
+    stage.append(notebook)
+    if (isRegionalCamp(city)) {
+      const actions = document.createElement('div')
+      actions.className = 'city-actions'
+      const directory = document.createElement('button')
+      directory.textContent = message(state.language, 'field.district')
+      directory.dataset['district'] = city
+      directory.onclick = () => {
+        if (this.moving || this.panel) return
+        townDirectory(this.root, this.language, city, (shop) => {
+          void this.explore(shop.door, false)
+        })
+      }
+      actions.append(directory)
+      const shop = this.world.land.cells[i]?.plot?.shop
+      if (shop?.inside.has(i)) {
+        const talk = document.createElement('button')
+        talk.textContent =
+          message(this.language, 'field.speak') + ' · ' + tradeName(this.language, shop.trade)
+        talk.dataset['talk'] = shop.trade
+        talk.onclick = () => {
+          void this.explore(shop.merchant, false)
+        }
+        const leave = document.createElement('button')
+        leave.textContent = message(this.language, 'field.exitHouse')
+        leave.onclick = () => {
+          void this.explore(shop.door + 208, false)
+        }
+        actions.append(talk, leave)
+      }
+      stage.append(actions)
+    }
+    if (trail.position !== null && !this.world.land.cells[i]?.plot?.shop) {
       const back = document.createElement('button')
       back.textContent = message(state.language, 'field.return')
       back.className = 'trail-help trail-return'
@@ -683,6 +728,7 @@ export class StoryApp implements MountedGame {
       }
       stage.append(back)
     }
+    if (this.world.land.cells[i]?.plot?.shop) return
     const site = this.world.land.sites.find(
       (s) =>
         Math.hypot((i % 208) - (s.center % 208), Math.floor(i / 208) - Math.floor(s.center / 208)) <
@@ -770,6 +816,39 @@ export class StoryApp implements MountedGame {
     }
   }
 
+  /** Keep the existing field and camera alive through a loadout swap. */
+  private openGear(forge: boolean): void {
+    if (this.moving || this.panel || this.root.querySelector('dialog[open]')) return
+    gearSheet(this.root, this.language, this.session.camp, forge, this.sounds, () => {
+      if (!this.listeners.signal.aborted) this.render()
+    })
+  }
+
+  /** A keeper serves the player only from inside the building, next to the counter. */
+  private counter(shop: Premises): void {
+    if (this.world.exploration.position !== shop.service) return
+    const l = this.language
+    if (shop.trade === 'inn') {
+      const trail = this.world.exploration
+      trail.health = 3
+      this.session.saveTrail(trail.checkpoint())
+      this.render()
+      travelNote(
+        this.root,
+        l,
+        message(l, 'field.host'),
+        message(l, 'field.restore') + ' ' + message(l, 'field.rested'),
+      )
+      return
+    }
+    if (shop.trade === 'forge') {
+      this.openGear(true)
+      return
+    }
+    this.service = { page: shop.trade, category: 'all', selected: 'surveyor' }
+    this.render()
+  }
+
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
   private async explore(i: number, secondary: boolean, navigation = false): Promise<void> {
     if (
@@ -808,6 +887,36 @@ export class StoryApp implements MountedGame {
       await this.activate(tile.local, secondary)
       return
     }
+    const plot = tile.plot
+    const shop = plot?.shop
+    if (plot && here !== plot.city) {
+      if (secondary) return
+      await this.visitPlace(plot.city)
+      if (
+        this.listeners.signal.aborted ||
+        this.snapshot().board.scene.id !== plot.city ||
+        this.root.querySelector('dialog[open]')
+      )
+        return
+      await this.explore(i, false)
+      return
+    }
+    if (secondary && plot) return
+    const talking =
+      !!shop &&
+      this.world.exploration.position !== null &&
+      shop.inside.has(this.world.exploration.position) &&
+      plot?.blocked &&
+      Math.abs(i - shop.merchant) <= 1
+    if (shop && plot?.blocked) {
+      if (
+        !talking &&
+        this.world.exploration.position !== null &&
+        shop.inside.has(this.world.exploration.position)
+      )
+        return
+      i = talking ? shop.service : shop.door
+    } else if (plot?.blocked) return
     const a = this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
@@ -837,6 +946,7 @@ export class StoryApp implements MountedGame {
               : 'navigate',
     )
     this.render()
+    if (shop && talking) this.counter(shop)
     if (earned)
       this.questReveal(
         message(this.language, 'field.prize', { count: earned }),
@@ -862,6 +972,20 @@ export class StoryApp implements MountedGame {
 
     const state = this.snapshot()
     if (this.world.exploration.position !== null && !(await this.backToRoad())) return
+    if (!state.run && this.field.active && !flag) {
+      const site = regionalCamp(state.progress.campId).sites.find((s) => s.index === index)
+      const shop = buildings.find(
+        (b) => b.city === state.board.scene.id && b.trade === site?.destination,
+      )
+      if (
+        shop &&
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement.dataset['storyCell'] === String(index)
+      ) {
+        await this.explore(shop.door, false)
+        return
+      }
+    }
     const cell = state.board.game.cells[index]
     if (!cell || state.board.walls.includes(index)) return
 
@@ -1019,7 +1143,7 @@ export class StoryApp implements MountedGame {
           this.inspected = null
           this.panel = null
         } else this.conversation = 'road'
-      } else if (site && site.destination !== 'recollection')
+      } else if (site && site.destination !== 'recollection' && !this.field.active)
         this.service = { page: site.destination, category: 'all', selected: 'surveyor' }
     }
 

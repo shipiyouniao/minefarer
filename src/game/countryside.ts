@@ -1,3 +1,4 @@
+import { cityLots } from './towns.js'
 import { buildStoryBoard } from './story.js'
 import { STORY_ATLAS_SCENES } from './story-atlas.js'
 import { ATLAS_ROUTES } from './atlas-catalog.js'
@@ -113,6 +114,7 @@ function landmarks(): Site[] {
 
 /** Generate the shared outdoor terrain once per session. Authored boards own their own deductions. */
 export class Countryside {
+  readonly lots = cityLots()
   readonly cells: TerrainCell[] = []
   readonly water = new Set<number>()
   readonly passages: Passage[] = []
@@ -149,6 +151,14 @@ export class Countryside {
         land = wilderness(x, z)
       if (land) this.cells[i] = { ...this.ground(i), ...land }
       else if (river(x, z)) this.water.add(i)
+    }
+    for (const [i, plot] of this.lots) {
+      if (this.cells[i]?.place || (this.water.has(i) && this.authored.has(i))) continue
+      this.water.delete(i)
+      this.cells[i] = { ...this.ground(i), plot }
+      this.protected.add(i)
+      for (const k of this.around(i)) this.protected.add(k)
+      if (plot.blocked || plot.shop) this.scenery.add(i)
     }
     for (const site of this.sites) this.prepare(site)
     for (const link of ATLAS_ROUTES) {
@@ -244,7 +254,7 @@ export class Countryside {
             cell?.station != null ||
             this.mines.has(n) ||
             this.covered.has(n) ||
-            garden(n) ||
+            (garden(n) && !cell?.plot) ||
             this.sites.some((s) => s.deck.includes(n)) ||
             this.scenery.has(n))
         )

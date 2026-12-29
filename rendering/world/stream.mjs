@@ -1,3 +1,4 @@
+import { district } from './district.mjs'
 import * as T from 'three'
 import { size, width, height, index, hash, chunk, lodges, garden, valley } from './terrain.mjs'
 import {
@@ -155,6 +156,7 @@ class ChunkSlot {
           tileGeometry(this, t, terrainHeight(t))
           this.owner = i
           if (t.site || t.chute) landmark(this.add, t)
+          if (t.plot) district(this, t, land.world.interior)
           this.owner = null
         } else {
           scenery(this.add, land, x, z)

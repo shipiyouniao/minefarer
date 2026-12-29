@@ -3,12 +3,13 @@ import { Trail, canCross, directions } from '../game/trail.js'
 import { width, height, index, layout } from '../game/wild-country.js'
 import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
 import { buildStoryBoard, storyPath } from '../game/story.js'
-import { isRegionalCamp } from '../game/regional-camps.js'
+import { campResidents, isRegionalCamp } from '../game/regional-camps.js'
 import { storyWorldScenes } from '../game/story-checkpoint.js'
 import type { StoryViewState, StoryScene } from '../types/story.js'
 import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
+import { tradeName } from './town.js'
 import { bearings } from './world-objectives.js'
 import { message } from '../i18n.js'
 import { storyField } from './story-field.js'
@@ -133,6 +134,20 @@ export class WorldField {
     )
       return null
     const start = this.trail.position ?? this.base
+    const plot = this.land.cells[i]?.plot
+    if (plot && state.board.scene.id === plot.city && !secondary) {
+      const residents = campResidents(
+        state.progress,
+        !!state.campaign?.stages.find((s) => s.id === 'tower-relay')?.cleared,
+      )
+      const route = hike(start, i, (n) => {
+        const tile = this.land.cells[n]
+        if (tile?.place === plot.city && tile.local !== undefined)
+          return !residents.includes(tile.local)
+        return this.outsideAt(n) && this.trail.safe(n)
+      })
+      return route ? { path: route, action: 'walk', destination: i } : null
+    }
     const direct = this.trail.plan(start, i, secondary, (n) => this.outsideAt(n))
     if (direct || this.trail.position !== null) return direct
     const choices: TrailAction[] = []
@@ -247,12 +262,46 @@ export class WorldField {
     for (const t of local.tiles) {
       if (t.kind === 'water' || (t.kind === 'rock' && t.icon !== 'barrier')) continue
       const i = this.global(t.i)
-      tiles[i] = { ...t, i, x: i % width, z: Math.floor(i / width), local: t.i, place: scene.id }
+      if (
+        isRegionalCamp(scene.id) &&
+        t.icon &&
+        ['shop', 'professions', 'missions', 'achievements', 'equipment'].includes(t.icon)
+      ) {
+        tiles[i] = {
+          i,
+          x: i % width,
+          z: Math.floor(i / width),
+          local: t.i,
+          place: scene.id,
+          kind: 'open',
+          number: 0,
+          tint: '#dfc397',
+        }
+      } else
+        tiles[i] = { ...t, i, x: i % width, z: Math.floor(i / width), local: t.i, place: scene.id }
     }
     const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
     for (const c of this.land.cells) {
       if (!c || c.place || !this.visible[c.i]) continue
-      const { i, site } = c
+      const { i, site, plot } = c
+      const shop = plot?.shop
+      const indoors = !!shop && trail.position !== null && shop.inside.has(trail.position)
+      const tint =
+        plot?.surface === 'floor'
+          ? c.z % 2
+            ? '#b67746'
+            : '#c98c54'
+          : plot?.surface === 'cobbles'
+            ? '#c8b59e'
+            : plot?.surface === 'brick'
+              ? '#dec197'
+              : plot?.surface === 'boards'
+                ? c.z % 2
+                  ? '#d4ae82'
+                  : '#cba477'
+                : plot
+                  ? '#9db56e'
+                  : c.tint
       const closed = this.land.covered.has(i) && !trail.revealed.has(i)
       const bridge = c.bridge || trail.deck(i)
       const kind = bridge ? 'bridge' : trail.flags.has(i) ? 'flag' : closed ? 'closed' : 'open'
@@ -263,6 +312,10 @@ export class WorldField {
         block?.from === 'camp' || block?.to === 'northwest-bridge' || block?.to === 'quarry-yard'
       let tile: FieldTile = {
         ...c,
+        tint,
+        ...(shop && ((i === shop.door && !indoors) || (i === shop.merchant && indoors))
+          ? { title: tradeName(l, shop.trade) }
+          : {}),
         kind,
         number: closed ? 0 : (this.land.nearby.get(i) ?? 0),
         ...(closed ? { frontier: steps(i).some((n) => trail.safe(n)) } : {}),
@@ -340,6 +393,10 @@ export class WorldField {
       player,
       lesson,
       world: {
+        interior: tiles[player]?.plot?.shop?.inside.has(player)
+          ? tiles[player]!.plot!.shop!.door
+          : null,
+        worn: state.progress.hero?.worn ?? [],
         targets: bearings(state, this.land),
         points,
         water: this.land.water,

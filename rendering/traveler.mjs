@@ -330,5 +330,27 @@ export function traveler() {
       arm.rotation.x = s * 0.226 * speed
     }
   }
-  return { hero, pose }
+  // A sheathed blade and shoulder guards move with the traveler. Their meshes are built once.
+  const blade = joint(body, -0.343, 0.484, -0.115)
+  blade.rotation.set(-0.57, 0, 0.38)
+  padded(blade, edge, 0, -0.036, 0, 0.106, 0.5, 0.083, 0.025)
+  padded(blade, brass, 0, 0.208, 0, 0.192, 0.05, 0.115, 0.02)
+  padded(blade, hide, 0, 0.32, 0, 0.066, 0.192, 0.063, 0.02)
+  padded(blade, brass, 0, 0.425, 0, 0.089, 0.062, 0.087, 0.02)
+  const guards = [-1, 1].map((side) => {
+    const cap = joint(body, 0.325 * side, 0.613, 0.165)
+    oval(cap, bronze, 0, 0, 0, 0.129, 0.112, 0.182)
+    oval(cap, brass, 0, -0.034, 0.012, 0.138, 0.061, 0.183)
+    return cap
+  })
+  function equip(ids) {
+    blade.visible = ids.includes('knife') || ids.includes('sabre')
+    blade.scale.y = ids.includes('sabre') ? 1.24 : 0.87
+    for (const cap of guards) cap.visible = ids.includes('coat') || ids.includes('mail')
+    boot.color.set(
+      ids.includes('waders') ? '#0b6274' : ids.includes('shoes') ? '#6e3822' : '#994b22',
+    )
+  }
+  equip([])
+  return { hero, pose, equip }
 }

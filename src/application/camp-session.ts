@@ -1,3 +1,5 @@
+import { fit, gear, STARTER } from '../game/adventurer.js'
+import type { GearId } from '../types/adventurer.js'
 import { recordStoryFacts, storyTaskReward } from '../game/story-quests.js'
 import type { CampaignSceneId } from '../types/campaign.js'
 import type { CampaignStageId } from '../types/campaign.js'
@@ -297,6 +299,34 @@ export class CampSession {
         supplies: Math.min(Number.MAX_SAFE_INTEGER, save.camp.supplies + (active ? 200 : 0)),
       },
     })
+  }
+
+  /** Buying a permanent piece and paying the smith are one atomic change to the shared envelope. */
+  forge(id: GearId): boolean {
+    const save = this.read(),
+      story = save.story
+    if (!story) return false
+    const hero = story.hero ?? STARTER,
+      cost = gear(id).cost
+    if (hero.forged.includes(id) || save.camp.supplies < cost) return false
+    const made = { ...hero, forged: [...hero.forged, id] }
+    this.repository.saveExpedition({
+      ...save,
+      camp: { ...save.camp, supplies: save.camp.supplies - cost },
+      story: { ...story, hero: fit(made, id) },
+    })
+    return true
+  }
+
+  /** Change permanent field gear without changing the expedition charm budget. */
+  wear(id: GearId): boolean {
+    const save = this.read(),
+      story = save.story
+    if (!story?.hero) return false
+    const next = fit(story.hero, id)
+    if (next === story.hero) return false
+    this.repository.saveExpedition({ ...save, story: { ...story, hero: next } })
+    return true
   }
 
   /** Claim completed story rewards and checkpoint shared progress in one storage write. */
