@@ -307,6 +307,15 @@ export class AdventureField {
     return !!this.view && !!this.frame?.world
   }
 
+  /** Lend the field canvas to the traveler sheet without changing the exploration camera. */
+  portrait(slot: HTMLElement | null, worn: readonly string[]): void {
+    if (this.active && !this.events.signal.aborted) this.view?.portrait(slot, worn)
+  }
+  /** Give keyboard and touch players the same turntable as a drag. */
+  turnPortrait(direction: number): void {
+    this.view?.turnPortrait(direction)
+  }
+
   /** Temp battle framing never mutates the exploration camera preferences. */
   clash(state: import('../types/wildlife.js').Clash | null): void {
     this.view?.clash(state)

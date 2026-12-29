@@ -1,4 +1,5 @@
 import { character, GEAR, STARTER } from '../game/adventurer.js'
+import type { AdventureField } from './adventure-field.js'
 import type { CampSession } from '../application/camp-session.js'
 import type { Gear, GearId } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
@@ -24,6 +25,15 @@ function label(l: Language, id: GearId): string {
   }
 }
 
+/** Present the same slot names for missing equipment and items the traveler owns. */
+function partName(l: Language, slot: Gear['slot']): string {
+  return slot === 'weapon'
+    ? message(l, 'field.weapon')
+    : slot === 'armor'
+      ? message(l, 'field.body')
+      : message(l, 'field.feet')
+}
+
 /** Small inventory silhouettes reflect both the gear slot and its tier. */
 function stamp(g: Gear): string {
   const ink = g.cost >= 180 ? '#4db4ba' : '#cc8841'
@@ -43,33 +53,58 @@ export function gearSheet(
   camp: CampSession,
   forge: boolean,
   sounds: SoundEffects,
+  field: AdventureField,
   changed: () => void,
 ): void {
   const dialog = document.createElement('dialog')
   dialog.className = 'field-settings gear-sheet'
   dialog.setAttribute('aria-labelledby', 'gear-title')
+  dialog.innerHTML = `<form method="dialog"><header><h2 id="gear-title">${forge ? message(l, 'field.forge') : message(l, 'field.gear')}</h2><button aria-label="${translations[l].close}">×</button></header>
+   <div class="gear-readout"></div>
+   <div class="gear-content"><section><p>${forge ? message(l, 'field.forgehint') : message(l, 'field.gearhint')}</p><div class="gear-list"></div></section></div></form>`
+
+  const slot = !forge && field.active ? document.createElement('div') : null
+  if (slot) {
+    dialog.classList.add('has-portrait')
+    slot.className = 'gear-portrait'
+    slot.innerHTML = `<button type="button" aria-label="${message(l, 'field.turnLeft')}">↶</button><span>${message(l, 'field.turnView')}</span><button type="button" aria-label="${message(l, 'field.turnRight')}">↷</button>`
+    dialog.querySelector('.gear-content')!.prepend(slot)
+    const turns = slot.querySelectorAll('button')
+    turns[0]!.onclick = () => field.turnPortrait(-1)
+    turns[1]!.onclick = () => field.turnPortrait(1)
+  }
   /** Recompute cost and stat deltas after each accepted transaction. */
   const paint = (): void => {
     const story = camp.story,
       hero = story.hero ?? STARTER,
       stats = character(story),
       money = camp.camp.supplies
-    dialog.innerHTML = `<form method="dialog"><header><h2 id="gear-title">${forge ? message(l, 'field.forge') : message(l, 'field.gear')}</h2><button aria-label="${translations[l].close}">×</button></header>
-   <div class="gear-rank"><strong>${message(l, 'field.rank', { n: stats.level })}</strong><span>${message(l, 'field.xp')} ${stats.current} / ${stats.next}</span><progress value="${stats.current}" max="${stats.next}"></progress><b>${money} ${variantCopy(l).supplies}</b></div>
-   <div class="gear-attrs"><span>${message(l, 'field.power')} <b>${stats.attack}</b></span><span>${message(l, 'field.defense')} <b>${stats.armor}</b></span><span>${message(l, 'field.speed')} <b>${stats.speed}</b></span></div>
-   <section><p>${forge ? message(l, 'field.forgehint') : message(l, 'field.gearhint')}</p><div class="gear-list"></div></section></form>`
+    dialog.querySelector<HTMLElement>('.gear-readout')!.innerHTML =
+      `<div class="gear-rank"><strong>${message(l, 'field.rank', { n: stats.level })}</strong><span>${message(l, 'field.xp')} ${stats.current} / ${stats.next}</span><progress value="${stats.current}" max="${stats.next}"></progress><b>${money} ${variantCopy(l).supplies}</b></div>
+   <div class="gear-attrs"><span>${message(l, 'field.power')} <b>${stats.attack}</b></span><span>${message(l, 'field.defense')} <b>${stats.armor}</b></span><span>${message(l, 'field.speed')} <b>${stats.speed}</b></span></div>`
+    if (slot && dialog.open) field.portrait(slot, hero.worn)
     const list = dialog.querySelector<HTMLElement>('.gear-list')!
+    list.replaceChildren()
+    if (!forge) {
+      const shown = new Set<Gear['slot']>()
+      for (const piece of GEAR) {
+        if (shown.has(piece.slot)) continue
+        shown.add(piece.slot)
+        if (GEAR.some((other) => other.slot === piece.slot && hero.forged.includes(other.id)))
+          continue
+        const row = document.createElement('article')
+        row.className = 'gear-empty'
+        const title = partName(l, piece.slot)
+        row.innerHTML = `${stamp(piece)}<div><small>${title}</small><strong>${message(l, 'field.empty')}</strong></div>`
+        list.append(row)
+      }
+    }
     for (const item of GEAR) {
       const made = hero.forged.includes(item.id),
         worn = hero.worn.includes(item.id)
       if (!forge && !made) continue
       const row = document.createElement('article')
-      const title =
-        item.slot === 'weapon'
-          ? message(l, 'field.weapon')
-          : item.slot === 'armor'
-            ? message(l, 'field.body')
-            : message(l, 'field.feet')
+      const title = partName(l, item.slot)
       const bonus =
         item.slot === 'weapon'
           ? message(l, 'field.power')
@@ -99,15 +134,21 @@ export function gearSheet(
       }
       list.append(row)
     }
-    if (!list.childElementCount) list.textContent = message(l, 'field.craftHere')
+    if (!forge && !hero.forged.length) {
+      const empty = document.createElement('p')
+      empty.textContent = message(l, 'field.craftHere')
+      list.append(empty)
+    }
   }
   paint()
   root.append(dialog)
   dialog.onclose = () => {
     if (dialog.isConnected) {
+      if (slot) field.portrait(null, camp.story.hero?.worn ?? [])
       dialog.remove()
       changed()
     }
   }
   dialog.showModal()
+  if (slot) field.portrait(slot, camp.story.hero?.worn ?? [])
 }

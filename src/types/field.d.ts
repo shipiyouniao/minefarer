@@ -137,6 +137,8 @@ export interface Field {
   readonly follow: boolean
   draw(frame: FieldFrame, settings: FieldSettings): void
   walk(path: readonly number[]): Promise<void>
+  portrait(slot: HTMLElement | null, worn: readonly string[]): void
+  turnPortrait(direction: number): void
   clash(state: import('./wildlife.js').Clash | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void
