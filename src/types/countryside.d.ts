@@ -16,6 +16,7 @@ export interface TerrainCell {
   readonly tint: string
   readonly place?: PlaceId
   readonly local?: number
+  readonly plot?: import('./town.js').CityPlot
   readonly site?: Site
   readonly station?: number
 }

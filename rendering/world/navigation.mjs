@@ -100,6 +100,10 @@ function paper(view) {
           : west
             ? '#ccb97e'
             : '#95ae83'
+    if (tiles[i]?.plot?.shop)
+      ctx.fillStyle = tiles[i].plot.shop.shell.has(i) ? '#804331' : '#d77943'
+    else if (tiles[i]?.plot?.surface === 'boards') ctx.fillStyle = '#cf9c68'
+    else if (tiles[i]?.plot?.surface === 'cobbles') ctx.fillStyle = '#ded6c4'
     ctx.fillRect(x, z, 1.02, 1.02)
     if (!tiles[i] && !world.water.has(i) && hash(x, z) < 0.1) {
       ctx.fillStyle = west ? '#af855d77' : '#34766966'

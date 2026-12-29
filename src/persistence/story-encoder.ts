@@ -111,7 +111,10 @@ export function encodeStory(progress: StoryProgress): StorySaveData {
       completed: progress.completed,
       claimed: progress.claimed,
     },
-    inventory: { mapOwned: progress.mapOwned ?? false },
+    inventory: {
+      mapOwned: progress.mapOwned ?? false,
+      ...(progress.hero ? { hero: progress.hero } : {}),
+    },
     dialogue: progress.dialogue ?? { completed: [], active: null },
   }
   return progress.world

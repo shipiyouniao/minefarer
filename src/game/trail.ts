@@ -107,6 +107,7 @@ export class Trail {
       this.deck(i) ||
       (!!c &&
         !c.place &&
+        !c.plot?.blocked &&
         c.station === undefined &&
         (!this.land.covered.has(i) || this.revealed.has(i)))
     )

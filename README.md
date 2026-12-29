@@ -28,6 +28,8 @@ Walk to a facility to open its modal over the camp board. Close it to visit anot
 
 ## Interaction and presentation
 
+Both towns have a walkable shop, a forge, a guild, a notice hall, an archive, an outfitter and an inn. Use the town directory to walk to a door. Step inside to meet the keeper. Forged weapons, body armor and boots use separate slots from the expedition tools. Quest details show the recommended level, your level and the experience reward.
+
 Open Adventure to play the prologue in WebGL. Click a stone to approach it, right-click or hold to flag or open neighbors. Drag to pan, right-drag to orbit, and scroll to zoom. Use F to follow, V for overhead, and Settings to swap drag controls or switch between English, Chinese and Japanese. Browsers without WebGL 2 use the accessible flat board.
 
 The adventure shares a streamed world between chapters. The camera can peek just beyond the clouds. Open the map with M after meeting Lumi, then drag anywhere to survey without moving the traveler. Walk along discovered roads or travel directly to a visited camp. Gold diamonds mark tracked main quests and turquoise circles mark side quests. The settings menu controls main-view hints and minimap orientation. The flat-board fallback retains the three-level atlas.

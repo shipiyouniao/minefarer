@@ -1,4 +1,5 @@
 import { regionalCamp, isRegionalCamp } from '../game/regional-camps.js'
+import { decodeAdventurer } from './adventurer-decoder.js'
 import { decodeTrail } from './trail-decoder.js'
 import { decodeStoryWorld } from './story-world-decoder.js'
 import { STORY_FACTS, STORY_TASKS, STORY_CAMPAIGN_METRICS } from '../game/story-quests.js'
@@ -43,6 +44,7 @@ export function decodeStory(value: JsonValue | undefined): StoryProgress | undef
   if (!reader) return undefined
 
   const source = reader
+  const hero = decodeAdventurer(source.child('inventory')?.child('hero'))
   const trail = decodeTrail(source.child('travel')?.child('trail'))
   const world =
     reader.number('schemaVersion') === 3 || reader.number('schemaVersion') === 4
@@ -157,6 +159,7 @@ export function decodeStory(value: JsonValue | undefined): StoryProgress | undef
   return {
     ...(activity ? { campaignActivity } : {}),
     ...(world ? { world } : {}),
+    ...(hero ? { hero } : {}),
     ...(world && trail ? { trail } : {}),
     facts: [
       ...new Set([

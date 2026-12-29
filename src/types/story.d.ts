@@ -112,6 +112,7 @@ export interface TrailMemory {
 }
 
 export interface StoryProgress {
+  readonly hero?: import('./adventurer.js').Adventurer
   readonly trail?: TrailMemory
   readonly campId?: RegionalCampId
   readonly campaignActivity?: StoryCampaignActivity
@@ -175,7 +176,10 @@ export interface LegacyStorySaveData {
     readonly completed: readonly StoryTask[]
     readonly claimed: readonly StoryTask[]
   }
-  readonly inventory: { readonly mapOwned: boolean }
+  readonly inventory: {
+    readonly mapOwned: boolean
+    readonly hero?: import('./adventurer.js').Adventurer
+  }
   readonly dialogue: StoryDialogueProgress
 }
 

@@ -39,11 +39,22 @@ export class Journey extends WorldView {
     this.view = frame
     this.stream.land = frame
     const world = frame.world
+    this.equip(world.worn)
     if (old.world.discovery !== world.discovery) {
       for (const slot of this.stream.cache.values()) slot.stale = true
       this.stream.dirty = true
     }
     this.stream.invalidate(world.changed)
+    const now = world.interior
+    if (now !== old.world.interior) {
+      for (const door of [now, old.world.interior]) {
+        const building = frame.tiles[door]?.plot?.shop
+        if (!building) continue
+        this.stream.invalidate(
+          [...building.inside, ...building.shell].map((i) => frame.tiles[i]).filter(Boolean),
+        )
+      }
+    }
     const player = frame.tiles[frame.player]
     if (
       this.first ||
@@ -52,6 +63,7 @@ export class Journey extends WorldView {
       this.focus.set(player.x, 0, player.z)
       this.follow = true
     }
+    if (this.first && player.place?.endsWith('camp')) this.offset = 0.39
     this.first = false
     this.hero.position.set(player.x, terrainHeight(player), player.z)
     this.openStones(
@@ -64,6 +76,20 @@ export class Journey extends WorldView {
   }
   animate(now, dt) {
     Valley.prototype.animate.call(this, now, dt)
+    const at = index(Math.round(this.hero.position.x), Math.round(this.hero.position.z))
+    const room = this.view.tiles[at]?.plot?.shop
+    const next = room?.inside.has(at) ? room.door : null
+    if (this.stream.land.world.interior !== next) {
+      const prev = this.stream.land.world.interior
+      this.stream.land = { ...this.view, world: { ...this.view.world, interior: next } }
+      for (const d of [prev, next]) {
+        const shop = this.view.tiles[d]?.plot?.shop
+        if (shop)
+          this.stream.invalidate(
+            [...shop.shell, ...shop.inside].map((i) => this.view.tiles[i]).filter(Boolean),
+          )
+      }
+    }
   }
   paintClues(now) {
     Valley.prototype.paintClues.call(this, now, this.visibleTiles)

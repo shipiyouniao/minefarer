@@ -62,13 +62,27 @@ export function createField(hooks, initial) {
         continue
       const p = scene.screen(
         tile.x,
-        terrainHeight(tile) + (tile.icon === 'treasure' ? 0.66 : 1.41),
+        terrainHeight(tile) +
+          (tile.plot?.shop && tile.i === tile.plot.shop.door
+            ? 2.45
+            : tile.icon === 'treasure'
+              ? 0.66
+              : 1.41),
         tile.z,
       )
-      const w = ctx.measureText(tile.title).width + 16,
+      const w = ctx.measureText(tile.title).width + 18,
         h = size + 10
+      const actor = scene.screen(
+        scene.hero.position.x,
+        scene.hero.position.y + 0.85,
+        scene.hero.position.z,
+      )
+      const unit = scene.h / scene.distance()
       const x = p.x,
-        y = p.y - h / 2 - 2
+        y =
+          Math.abs(actor.x - p.x) < w / 2 + unit * 0.6 && Math.abs(actor.y - p.y) < unit * 1.7
+            ? Math.min(p.y - h / 2 - 2, actor.y - unit * 1.34 - h)
+            : p.y - h / 2 - 2
       if (
         !p.visible ||
         x - w / 2 < 4 ||

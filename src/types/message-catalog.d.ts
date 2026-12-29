@@ -47,6 +47,48 @@ export interface MessageCatalog {
   readonly 'field.closed': string
   readonly 'field.haul': string
   readonly 'field.undiscovered': string
+  readonly 'field.forge': string
+  readonly 'field.inn': string
+  readonly 'field.merchant': string
+  readonly 'field.smith': string
+  readonly 'field.host': string
+  readonly 'field.restore': string
+  readonly 'field.rested': string
+  readonly 'field.district': string
+  readonly 'field.square': string
+  readonly 'field.enter': string
+  readonly 'field.exitHouse': string
+  readonly 'field.speak': string
+  readonly 'field.forestCity': string
+  readonly 'field.riverCity': string
+  readonly 'field.forgeWork': string
+  readonly 'field.searchWork': string
+  readonly 'field.gear': string
+  readonly 'field.rank': string
+  readonly 'field.suggest': string
+  readonly 'field.xp': string
+  readonly 'field.gained': string
+  readonly 'field.power': string
+  readonly 'field.defense': string
+  readonly 'field.speed': string
+  readonly 'field.weapon': string
+  readonly 'field.body': string
+  readonly 'field.feet': string
+  readonly 'field.knife': string
+  readonly 'field.sabre': string
+  readonly 'field.coat': string
+  readonly 'field.mail': string
+  readonly 'field.shoes': string
+  readonly 'field.waders': string
+  readonly 'field.buyGear': string
+  readonly 'field.wear': string
+  readonly 'field.remove': string
+  readonly 'field.empty': string
+  readonly 'field.owned': string
+  readonly 'field.short': string
+  readonly 'field.forgehint': string
+  readonly 'field.gearhint': string
+  readonly 'field.craftHere': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string
