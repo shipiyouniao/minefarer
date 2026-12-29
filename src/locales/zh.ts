@@ -131,6 +131,8 @@ export const zhMessages: MessageCatalog = {
   'field.readyFoe': '迎战',
   'field.feint': '闪避次数',
   'field.loading': '正在铺开地图…',
+  'field.quickSpan': '点水面上的短线，或点对岸的金圈架桥。站稳后点桥板，就能把它收回来。',
+  'field.spanHelp': '短板跨两格，长板跨四格。点金圈就能架桥。收桥时，先走到想停留的那一岸。',
   'stage.skip': '跳过演出',
   'stage.cleared': '战斗结束',
   'stage.crossed': '探索完成',

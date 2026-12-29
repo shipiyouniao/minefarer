@@ -128,7 +128,7 @@ export function renderCausewayPlan(
 }
 
 /** Illustrations use the same water and plank styling as the actual board. */
-export function causewayGuide(language: Language): string {
+export function causewayGuide(language: Language, projected = false): string {
   const headings = [
     message(language, 'causeway.help-place-title'),
     message(language, 'causeway.help-mine-title'),
@@ -136,7 +136,7 @@ export function causewayGuide(language: Language): string {
     message(language, 'causeway.help-return-title'),
   ]
   const text = [
-    message(language, 'causeway.help-place'),
+    projected ? message(language, 'field.spanHelp') : message(language, 'causeway.help-place'),
     message(language, 'causeway.help-mine'),
     message(language, 'causeway.help-carry'),
     message(language, 'causeway.help-return'),

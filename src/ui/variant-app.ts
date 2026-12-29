@@ -4,7 +4,7 @@ import type { Expedition } from '../types/variants.js'
 import { followTile } from './board-viewport.js'
 import { EncounterStage } from './encounter-stage.js'
 import { riverCellAction } from '../game/pressure.js'
-import { causewaySpans, causewayPickupPath } from '../game/causeway.js'
+import { causewaySpans, causewayPickupPath, causewayWater } from '../game/causeway.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
 import {
   causewayGuide,
@@ -151,7 +151,7 @@ export class VariantApp implements VariantInputActions {
     const stage = this.root
       .querySelector<HTMLElement>('[data-side="a"]')
       ?.closest<HTMLElement>('.variant-board-panel')
-    if (!stage || !run || run.encounter || run.rail || run.pressure || run.convoy || run.causeway) {
+    if (!stage || !run || run.encounter) {
       this.field?.dispose()
       this.field = null
       return
@@ -167,10 +167,31 @@ export class VariantApp implements VariantInputActions {
         this.selectLanguage,
         (i, secondary) => this.input.pick(i, secondary),
         () => this.paused || this.moving || !!this.root.querySelector('dialog[open]'),
-        () => this.root.querySelector('.dungeon-field')?.dispatchEvent(new Event('project-lesson')),
+        () => {
+          this.root.querySelector('.dungeon-field')?.dispatchEvent(new Event('project-lesson'))
+          if (this.session instanceof ExpeditionSession && this.session.run?.causeway)
+            this.updateBridgeHint(this.session.run)
+        },
       )
     }
-    this.field.mount(stage, dungeonField(run, stage, this.language), this.language)
+    this.field.mount(
+      stage,
+      dungeonField(run, stage, this.language, this.convoyPlans, this.convoySelected),
+      this.language,
+    )
+    this.updateBridgeHint(run)
+  }
+  /** Describe the active control scheme after a deferred WebGL load. */
+  private updateBridgeHint(run: Expedition): void {
+    if (run.causeway && this.field?.mounted) {
+      const hint = this.root.querySelector('.causeway-hint')
+      if (hint && causewaySpans(run).length && !this.bridgeChoosing)
+        hint.textContent = message(this.language, 'field.quickSpan')
+      if (run.floor === 1 && run.causeway.placements === 0) {
+        const p = this.root.querySelector('.causeway-lesson p')
+        if (p) p.textContent = message(this.language, 'field.quickSpan')
+      }
+    }
   }
 
   /** Dragging a tool and tapping a tile use the same raycast as movement. */
@@ -216,13 +237,15 @@ export class VariantApp implements VariantInputActions {
     }
 
     if (this.session instanceof ExpeditionSession && !flag) {
+      this.root.querySelector('.field-choice')?.remove()
       const run = this.session.run
-      if (run?.causeway && this.bridgeChoosing) {
+      if (run?.causeway && this.bridgeChoosing && !this.field?.mounted) {
         this.bridgeSelection = causewaySpans(run).find((span) => span.to === index) ?? null
         if (!this.bridgeSelection) this.sounds.play('blocked')
         this.render()
         return
       }
+      if (run?.causeway && this.field?.mounted && this.handlePlank(run, index)) return
       if (run?.convoy) {
         const boat = run.convoy.boats.findIndex(
           (entry) => entry.position === index && !entry.arrived,
@@ -324,6 +347,57 @@ export class VariantApp implements VariantInputActions {
     }
 
     this.commitPlay(side, index, flag)
+  }
+
+  /** One obvious action fires on arrival. A shared shore or plank offers a choice beside the hit. */
+  private handlePlank(run: Expedition, i: number): boolean {
+    const actions: { name: string; execute: () => void }[] = []
+    const l = this.language
+    for (const span of causewaySpans(run)) {
+      if (span.to !== i && !span.water.includes(i)) continue
+      const direction = span.to - span.from
+      actions.push({
+        name:
+          message(l, 'causeway.build') +
+          ' ' +
+          (direction > 1 ? '↓' : direction < -1 ? '↑' : direction > 0 ? '→' : '←'),
+        execute: () => {
+          void this.performBridgeAction({ type: 'bridge', from: span.from, to: span.to })
+        },
+      })
+    }
+    for (const [j, plank] of run.causeway!.planks.entries()) {
+      const p = plank.position
+      if (
+        p.kind === 'held' ||
+        (p.kind === 'laid'
+          ? !causewayWater(p.from, p.to, run.game.config.width).includes(i)
+          : p.index !== i)
+      )
+        continue
+      if (causewayPickupPath(run, j))
+        actions.push({
+          name: p.kind === 'laid' ? message(l, 'causeway.recover') : message(l, 'causeway.pick'),
+          execute: () => {
+            void this.performBridgeAction({ type: 'bridge-pick', board: j })
+          },
+        })
+    }
+    if (!actions.length) return false
+    const cell = run.game.cells[i]!
+    if (run.player !== i && approachPath(run, i))
+      actions.push({
+        name: cell.visibility === 'revealed' ? message(l, 'field.walk') : translations[l].reveal,
+        execute: () => {
+          void this.walkAndPlay(i, approachPath(run, i)!, cell.visibility === 'revealed')
+        },
+      })
+    if (actions.length === 1) {
+      actions[0]!.execute()
+      return true
+    }
+    this.field?.choice(i, actions)
+    return true
   }
 
   /** Keep pointer shortcuts on the same guarded commands used by explicit board controls. */
@@ -477,27 +551,31 @@ export class VariantApp implements VariantInputActions {
     if (switched) {
       const generation = this.walkGeneration
       void (
-        this.field?.mounted && previousRun && currentRun
-          ? this.field.shift(
-              currentRun.current?.cycle !== previousRun.current?.cycle
-                ? (currentRun.current?.permutation ?? [])
-                : [],
-              [
-                index,
-                ...(currentRun.power?.receivers
-                  .filter(
-                    (r) =>
-                      r.recorded &&
-                      !previousRun.power?.receivers.some((q) => q.index === r.index && q.recorded),
-                  )
-                  .map((r) => r.index) ?? []),
-              ],
-            )
-          : railChanged
-            ? animateRailChange(this.root, previousRun, currentRun)
-            : powerChanged
-              ? animatePowerChange(this.root, previousRun, currentRun)
-              : animateCircuitChange(this.root, previousRun, currentRun)
+        this.field?.mounted && railChanged && currentRun?.rail
+          ? this.field.sail([{ path: currentRun.rail.travel, pace: 1 }])
+          : this.field?.mounted && previousRun && currentRun
+            ? this.field.shift(
+                currentRun.current?.cycle !== previousRun.current?.cycle
+                  ? (currentRun.current?.permutation ?? [])
+                  : [],
+                [
+                  index,
+                  ...(currentRun.power?.receivers
+                    .filter(
+                      (r) =>
+                        r.recorded &&
+                        !previousRun.power?.receivers.some(
+                          (q) => q.index === r.index && q.recorded,
+                        ),
+                    )
+                    .map((r) => r.index) ?? []),
+                ],
+              )
+            : railChanged
+              ? animateRailChange(this.root, previousRun, currentRun)
+              : powerChanged
+                ? animatePowerChange(this.root, previousRun, currentRun)
+                : animateCircuitChange(this.root, previousRun, currentRun)
       ).then(() => {
         if (generation !== this.walkGeneration) return
 
@@ -775,7 +853,7 @@ export class VariantApp implements VariantInputActions {
         if (this.session instanceof ExpeditionSession && this.session.run?.causeway) {
           this.view.showInformation(
             message(this.language, 'causeway.help'),
-            causewayGuide(this.language),
+            causewayGuide(this.language, !!this.field?.mounted),
           )
           return
         }
@@ -1550,7 +1628,24 @@ export class VariantApp implements VariantInputActions {
   private async performRiverAction(action: ExpeditionAction): Promise<void> {
     if (!(this.session instanceof ExpeditionSession)) return
     const before = this.session.run
+    if (
+      before?.pressure &&
+      this.field?.mounted &&
+      (action.type === 'reveal' || action.type === 'move') &&
+      (!before.pressure.water.includes(action.index) || action.index === before.pressure.boat)
+    ) {
+      const route = approachPath(before, action.index)
+      if (route) {
+        const token = ++this.walkGeneration
+        this.moving = true
+        this.input.cancelTools()
+        await this.walk(route.at(-1) === action.index ? route : [...route, action.index])
+        if (token !== this.walkGeneration) return
+        this.moving = false
+      }
+    }
     if ((!before?.pressure && !before?.convoy) || !this.session.dispatch(action)) {
+      this.field?.interrupt()
       this.sounds.play('blocked')
       const hint = this.root.querySelector('.pressure-hint')
       if (hint && before?.pressure)
@@ -1570,8 +1665,16 @@ export class VariantApp implements VariantInputActions {
     )
     this.render()
     try {
-      await animatePressure(this.root, before, after)
-      if (generation === this.walkGeneration) await animateConvoy(this.root, before, after)
+      if (this.field?.mounted) {
+        if (after.convoy) await this.field.sail(after.convoy.voyages)
+        else if (after.pressure && before.pressure && before.player !== after.player) {
+          if (after.pressure.boat !== before.pressure.boat)
+            await this.field.sail([{ path: after.pressure.voyage, pace: 1 }])
+        }
+      } else {
+        await animatePressure(this.root, before, after)
+        if (generation === this.walkGeneration) await animateConvoy(this.root, before, after)
+      }
       if (generation === this.walkGeneration) await animateKeelcrab(this.root, before, after)
     } finally {
       if (generation === this.walkGeneration) {

@@ -12,6 +12,12 @@ export interface FieldTile {
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
+  readonly loose?: number
+  readonly track?: readonly number[]
+  readonly forecast?: boolean
+  readonly flow?: string
+  readonly cue?: string
+  readonly dock?: boolean
   readonly tint?: string
   readonly frontier?: boolean
   readonly scope?: boolean
@@ -52,7 +58,24 @@ export interface FieldWorld {
   readonly changed: readonly FieldTile[]
   readonly region: string
 }
+export interface Vessel {
+  readonly index: number
+  readonly color: string
+  readonly cart?: boolean
+  readonly caption?: string
+  readonly rider?: boolean
+  readonly parked?: boolean
+}
+export interface Crossing {
+  readonly path: readonly number[]
+  readonly pace: number
+}
 export interface FieldFrame {
+  readonly collision?: number
+  readonly convoy?: boolean
+  readonly onboard?: boolean
+  readonly fleet?: readonly Vessel[]
+  readonly lines?: readonly { readonly path: readonly number[]; readonly color: string }[]
   readonly dungeon?: boolean
   readonly world?: FieldWorld
   readonly id: string
@@ -92,6 +115,8 @@ export interface Field {
     mini: boolean,
   ): { x: number; z: number; w: number; h: number } | undefined
   aim(x: number, z: number): void
+  sail(paths: readonly Crossing[]): Promise<void>
+  point(index: number): { x: number; y: number } | null
   hit(x: number, y: number): number | null
   shift(permutation: readonly number[], active: readonly number[]): Promise<void>
   hints(area: readonly number[], path: readonly number[]): void

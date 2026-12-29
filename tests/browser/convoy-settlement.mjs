@@ -30,7 +30,10 @@ for (let floor = 1; floor <= 4; floor++) {
   assert.ok(stage.dispatch(plan.at(-1)))
   assert.ok(stage.dispatch({ type: 'descend' }))
 }
-const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || 'msedge',
+  args: ['--enable-unsafe-swiftshader'],
+})
 try {
   for (const [width, height] of [
     [390, 900],
@@ -47,10 +50,11 @@ try {
       page.on('pageerror', (e) => errors.push(e.message))
       const fixture = fixtures[floor - 1]
       await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-        key,
+        key: 'minefarer.adventure.v1',
         value: fixture.value,
       })
       await page.goto(base + '?page=campaign&stage=wreck-harbor&lang=zh')
+      await page.locator('.dungeon-field .field-surface').waitFor()
       for (let i = 0; i < 20 && (await page.locator('[data-signal-next]').count()); i++)
         await page.locator('[data-signal-next]').click()
       for (const [i, to] of fixture.action.orders.entries()) {
@@ -69,21 +73,22 @@ try {
       ]) {
         await page.setViewportSize(viewport)
         await page.waitForTimeout(120)
-        const size = await page.locator('.convoy-board').evaluate((board) => ({
-          rows: Number(board.style.getPropertyValue('--rows')),
-          cell: board.querySelector('.cell').getBoundingClientRect().width,
-          boat: board.querySelector('.convoy-boat').getBoundingClientRect().width,
-          width: board.getBoundingClientRect().width,
-          scrollWidth: board.closest('.board-viewport').scrollWidth,
-          viewport: board.closest('.board-viewport').clientWidth,
-        }))
+        const size = await page.locator('.dungeon-field').evaluate((frame) => {
+          const board = frame.querySelector('.convoy-board')
+          const canvas = frame.querySelector('.field-surface canvas')
+          return {
+            rows: Number(board.style.getPropertyValue('--rows')),
+            width: canvas.clientWidth,
+            height: canvas.clientHeight,
+            inside:
+              canvas.clientWidth <= frame.clientWidth + 1 &&
+              canvas.clientHeight <= frame.clientHeight + 1,
+            count: board.querySelectorAll('[data-convoy-boat]').length,
+          }
+        })
         assert.equal(size.rows, floor === 4 ? 23 : floor === 3 ? 15 : 13)
-        assert.ok(size.cell >= (width < 760 ? 38 : 30) && size.cell <= 120, JSON.stringify(size))
-        assert.ok(size.boat <= size.cell + 1, JSON.stringify(size))
-        assert.ok(
-          size.width <= (width >= 1440 ? size.viewport : size.scrollWidth) + 2,
-          JSON.stringify(size),
-        )
+        assert.equal(size.count, floor < 3 ? 2 : floor === 3 ? 3 : 4)
+        assert.ok(size.inside && size.width > 250 && size.height > 245, JSON.stringify(size))
       }
       if (floor === 4) await page.screenshot({ path: `.native/harbor-settled-${width}.png` })
       assert.deepEqual(errors, [])

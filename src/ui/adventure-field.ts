@@ -235,6 +235,45 @@ export class AdventureField {
     this.chart.show(this.root, this.view, this.frame, this.language, walk, travel, initial)
     return true
   }
+  /** Anchor contextual actions in the panel, keeping all buttons reachable at the screen edge. */
+  choice(i: number, actions: readonly { name: string; execute: () => void }[]): void {
+    const p = this.view?.point(i),
+      stage = this.stage
+    if (!p || !stage) return
+    stage.querySelector('.field-choice')?.remove()
+    const menu = document.createElement('div')
+    menu.className = 'field-choice'
+    for (const item of actions) {
+      const b = document.createElement('button')
+      b.textContent = item.name
+      b.onclick = () => {
+        menu.remove()
+        item.execute()
+      }
+      menu.append(b)
+    }
+    const close = document.createElement('button')
+    close.textContent = '×'
+    close.onclick = () => menu.remove()
+    menu.append(close)
+    menu.onkeydown = (e) => {
+      if (e.key === 'Escape') menu.remove()
+    }
+    stage.append(menu)
+    menu.style.left =
+      Math.max(5, Math.min(stage.clientWidth - menu.offsetWidth - 5, p.x - menu.offsetWidth / 2)) +
+      'px'
+    menu.style.top =
+      Math.max(
+        5,
+        Math.min(stage.clientHeight - menu.offsetHeight - 5, p.y - menu.offsetHeight - 25),
+      ) + 'px'
+    menu.querySelector('button')?.focus({ preventScroll: true })
+  }
+  /** All boats use the same clock and their domain pace. */
+  sail(paths: readonly import('../types/field.js').Crossing[]): Promise<void> {
+    return this.view?.sail(paths) ?? Promise.resolve()
+  }
   /** Test hit coordinates against the projected terrain, including dragged inventory items. */
   hit(x: number, y: number): number | null {
     return this.view?.hit(x, y) ?? null

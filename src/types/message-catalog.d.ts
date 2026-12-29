@@ -126,6 +126,8 @@ export interface MessageCatalog {
   readonly 'field.readyFoe': string
   readonly 'field.feint': string
   readonly 'field.loading': string
+  readonly 'field.quickSpan': string
+  readonly 'field.spanHelp': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

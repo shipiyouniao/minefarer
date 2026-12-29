@@ -1,3 +1,5 @@
+import { routesForField, transportTile } from './transport-field.js'
+import { causewaySpans } from '../game/causeway.js'
 import type { Expedition } from '../types/variants.js'
 import type { FieldFrame, FieldTile } from '../types/field.js'
 import type { Language } from '../types/localization.js'
@@ -5,11 +7,20 @@ import { variantCopy } from './variant-copy.js'
 import { message } from '../i18n.js'
 
 /** Only consume the public annotations of each cell. Even the animation layer never sees a hidden clue. */
-export function dungeonField(run: Expedition, board: HTMLElement, l: Language): FieldFrame {
+export function dungeonField(
+  run: Expedition,
+  board: HTMLElement,
+  l: Language,
+  plans: readonly number[] = [],
+  selected = 0,
+): FieldFrame {
   const { width, height } = run.game.config
   const t = variantCopy(l)
   let lesson: number | null = null
   const tiles: FieldTile[] = []
+  const spans = run.causeway ? causewaySpans(run) : []
+  const crossings = new Set(spans.flatMap((s) => s.water))
+  const landings = new Set(spans.map((s) => s.to))
   for (const node of board.querySelectorAll<HTMLElement>('[data-side="a"] [data-cell]')) {
     const i = Number(node.dataset['cell'])
     const flags = node.classList
@@ -78,7 +89,7 @@ export function dungeonField(run: Expedition, board: HTMLElement, l: Language): 
           ? '#c7e7da'
           : '#276d78'
         : undefined
-    tiles[i] = {
+    const tile: FieldTile = {
       i,
       x,
       z,
@@ -92,8 +103,10 @@ export function dungeonField(run: Expedition, board: HTMLElement, l: Language): 
       ...(flags.contains('power-live') || flags.contains('signal-ready') ? { lit: true } : {}),
       ...(flags.contains('frontier') ? { frontier: true } : {}),
     }
+    tiles[i] = transportTile(run, tile, node, l, landings.has(i), crossings.has(i))
   }
   return {
+    ...routesForField(run, board, plans, selected),
     dungeon: true,
     id: [
       run.departure.campaign ?? 'memory',
@@ -105,7 +118,7 @@ export function dungeonField(run: Expedition, board: HTMLElement, l: Language): 
     width,
     height,
     tiles,
-    player: run.player,
+    player: run.convoy?.boats[selected]?.position ?? run.player,
     lesson,
   }
 }
