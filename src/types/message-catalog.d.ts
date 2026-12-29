@@ -128,6 +128,23 @@ export interface MessageCatalog {
   readonly 'field.loading': string
   readonly 'field.quickSpan': string
   readonly 'field.spanHelp': string
+  readonly 'field.lanternRumor': string
+  readonly 'field.lanternSeen': string
+  readonly 'field.lanternDeck': string
+  readonly 'field.lanternAll': string
+  readonly 'field.lanternFocus': string
+  readonly 'field.lanternIncluded': string
+  readonly 'field.lanternPier': string
+  readonly 'field.lanternRelay': string
+  readonly 'field.lanternBrood': string
+  readonly 'field.lanternMirror': string
+  readonly 'field.lanternMagnet': string
+  readonly 'field.lanternClock': string
+  readonly 'field.lanternEcho': string
+  readonly 'field.lanternMatrix': string
+  readonly 'field.lanternTide': string
+  readonly 'field.lanternCrab': string
+  readonly 'field.yourRank': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string
@@ -428,7 +445,6 @@ export interface MessageCatalog {
   readonly 'recollection.routing-note': string
   readonly 'recollection.relays-progress': string
   readonly 'recollection.floor-locked': string
-  readonly 'recollection.boss-locked': string
   readonly 'recollection.choose': string
   readonly 'recollection.begin': string
   readonly 'recollection.resume': string

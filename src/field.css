@@ -936,7 +936,8 @@
   color: #33475f;
   font-size: 13px;
 }
-.quest-levels > * {
+.quest-levels > span,
+.quest-levels > b {
   padding: 4px 10px;
   background: #e3e8ee;
   border-radius: 25px;
@@ -944,6 +945,20 @@
 .quest-levels > b {
   color: #704514;
   background: #f7e6be;
+}
+.quest-levels > label {
+  flex: 1 0 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.quest-levels progress {
+  min-width: 0;
+  flex: 1;
+  height: 7px;
+  accent-color: var(--accent);
 }
 .gear-sheet {
   width: min(758px, 95vw);

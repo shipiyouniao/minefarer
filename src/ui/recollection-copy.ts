@@ -48,6 +48,30 @@ export function recollectionFloorCopy(
   }
 }
 
+/** Mechanics are visible before a first encounter without revealing a hidden tile or a reward. */
+export function guardianNote(l: Language, kind: EncounterKind): string {
+  switch (kind) {
+    case 'bastion':
+      return message(l, 'field.lanternRelay')
+    case 'brood':
+      return message(l, 'field.lanternBrood')
+    case 'mirror':
+      return message(l, 'field.lanternMirror')
+    case 'magnetic':
+      return message(l, 'field.lanternMagnet')
+    case 'clock':
+      return message(l, 'field.lanternClock')
+    case 'echo':
+      return message(l, 'field.lanternEcho')
+    case 'matrix':
+      return message(l, 'field.lanternMatrix')
+    case 'tide':
+      return message(l, 'field.lanternTide')
+    case 'keelcrab':
+      return message(l, 'field.lanternCrab')
+  }
+}
+
 /** Catalog portraits do not need fabricated tactical state merely to choose a sprite. */
 export function recollectionBossSprite(kind: EncounterKind): DungeonSprite {
   switch (kind) {

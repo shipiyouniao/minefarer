@@ -13,7 +13,8 @@ import { ExpeditionSession } from '../../.native/tests/src/application/expeditio
 import { campaignProgress, updateCampaign } from '../../.native/tests/src/game/campaign-catalog.js'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
 const base = process.env.GAME_URL ?? 'http://127.0.0.1:4826/minefarer/'
-const key = 'minesweeper.variants.v1.expedition'
+const key = (base.endsWith('/dev/') ? 'minefarer.dev:' : '') + 'minefarer.adventure.v1',
+  repositoryKey = 'minesweeper.variants.v1.expedition'
 const storage = new MemoryStorage(),
   repository = new VariantRepository(storage)
 const camp = readyChapterTwo(repository),
@@ -35,7 +36,7 @@ for (const id of ['reed-channels', 'pressure-cove'])
     }),
   }
 repository.saveExpedition(save)
-const value = storage.getItem(key)
+const value = storage.getItem(repositoryKey)
 // A generated route is selected separately from its committed, continuous voyage.
 const runtime = new FakeRuntime()
 runtime.seed = Array.from({ length: 48 }, (_, seed) => seed).find((seed) =>
@@ -54,14 +55,17 @@ let voyageSave, launch, expected
 for (const action of solveRiver(crossing.run).actions) {
   if (action.type === 'sail') {
     launch = action.index
-    voyageSave = storage.getItem(key)
+    voyageSave = storage.getItem(repositoryKey)
     expected = actExpedition(crossing.run, action)
     break
   }
   assert.ok(crossing.dispatch(action))
 }
 assert.ok(voyageSave)
-const browser = await chromium.launch({ channel: 'msedge' })
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL ?? 'msedge',
+  args: ['--enable-unsafe-swiftshader'],
+})
 try {
   for (const language of ['zh', 'en', 'ja'])
     for (const kind of ['tidal', 'river']) {
@@ -93,7 +97,7 @@ try {
       assert.equal(departure.campaign, undefined)
       if (kind === 'tidal') {
         const actual = new MemoryStorage()
-        actual.setItem(key, await page.evaluate((key) => localStorage.getItem(key), key))
+        actual.setItem(repositoryKey, await page.evaluate((key) => localStorage.getItem(key), key))
         const run = new ExpeditionSession(new VariantRepository(actual), new FakeRuntime()).run
         for (const lane of run.current.lanes) {
           const arrow = feedPowered(run.power, lane.hold)
@@ -157,7 +161,7 @@ try {
       expected.player,
     )
     const actual = new MemoryStorage()
-    actual.setItem(key, await page.evaluate((key) => localStorage.getItem(key), key))
+    actual.setItem(repositoryKey, await page.evaluate((key) => localStorage.getItem(key), key))
     assert.deepEqual(new ExpeditionSession(new VariantRepository(actual), runtime).run, expected)
     await page.close()
     console.log(`Whole generated voyage commits through ${width === 390 ? 'touch' : 'mouse'} input`)
