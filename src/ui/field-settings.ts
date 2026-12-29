@@ -143,12 +143,14 @@ export class FieldPreferences {
     /** Expose the exact audio level without requiring a test sound. */
     const slider = (name: 'music' | 'effects', title: string): string =>
       `<label>${title}<input type="range" min="0" max="100" name="${name}" value="${s[name]}"><output>${s[name]}%</output></label>`
+    const camera = this.host.classList.contains('in-field')
+      ? `<h3>${message(l, 'field.controls')}</h3>
+    ${select('leftPan', message(l, 'field.mouse'), message(l, 'field.pan'), message(l, 'field.rotate'))}
+    <p>${matchMedia('(pointer: coarse)').matches ? message(l, 'field.touch') : message(l, 'field.hint')}</p>`
+      : ''
     dialog.innerHTML = `<form method="dialog"><header><h2 id="field-settings-heading">${message(l, 'field.settings')}</h2><button aria-label="${t.close}">×</button></header><section>
     <label>${t.language}<select name="language">${languages}</select></label>
-    <h3>${message(l, 'field.controls')}</h3>
-    ${select('leftPan', message(l, 'field.mouse'), message(l, 'field.pan'), message(l, 'field.rotate'))}
-    ${select('north', message(l, 'field.mini'), message(l, 'field.north'), message(l, 'field.heading'))}
-    <p>${matchMedia('(pointer: coarse)').matches ? message(l, 'field.touch') : message(l, 'field.hint')}</p>
+    ${camera}
 ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} · ${message(l, 'field.effects')}</button>`}
     ${slider('effects', message(l, 'field.effects'))}${slider('music', message(l, 'field.music'))}
     </section><button class="field-accept">${message(l, 'field.resume')}</button></form>`

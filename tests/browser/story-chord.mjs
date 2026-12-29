@@ -50,6 +50,11 @@ try {
       })
     }
     await finish()
+    await page.locator('[data-field-action="settings"]').click()
+    assert.equal(await page.locator('.field-settings select[name="language"]').count(), 1)
+    assert.equal(await page.locator('.field-settings select[name="north"]').count(), 0)
+    assert.equal(await page.locator('.field-settings select[name="leftPan"]').count(), 0)
+    await page.locator('.field-accept').click()
     if (touch) await page.locator('[data-story-cell="12"]').tap()
     else await page.locator('[data-story-cell="12"]').click()
     await finish()
