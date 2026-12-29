@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { VariantRepository } from '../../.native/tests/src/persistence/variant-repository.js'
 import { ExpeditionSession } from '../../.native/tests/src/application/expedition-session.js'
@@ -21,9 +22,13 @@ camp.saveStory({
   mapOwned: true,
   journal: null,
 })
-const key = 'minesweeper.variants.v1.expedition',
-  fixture = storage.getItem(key)
-const browser = await chromium.launch({ channel: 'msedge' })
+const key = 'minefarer.adventure.v1',
+  fixture = storage.getItem('minesweeper.variants.v1.expedition')
+mkdirSync('.native/story-screenshots', { recursive: true })
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL ?? 'msedge',
+  args: ['--enable-unsafe-swiftshader'],
+})
 const base = process.env.GAME_URL ?? 'http://127.0.0.1:4173/minefarer/'
 try {
   for (const width of [390, 1440])
@@ -46,14 +51,26 @@ try {
       await page.locator('[data-control="skill"]').waitFor()
       assert.equal(new URL(page.url()).searchParams.get('page'), 'campaign')
       const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+      await page.locator('.dungeon-field .field-surface').waitFor()
       const before = await read()
+      const hitTarget = async () => {
+        const anchor = page.locator('.field-anchor')
+        await page.waitForFunction(
+          () => document.querySelector('.field-anchor')?.getBoundingClientRect().width > 0,
+        )
+        const b = await anchor.boundingBox()
+        const x = b.x + b.width / 2,
+          y = b.y + b.height / 2
+        if (width === 390) await page.touchscreen.tap(x, y)
+        else await page.mouse.click(x, y)
+      }
       const checkGuide = async () => {
         const geometry = await page.locator('.campaign-lesson').evaluate((guide) => {
           const frame = guide.closest('.variant-board-panel')
-          const board = frame.querySelector('.board-viewport').getBoundingClientRect()
+          const board = frame.querySelector('.field-surface').getBoundingClientRect()
           const popup = guide.getBoundingClientRect()
           const target = frame
-            .querySelector('[data-cell].campaign-lesson-target')
+            .querySelector('.field-anchor[data-field-target]')
             ?.getBoundingClientRect()
           return {
             inside:
@@ -79,16 +96,15 @@ try {
       if (lang === 'zh')
         await page.screenshot({ path: `.native/story-screenshots/campaign-lesson-${width}.png` })
       await page.locator('[data-control="probe"]').click()
-      await page.locator('[data-cell].campaign-lesson-target').first().click()
+      await hitTarget()
       await page.locator('[data-lesson-step="2"]').waitFor()
       await checkGuide()
-      if (await page.locator('[data-cell].campaign-lesson-target').count())
-        await page.locator('[data-cell].campaign-lesson-target').first().click()
+      if (await page.locator('[data-cell].campaign-lesson-target').count()) await hitTarget()
       await page.locator('[data-control="skill"][aria-disabled="false"]').waitFor()
       await page.locator('[data-control="skill"]').click()
       await page.locator('[data-lesson-step="3"]').waitFor()
       await checkGuide()
-      await page.locator('[data-cell].campaign-lesson-target').first().click()
+      await hitTarget()
       await page.locator('.campaign-lesson').waitFor({ state: 'detached' })
       const snapshot = await read()
       assert.equal(snapshot.camp.milestones.skills, (before.camp.milestones?.skills ?? 0) + 1)

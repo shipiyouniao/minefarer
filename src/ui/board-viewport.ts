@@ -42,6 +42,9 @@ export function mountBoardViewport(root: HTMLElement): () => void {
     for (const port of ports) {
       const height = Math.max(Math.min(300, Math.floor(bottom * 0.72)), available)
       port.style.setProperty('--play-height', height + 'px')
+      const frame = port.closest<HTMLElement>('.dungeon-field')
+      if (frame && frame.style.getPropertyValue('--field-room') !== height + 'px')
+        frame.style.setProperty('--field-room', height + 'px')
     }
   }
   const observer = new ResizeObserver(measure)

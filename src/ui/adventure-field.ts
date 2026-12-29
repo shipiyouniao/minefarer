@@ -39,7 +39,10 @@ export class AdventureField {
       sounds,
       translate,
       () => this.draw(),
-      () => root.querySelector<HTMLButtonElement>('[data-story-action="sound"]')?.click(),
+      () =>
+        root
+          .querySelector<HTMLButtonElement>('[data-story-action="sound"],[data-control="sound"]')
+          ?.click(),
     )
     const options = { signal: this.events.signal }
     root.addEventListener(
@@ -59,7 +62,14 @@ export class AdventureField {
     root.addEventListener(
       'focusin',
       (e) => {
-        const id = e.target instanceof HTMLElement ? e.target.dataset['storyCell'] : undefined
+        const id =
+          e.target instanceof HTMLElement
+            ? this.frame?.world
+              ? e.target.dataset['storyCell']
+              : e.target.closest('[data-side="a"]')
+                ? e.target.dataset['cell']
+                : undefined
+            : undefined
         if (this.view)
           this.view.focus(
             id === undefined
@@ -175,7 +185,11 @@ export class AdventureField {
   /** Attach after the old markup has been removed, then remeasure at the new viewport size. */
   private draw(): void {
     if (!this.frame || !this.stage) return
-    this.root.classList.toggle('in-field', !!this.view)
+    if (!this.frame.world) this.stage.dataset['loading'] = message(this.language, 'field.loading')
+    this.root.classList.toggle('in-field', !!this.view && !!this.frame.world)
+    this.root.classList.toggle('in-dungeon', !!this.view && !this.frame.world)
+    if (this.view && !this.frame.world) this.stage.classList.add('dungeon-field')
+    if (this.unavailable || this.view) this.root.classList.remove('stage-loading')
     if (this.unavailable) {
       const fallback = document.createElement('small')
       fallback.textContent = message(this.language, 'field.unavailable')
@@ -221,6 +235,26 @@ export class AdventureField {
     this.chart.show(this.root, this.view, this.frame, this.language, walk, travel, initial)
     return true
   }
+  /** Test hit coordinates against the projected terrain, including dragged inventory items. */
+  hit(x: number, y: number): number | null {
+    return this.view?.hit(x, y) ?? null
+  }
+  /** Return the model to the last committed frame when help interrupts a pending action. */
+  interrupt(): void {
+    if (this.view && this.frame) this.view.draw(this.frame, this.preferences.settings)
+  }
+  /** Tide permutations are already committed, so an interruption must end at the new positions. */
+  shift(permutation: readonly number[], active: readonly number[]): Promise<void> {
+    return this.view?.shift(permutation, active) ?? Promise.resolve()
+  }
+  /** Clue areas and affordable routes are public projections, not additional game state. */
+  hints(area: readonly number[], path: readonly number[]): void {
+    this.view?.hints(area, path)
+  }
+  /** The keyboard board and fallback remain authoritative if WebGL is unavailable. */
+  get mounted(): boolean {
+    return !!this.view?.element.isConnected
+  }
   /** Is navigation running in the streamed world? */
   get active(): boolean {
     return !!this.view && !!this.frame?.world
@@ -242,6 +276,6 @@ export class AdventureField {
     this.events.abort()
     this.view?.dispose()
     this.preferences.dispose()
-    this.root.classList.remove('in-field')
+    this.root.classList.remove('in-field', 'in-dungeon', 'stage-loading')
   }
 }

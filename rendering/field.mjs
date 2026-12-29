@@ -37,7 +37,9 @@ export function createField(hooks, initial) {
     hold,
     hovered = null,
     keyboard = null,
-    finish
+    finish,
+    area = [],
+    route = []
   function redraw() {
     if (scene.combat?.current) return
     const t = scene.view.tiles[scene.view.lesson]
@@ -123,8 +125,10 @@ export function createField(hooks, initial) {
   function hover(i) {
     hovered = i
     const lesson = scene.view.lesson
-    const marks = (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.scope).map((t) => t.i)
-    scene.highlight(i ?? keyboard, [], lesson != null ? [lesson] : [], marks, '#ffe09b')
+    const marks = area.length
+      ? area
+      : (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.scope).map((t) => t.i)
+    scene.highlight(i ?? keyboard, route, lesson != null ? [lesson] : [], marks, '#ffe09b')
   }
   function reset() {
     points.clear()
@@ -207,7 +211,7 @@ export function createField(hooks, initial) {
     if (points.size || e.pointerType !== 'mouse' || scene.motion) return
     const index = pick(p)
     if (index !== hovered) hover(index)
-    const text = scene.view.tiles[index]?.title
+    const text = scene.view.tiles[index]?.tip ?? scene.view.tiles[index]?.title
     tip.hidden = !text
     if (text) {
       tip.textContent = text
@@ -252,7 +256,9 @@ export function createField(hooks, initial) {
     draw(frame, options) {
       settings = options
       const same = scene.view?.id === frame.id
-      if (!same) keyboard = null
+      if (!same || !frame.tiles[keyboard]) keyboard = null
+      area = []
+      route = []
       reset()
       finish?.()
       scene.motion = null
@@ -263,7 +269,7 @@ export function createField(hooks, initial) {
       if (!same && !frame.world) {
         scene.pitch = 55
         scene.yaw = -0.12
-        scene.offset = frame.width < 14 ? -0.21 : 0
+        scene.offset = frame.width < 14 ? (scene.w > scene.h * 1.2 ? 0.07 : -0.12) : 0
         scene.focus.copy(scene.followCenter())
       }
       hover(null)
@@ -298,8 +304,23 @@ export function createField(hooks, initial) {
     aim(x, z) {
       scene.focusOn?.({ x, z })
     },
+    hit(x, y) {
+      const b = canvas.getBoundingClientRect()
+      if (x < b.left || y < b.top || x >= b.right || y >= b.bottom || !b.width || !b.height)
+        return null
+      return pick({ x: x - b.left, y: y - b.top })
+    },
+    shift(permutation, active) {
+      return scene.shift(permutation, active)
+    },
+    hints(targets, path) {
+      if (!scene.view) return
+      area = targets
+      route = path
+      hover(hovered)
+    },
     focus(index) {
-      keyboard = index
+      keyboard = scene.view?.tiles[index] ? index : null
       hover(null)
     },
     dispose() {

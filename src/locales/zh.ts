@@ -130,6 +130,7 @@ export const zhMessages: MessageCatalog = {
   'field.track': '附近的野兽',
   'field.readyFoe': '迎战',
   'field.feint': '闪避次数',
+  'field.loading': '正在铺开地图…',
   'stage.skip': '跳过演出',
   'stage.cleared': '战斗结束',
   'stage.crossed': '探索完成',

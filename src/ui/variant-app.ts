@@ -1,3 +1,6 @@
+import { AdventureField } from './adventure-field.js'
+import { dungeonField } from './dungeon-field.js'
+import type { Expedition } from '../types/variants.js'
 import { followTile } from './board-viewport.js'
 import { EncounterStage } from './encounter-stage.js'
 import { riverCellAction } from '../game/pressure.js'
@@ -99,6 +102,9 @@ export class VariantApp implements VariantInputActions {
   private readonly sounds: SoundEffects
   private readonly onLanguage: (language: Language) => void
   private view: VariantView
+  private field: AdventureField | null = null
+  private targeting = false
+  private inspectedCell: number | null = null
   private readonly input: VariantInput
   private inputMode: BoardInputMode = 'reveal'
   private paused = false
@@ -136,6 +142,45 @@ export class VariantApp implements VariantInputActions {
     this.view = this.createView()
     this.input = new VariantInput(root, this)
     this.render()
+  }
+
+  /** Project a new floor only after the rules, translated landmarks and lesson have been mounted. */
+  private mountFloor(run: Expedition | null): void {
+    const stage = this.root
+      .querySelector<HTMLElement>('[data-side="a"]')
+      ?.closest<HTMLElement>('.variant-board-panel')
+    if (!stage || !run || run.encounter || run.rail || run.pressure || run.convoy || run.causeway) {
+      this.field?.dispose()
+      this.field = null
+      return
+    }
+    this.inspectedCell = null
+    if (!this.field) {
+      this.root.classList.add('stage-loading')
+      stage.dataset['loading'] = message(this.language, 'field.loading')
+      this.field = new AdventureField(
+        this.root,
+        this.language,
+        this.sounds,
+        this.selectLanguage,
+        (i, secondary) => this.input.pick(i, secondary),
+        () => this.paused || this.moving || !!this.root.querySelector('dialog[open]'),
+        () => stage.dispatchEvent(new Event('project-lesson')),
+      )
+    }
+    this.field.mount(stage, dungeonField(run, stage, this.language), this.language)
+  }
+
+  /** Dragging a tool and tapping a tile use the same raycast as movement. */
+  fieldHit(x: number, y: number): number | null {
+    return this.field?.hit(x, y) ?? null
+  }
+
+  /** Keep walking on one surface and resolve only the active input generation. */
+  private async walk(path: readonly number[]): Promise<boolean> {
+    if (!this.field?.mounted) return this.view.walk(path)
+    await this.field.walk(path)
+    return true
   }
 
   /** Apply board input only while the board is visible and no modal owns interaction. */
@@ -430,11 +475,27 @@ export class VariantApp implements VariantInputActions {
     if (switched) {
       const generation = this.walkGeneration
       void (
-        railChanged
-          ? animateRailChange(this.root, previousRun, currentRun)
-          : powerChanged
-            ? animatePowerChange(this.root, previousRun, currentRun)
-            : animateCircuitChange(this.root, previousRun, currentRun)
+        this.field?.mounted && previousRun && currentRun
+          ? this.field.shift(
+              currentRun.current?.cycle !== previousRun.current?.cycle
+                ? (currentRun.current?.permutation ?? [])
+                : [],
+              [
+                index,
+                ...(currentRun.power?.receivers
+                  .filter(
+                    (r) =>
+                      r.recorded &&
+                      !previousRun.power?.receivers.some((q) => q.index === r.index && q.recorded),
+                  )
+                  .map((r) => r.index) ?? []),
+              ],
+            )
+          : railChanged
+            ? animateRailChange(this.root, previousRun, currentRun)
+            : powerChanged
+              ? animatePowerChange(this.root, previousRun, currentRun)
+              : animateCircuitChange(this.root, previousRun, currentRun)
       ).then(() => {
         if (generation !== this.walkGeneration) return
 
@@ -454,7 +515,13 @@ export class VariantApp implements VariantInputActions {
     this.moving = true
     this.sounds.play('navigate')
 
-    const finished = await this.view.walk(path)
+    const last = path.at(-1)
+    const run = this.session instanceof ExpeditionSession ? this.session.run : null
+    const approach =
+      run && !move && !run.pressure && !run.encounter && last !== index && this.field?.mounted
+        ? [...path, index]
+        : path
+    const finished = await this.walk(approach)
     if (generation !== this.walkGeneration) return
 
     this.moving = false
@@ -506,6 +573,7 @@ export class VariantApp implements VariantInputActions {
   private cancelMovement(): void {
     const committed = this.turnPerformance
 
+    const active = this.moving
     this.turnPerformance = false
     this.walkGeneration++
     this.moving = false
@@ -513,6 +581,7 @@ export class VariantApp implements VariantInputActions {
       if (['convoy-voyage', 'river-voyage', 'keelcrab-fx'].includes(animation.id))
         animation.cancel()
     this.root.querySelector('.keelcrab-fx')?.remove()
+    if (active && this.field?.mounted) this.field.interrupt()
     this.view.cancelWalk()
     this.input.cancelTools()
     // Animated turns are committed before their animation; help and language changes must see them.
@@ -522,12 +591,34 @@ export class VariantApp implements VariantInputActions {
   /** Preview only an interactive expedition's explicit target area. */
   previewTool(tool: DungeonTool | null, index: number | null): void {
     if (tool && (this.paused || this.moving || this.view.dialogOpen)) return
+    this.targeting = !!tool
+    this.inspectedCell = null
     this.view.previewTool(tool, index)
+    if (this.field?.mounted) {
+      const area = [...this.root.querySelectorAll<HTMLElement>('[data-side="a"] .tool-target')].map(
+        (e) => Number(e.dataset['cell']),
+      )
+      this.field.hints(area, [])
+    }
   }
 
   /** Display a pointer or keyboard route only while interaction is available. */
   previewRoute(index: number | null): void {
-    if (this.paused || this.moving || this.view.dialogOpen) return
+    if (
+      this.paused ||
+      this.moving ||
+      this.view.dialogOpen ||
+      this.root.querySelector('dialog.field-settings[open]')
+    )
+      return
+    if (this.field?.mounted && this.session instanceof ExpeditionSession && !this.targeting) {
+      if (this.inspectedCell === index) return
+      this.inspectedCell = index
+      const run = this.session.run
+      const path =
+        index !== null && run && this.inputMode === 'reveal' ? approachPath(run, index) : null
+      this.field.hints([], path ?? [])
+    }
     this.view.previewRoute(this.inputMode === 'reveal' ? index : null)
   }
 
@@ -1033,6 +1124,8 @@ export class VariantApp implements VariantInputActions {
     this.disposeConvoy?.()
     this.disposeCampaignLesson?.()
     this.session.persist()
+    this.field?.dispose()
+    this.field = null
     this.input.dispose()
     this.view.dispose()
     this.stage.dispose()
@@ -1132,6 +1225,7 @@ export class VariantApp implements VariantInputActions {
       if (cinematic && run) {
         this.disposeCampaignLesson?.()
         this.disposeCampaignLesson = null
+        this.mountFloor(run)
         this.stage.present(this.root, run, this.language, this.sounds, () => this.render())
         return
       }
@@ -1161,6 +1255,7 @@ export class VariantApp implements VariantInputActions {
       if (!run?.departure.campaign && !run?.departure.recollection)
         this.prologue.present(this.root, run, this.language, this.paused || this.view.dialogOpen)
 
+      this.mountFloor(run)
       this.notices.observe(this.session.camp, this.language)
     } else {
       const state = this.session.state
@@ -1435,7 +1530,7 @@ export class VariantApp implements VariantInputActions {
     this.moving = true
     this.input.cancelTools()
     try {
-      const finished = await this.view.walk(path)
+      const finished = await this.walk(path)
       if (finished && generation === this.walkGeneration && this.session.run === run) {
         this.expedition(action)
         this.bridgeChoosing = false
@@ -1560,7 +1655,7 @@ export class VariantApp implements VariantInputActions {
     this.view.dispose()
     this.view = this.createView()
     this.render()
-    this.view.focusLanguage()
+    if (!this.field?.mounted) this.view.focusLanguage()
     this.onLanguage(language)
     this.sounds.play('confirm')
   }

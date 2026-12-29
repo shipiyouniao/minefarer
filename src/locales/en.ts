@@ -140,6 +140,7 @@ export const enMessages: MessageCatalog = {
   'field.track': 'Nearby wildlife',
   'field.readyFoe': 'Engage',
   'field.feint': 'Dodges',
+  'field.loading': 'Unfolding the map…',
   'stage.skip': 'Skip scene',
   'stage.cleared': 'Battle over',
   'stage.crossed': 'Stage clear',

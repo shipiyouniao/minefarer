@@ -133,6 +133,7 @@ export const jaMessages: MessageCatalog = {
   'field.track': '近くの野生動物',
   'field.readyFoe': '戦う',
   'field.feint': '回避回数',
+  'field.loading': '地図を広げています…',
   'stage.skip': '演出をスキップ',
   'stage.cleared': '戦闘終了',
   'stage.crossed': '探索完了',

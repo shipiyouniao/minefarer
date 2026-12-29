@@ -110,6 +110,7 @@ export class DungeonToolController {
 
   /** Preview the target area under the pointer without consuming a charge. */
   private readonly move = (event: PointerEvent): void => {
+    if (!this.drag && !this.selected) return
     const index = this.cellAt(event.clientX, event.clientY)
     if (!this.drag) {
       if (this.selected) this.actions.previewTool(this.selected, index)
@@ -144,7 +145,10 @@ export class DungeonToolController {
 
   /** Hit-test only the expedition board owned by this input controller. */
   private cellAt(x: number, y: number): number | null {
-    const element = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cell]')
+    const target = document.elementFromPoint(x, y)
+    if (target?.closest('.field-surface') && this.root.contains(target))
+      return this.actions.fieldHit?.(x, y) ?? null
+    const element = target?.closest<HTMLElement>('[data-cell]')
     if (
       !element ||
       !this.root.contains(element) ||

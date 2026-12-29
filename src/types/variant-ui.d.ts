@@ -78,6 +78,8 @@ export type VariantCommand =
 
 /** Browser input consumes this application port without knowing a session implementation. */
 export interface VariantInputActions {
+  /** Resolve a pointer on the active camera if there is one. */
+  fieldHit?(x: number, y: number): number | null
   /** Preview a public combat route without spending an action. */
   previewRoute(index: number | null): void
   /** Preview a visible area or row target during drag or tool selection. */
