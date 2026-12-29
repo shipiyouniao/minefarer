@@ -616,7 +616,8 @@
   }
 }
 
-.in-field:has(.trail-return) .signal-stage-links {
+/* The saved stage entrance is behind the traveler while walking outside or visiting a shop. */
+.in-field:has(.trail-return, .city-actions [data-talk]) .story-dock-inner > .signal-stage-links {
   display: none;
 }
 .world-mini,
@@ -878,9 +879,9 @@
 .town-guide section button:hover {
   border-color: #ffe5a8;
 }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .in-field .city-actions {
-    bottom: 70px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
     flex-wrap: wrap;
     max-width: 82vw;
     width: max-content;
@@ -889,6 +890,17 @@
   .city-actions button {
     padding: 6px 9px;
     font-size: 12px;
+  }
+}
+@media (max-width: 740px), (max-height: 500px) {
+  /* A stage entrance adds a second dock row. Landscape camera controls use the same space. */
+  .in-field:has(.signal-stage-links:not(:empty)) .city-actions {
+    bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 420px) {
+  .in-field .city-actions {
+    bottom: calc(110px + env(safe-area-inset-bottom));
   }
 }
 
