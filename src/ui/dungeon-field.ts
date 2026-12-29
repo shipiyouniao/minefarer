@@ -1,3 +1,4 @@
+import { battleProjection, tacticalTile } from './battle-field.js'
 import { routesForField, transportTile } from './transport-field.js'
 import { causewaySpans } from '../game/causeway.js'
 import type { Expedition } from '../types/variants.js'
@@ -13,9 +14,11 @@ export function dungeonField(
   l: Language,
   plans: readonly number[] = [],
   selected = 0,
+  shot = false,
 ): FieldFrame {
   const { width, height } = run.game.config
   const t = variantCopy(l)
+  const battle = battleProjection(run, board, shot)
   let lesson: number | null = null
   const tiles: FieldTile[] = []
   const spans = run.causeway ? causewaySpans(run) : []
@@ -103,11 +106,16 @@ export function dungeonField(
       ...(flags.contains('power-live') || flags.contains('signal-ready') ? { lit: true } : {}),
       ...(flags.contains('frontier') ? { frontier: true } : {}),
     }
-    tiles[i] = transportTile(run, tile, node, l, landings.has(i), crossings.has(i))
+    tiles[i] = tacticalTile(
+      run,
+      transportTile(run, tile, node, l, landings.has(i), crossings.has(i)),
+      node,
+    )
   }
   return {
     ...routesForField(run, board, plans, selected),
     dungeon: true,
+    ...(battle ? { battle } : {}),
     id: [
       run.departure.campaign ?? 'memory',
       run.floor,

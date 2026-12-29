@@ -147,20 +147,23 @@ export class VariantApp implements VariantInputActions {
     this.onLanguage = onLanguage
     this.view = this.createView()
     this.input = new VariantInput(root, this)
+    this.root.addEventListener('observation-close', this.refreshObservation)
     this.render()
   }
 
   /** Project a new floor only after the rules, translated landmarks and lesson have been mounted. */
-  private mountFloor(run: Expedition | null): void {
+  private mountFloor(run: Expedition | null, shot = false): void {
     this.observed = []
     const stage = this.root
       .querySelector<HTMLElement>('[data-side="a"]')
       ?.closest<HTMLElement>('.variant-board-panel')
-    if (!stage || !run || run.encounter) {
+    if (!stage || !run) {
       this.field?.dispose()
       this.field = null
       return
     }
+    if (shot && run.encounter) stage.classList.add('guardian-shot')
+    if (run.encounter) stage.dataset['guardian'] = run.encounter.kind
     this.inspectedCell = null
     if (!this.field) {
       this.root.classList.add('stage-loading')
@@ -179,12 +182,35 @@ export class VariantApp implements VariantInputActions {
         },
       )
     }
+    if (shot && run.encounter) {
+      this.root.scrollTo(0, 0)
+    }
     this.field.mount(
       stage,
-      dungeonField(run, stage, this.language, this.convoyPlans, this.convoySelected),
+      dungeonField(run, stage, this.language, this.convoyPlans, this.convoySelected, shot),
       this.language,
     )
     this.updateBridgeHint(run)
+    if (run.encounter && run.phase === 'boss' && !shot) {
+      const headsUp = document.createElement('div')
+      headsUp.className = 'field-tactical'
+      const h = run.encounter,
+        foe = h.kind === 'mirror' ? h[h.active] : h
+      const enemy = this.root.querySelector(
+        '.tactical-heading h3,.tactical-panel h3,.keelcrab-panel h3',
+      )?.textContent
+      headsUp.textContent =
+        '♥ ' +
+        run.health +
+        '/' +
+        run.maxHealth +
+        '    ◆ ' +
+        (enemy ? enemy + '  ' : '') +
+        foe.health +
+        '/' +
+        foe.maxHealth
+      stage.append(headsUp)
+    }
   }
   /** Describe the active control scheme after a deferred WebGL load. */
   private updateBridgeHint(run: Expedition): void {
@@ -199,6 +225,12 @@ export class VariantApp implements VariantInputActions {
         if (p) p.textContent = message(this.language, 'field.quickSpan')
       }
     }
+  }
+
+  /** Keep the projected matrix clues in sync when Escape is handled by the keyboard grid. */
+  private readonly refreshObservation = (): void => {
+    if (this.session instanceof ExpeditionSession && this.field?.mounted && !this.moving)
+      this.render()
   }
 
   /** Dragging a tool and tapping a tile use the same raycast as movement. */
@@ -605,7 +637,7 @@ export class VariantApp implements VariantInputActions {
     const last = path.at(-1)
     const run = this.session instanceof ExpeditionSession ? this.session.run : null
     const approach =
-      run && !move && !run.pressure && !run.encounter && last !== index && this.field?.mounted
+      run && !move && !run.pressure && last !== index && this.field?.mounted
         ? [...path, index]
         : path
     const finished = await this.walk(approach)
@@ -703,8 +735,12 @@ export class VariantApp implements VariantInputActions {
       this.inspectedCell = index
       const run = this.session.run
       const path =
-        index !== null && run && this.inputMode === 'reveal' ? approachPath(run, index) : null
-      this.field.hints(this.observed, path ?? [])
+        index !== null && run && this.inputMode === 'reveal'
+          ? run.encounter
+            ? tacticalPlan(run, tacticalCellAction(run, index)).path
+            : approachPath(run, index)
+          : null
+      this.field.hints(this.observed, run?.convoy ? [] : (path ?? []))
     }
     this.view.previewRoute(this.inputMode === 'reveal' ? index : null)
   }
@@ -990,6 +1026,7 @@ export class VariantApp implements VariantInputActions {
       }
       case 'observe':
         this.view.toggleObservation()
+        this.refreshObservation()
         return
       case 'matrix-pick':
         this.view.selectObservation(command.value)
@@ -1213,6 +1250,7 @@ export class VariantApp implements VariantInputActions {
     this.session.persist()
     this.field?.dispose()
     this.field = null
+    this.root.removeEventListener('observation-close', this.refreshObservation)
     this.input.dispose()
     this.view.dispose()
     this.stage.dispose()
@@ -1312,7 +1350,7 @@ export class VariantApp implements VariantInputActions {
       if (cinematic && run) {
         this.disposeCampaignLesson?.()
         this.disposeCampaignLesson = null
-        this.mountFloor(run)
+        this.mountFloor(run, true)
         this.stage.present(this.root, run, this.language, this.sounds, () => this.render())
         return
       }
@@ -1682,7 +1720,15 @@ export class VariantApp implements VariantInputActions {
         await animatePressure(this.root, before, after)
         if (generation === this.walkGeneration) await animateConvoy(this.root, before, after)
       }
-      if (generation === this.walkGeneration) await animateKeelcrab(this.root, before, after)
+      if (generation === this.walkGeneration && after.encounter?.kind === 'keelcrab') {
+        if (
+          this.field?.mounted &&
+          after.encounter.resolution &&
+          before.encounter?.turn !== after.encounter.turn
+        ) {
+          await this.field.shift([], after.encounter.resolution.targets)
+        } else if (!this.field?.mounted) await animateKeelcrab(this.root, before, after)
+      }
     } finally {
       if (generation === this.walkGeneration) {
         this.moving = false
@@ -1724,7 +1770,13 @@ export class VariantApp implements VariantInputActions {
               : 'magnet-push'
             : 'confirm',
     )
-    if (before.encounter.kind === 'tide') await this.view.tideTurn(before, after)
+    if (this.field?.mounted && after.encounter) {
+      this.render()
+      const e = after.encounter
+      const wave =
+        e.kind === 'tide' && before.encounter.kind === 'tide' && before.encounter.cycle !== e.cycle
+      await this.field.shift(wave ? e.permutation : [], before.encounter.intent.targets)
+    } else if (before.encounter.kind === 'tide') await this.view.tideTurn(before, after)
     else await this.view.magneticTurn(before, after)
 
     if (generation !== this.walkGeneration) return

@@ -12,6 +12,98 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'nest':
+      case 'egg':
+      case 'spider':
+      case 'web': {
+        if (icon === 'web' || icon === 'nest') {
+          for (let i = 0; i < 5; i++)
+            put(cube, '#f6dec2', 0, 0.122, 0, 0.036, 0.036, 0.974, i * 0.628)
+          for (let i = 0; i < 8; i++)
+            put(
+              cube,
+              '#f6dec2',
+              0.273 * Math.sin(i * 0.785),
+              0.133,
+              0.273 * Math.cos(i * 0.785),
+              0.241,
+              0.034,
+              0.042,
+              i * 0.785,
+            )
+        }
+        if (icon === 'spider') {
+          put(sphere, '#38194e', 0, 0.285, 0, 0.481, 0.327, 0.42)
+          for (const k of [-1, 1]) {
+            put(sphere, '#fd965f', k * 0.087, 0.342, 0.193, 0.072, 0.073, 0.058, 0, 0, true)
+            for (let i = -1; i < 2; i++)
+              put(cube, '#672c83', k * 0.229, 0.188, i * 0.138, 0.3, 0.062, 0.061, 0, -0.64 * k)
+          }
+        }
+        if (icon === 'egg' || icon === 'nest')
+          for (const i of icon === 'egg' ? [0] : [-1, 0, 1])
+            put(
+              sphere,
+              icon === 'egg' ? '#ffb49e' : '#b285cb',
+              i * 0.17,
+              0.228,
+              0,
+              0.254,
+              0.41,
+              0.257,
+              0,
+              -0.44 * i,
+            )
+        break
+      }
+      case 'hourglass':
+        for (const k of [-1, 1]) {
+          put(timber, brass, 0, 0.46 + k * 0.333, 0, 0.471, 0.082, 0.474)
+          put(
+            leaf,
+            '#66d1ff',
+            0,
+            0.46 + k * 0.161,
+            0,
+            0.368,
+            0.313,
+            0.365,
+            0,
+            k > 0 ? Math.PI : 0,
+            true,
+          )
+          put(timber, wood, 0.238 * k, 0.46, 0, 0.034, 0.673, 0.035)
+        }
+        break
+      case 'sigil':
+      case 'whirlpool':
+      case 'crystal':
+      case 'magnet':
+      case 'grounded':
+        put(block, slate, 0, 0.121, 0, 0.566, 0.215, 0.556)
+        put(timber, brass, 0, 0.219, 0, 0.514, 0.068, 0.513)
+        if (icon === 'magnet' || icon === 'grounded') {
+          for (const k of [-1, 1])
+            put(block, k === 1 ? '#ec403f' : '#3298ff', k * 0.136, 0.441, 0, 0.174, 0.415, 0.18)
+          put(block, icon === 'grounded' ? '#87ffd5' : brass, 0, 0.279, 0, 0.44, 0.156, 0.192)
+        } else {
+          put(
+            diamond,
+            icon === 'sigil' ? '#ee95ff' : icon === 'whirlpool' ? '#62d9ff' : '#49f6c1',
+            0,
+            0.558,
+            0,
+            0.44,
+            0.669,
+            0.456,
+            0,
+            0,
+            true,
+          )
+          for (const k of [-1, 1])
+            put(leaf, brass, k * 0.224, 0.392, 0, 0.16, 0.381, 0.172, 0, k * 0.534)
+        }
+        break
       case 'drive':
       case 'reverse': {
         const direction = icon === 'drive' ? 1 : -1

@@ -1,3 +1,4 @@
+import { Arena, turnDuration } from './arena.mjs'
 import { Fleet } from './vessels.mjs'
 import * as T from 'three'
 import { props } from './landmarks.mjs'
@@ -646,6 +647,9 @@ export class Valley {
     if (view.dungeon) {
       this.fleet ??= new Fleet(this, terrainHeight)
       this.fleet.draw(view)
+      if (view.battle) this.arena ??= new Arena(this, terrainHeight)
+      this.terrain.visible = !view.battle?.shot
+      this.arena?.draw(view, prev)
     }
     const { width: w, height: h, tiles } = view
     if (!prev || !sameFloor) {
@@ -727,6 +731,26 @@ export class Valley {
     for (const t of this.view.tiles) {
       if (this.view.dungeon) b.bind(t.i)
       const groundY = terrainHeight(t)
+      if (t.danger) {
+        const c = t.kind === 'open' ? '#ed9077' : '#be4e55'
+        for (let j = -2; j <= 2; j++)
+          b.add(block, c, t.x + j * 0.18, groundY + 0.016, t.z, 0.102, 0.011, 0.87, 0, 0, 0, glass)
+        for (const s of [-1, 1])
+          b.add(
+            block,
+            '#e43f4d',
+            t.x,
+            groundY + 0.03,
+            t.z + s * 0.429,
+            0.92,
+            0.012,
+            0.048,
+            0,
+            0,
+            0,
+            glass,
+          )
+      }
       if (t.cue) {
         const y = groundY + 0.052
         if (t.kind === 'water') {
@@ -859,7 +883,8 @@ export class Valley {
     return new Promise((resolve) => {
       this.cycle = {
         start: performance.now(),
-        duration: shifts.size ? 670 : 430,
+        // Do not accept another walk while a magnetic displacement still controls the pawn.
+        duration: this.arena?.fx?.turn ? turnDuration : shifts.size ? 670 : 430,
         groups,
         shifts,
         resolve,
@@ -961,6 +986,9 @@ export class Valley {
     this.dirty = true
   }
   followCenter() {
+    if (this.view.battle && this.offset >= 0) {
+      return this.aim.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2 + 0.68)
+    }
     if (this.view.dungeon && this.view.width <= 10 && this.w > 1.2 * this.h && this.offset >= 0)
       return this.aim.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2 + 0.53)
     const { x, z } = this.hero.position
@@ -985,6 +1013,13 @@ export class Valley {
         ? 1.61 * Math.max((w * a + h * b) / ratio, h * a + w * b)
         : (1.87 * Math.hypot(w, h)) / Math.min(1, ratio)
       return Math.min(fit * Math.exp(this.overheadZoom), this.camera.far - 20)
+    }
+    if (this.view.battle) {
+      // Fit the opponent and all clue edges on portrait screens as well as wide ones.
+      // Keep zoom relative to the live canvas so the opening shot can resize back to the board.
+      const { width, height } = this.view
+      const fit = Math.max(height * 2.07, (width * 1.7) / ratio + height * 0.29)
+      return clamp(fit * Math.exp(this.offset), 6.5, this.camera.far - 20)
     }
     return clamp(clamp(9.7 / ratio, 14.7, 23) * Math.exp(this.offset), 6.5, 37)
   }
@@ -1163,6 +1198,8 @@ export class Valley {
     if (label) return label.index
     this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
     const hit = this.movingHit(this.ray.intersectObject(this.picker, false)[0])
+    const boss = this.arena?.pick(this.ray)
+    if (boss && (!hit || boss.distance <= hit.distance)) return boss.index
     const ship = this.fleet?.pick(this.ray)
     if (ship && (!hit || ship.distance <= hit.distance)) return ship.index
     const travelerHit = this.hero.visible ? this.ray.intersectObject(this.hero, true)[0] : undefined
@@ -1232,12 +1269,26 @@ export class Valley {
       if (t.kind === 'water') continue
       if (
         t.label &&
-        (!this.top || t.icon || t.dock || t.loose >= 0 || this.h / this.distance() > 17)
+        (!this.top ||
+          t.icon ||
+          t.dock ||
+          t.loose >= 0 ||
+          this.view.battle ||
+          this.h / this.distance() > 17)
       ) {
         const badge = t.icon || t.number || t.mark || t.kind === 'flag' || t.dock
-        const p = this.screen(t.x, terrainHeight(t) + (t.icon && !this.top ? 1.1 : 0.09), t.z)
+        const actor = t.icon === 'boss'
+        const p = this.screen(
+          t.x,
+          terrainHeight(t) + (t.icon && !actor && !this.top ? 1.1 : 0.09),
+          t.z,
+        )
         const projected = (this.h / this.distance()) * 1.45
-        if (badge) {
+        if (actor) {
+          // Keep echo IDs on the occupied square, clear of the surveyed tile behind the actor.
+          p.y += projected * 0.26
+          p.x -= projected * 0.25
+        } else if (badge) {
           p.y -= projected * (t.icon && !this.top ? 0.2 : 0.26)
           p.x -= projected * 0.16
         }
@@ -1245,7 +1296,7 @@ export class Valley {
           p.x += projected * 0.19
           p.y += projected * 0.68
         }
-        if (t.i === this.view.player && !t.dock) {
+        if (t.i === this.view.player && !t.dock && t.icon !== 'boss') {
           p.x -= projected * 0.31
           p.y -= projected * 0.31
         }
@@ -1462,7 +1513,8 @@ export class Valley {
     this.animate(now, dt)
     this.fleet?.animate(now)
     this.moveCurrent(now)
-    this.updateCamera(dt)
+    this.arena?.animate(now)
+    if (!this.arena?.cinematic(now)) this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
     this.renderer.render(this.scene, this.camera)
@@ -1472,14 +1524,20 @@ export class Valley {
       return
     }
     if (this.dirty || this.changed.size || this.motion) {
-      this.paintClues(now)
-      this.fleet?.drawRoutes()
-      this.onChange()
+      if (this.view.battle?.shot) this.ctx.clearRect(0, 0, this.w, this.h)
+      else {
+        this.paintClues(now)
+        this.fleet?.drawRoutes()
+        this.arena?.clues()
+        this.onChange()
+      }
     }
     this.lastDraw = now
     this.dirty = !!(
       this.motion ||
       this.cycle ||
+      this.arena?.fx ||
+      this.view.battle?.shot ||
       this.fleet?.trip ||
       this.changed.size ||
       (this.follow && this.focus.distanceTo(this.followCenter()) > 0.002)
@@ -1487,6 +1545,7 @@ export class Valley {
   }
   dispose() {
     this.finishShift()
+    this.arena?.dispose()
     this.fleet?.stop()
     cancelAnimationFrame(this.frameHandle)
     this.observer.disconnect()

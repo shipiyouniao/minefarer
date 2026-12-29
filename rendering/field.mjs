@@ -270,7 +270,8 @@ export function createField(hooks, initial) {
       if (!same && !frame.world) {
         scene.pitch = 55
         scene.yaw = -0.12
-        scene.offset = frame.width < 14 ? (scene.w > scene.h * 1.2 ? 0.07 : -0.12) : 0
+        scene.offset =
+          !frame.battle && frame.width < 14 ? (scene.w > scene.h * 1.2 ? 0.07 : -0.12) : 0
         scene.focus.copy(scene.followCenter())
         if (frame.convoy) {
           scene.yaw = 0
