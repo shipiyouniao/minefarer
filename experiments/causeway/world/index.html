@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>沿河而行 · Minefarer 无缝大世界</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="../field.css" />
+    <link rel="stylesheet" href="./world.css" />
+  </head>
+  <body>
+    <main id="field" aria-label="无缝大世界">
+      <canvas
+        id="scene"
+        tabindex="0"
+        aria-label="冒险棋盘，点按行走或探索，WASD 平移镜头，M 打开地图"
+      ></canvas>
+      <canvas id="labels" aria-hidden="true"></canvas>
+      <div class="shade"></div>
+    </main>
+    <aside class="hud left">
+      <section class="nameplate">
+        <div class="sigil" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <path
+              d="M3 24q9 5 17 0t17 0M3 30q9 5 17 0t17 0M7 19q13-15 26 0M10 20V10m20 10V10M20 6v8"
+            />
+          </svg>
+        </div>
+        <div>
+          <small id="region">芦岸河谷</small>
+          <h1 id="title">芦湾营地</h1>
+        </div>
+        <button id="menu" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="m10 2-.6 2.6-2.1 1.2-2.5-.7-2 3.5 1.9 1.9v3l-1.9 1.9 2 3.5 2.5-.7 2.1 1.2L10 22h4l.6-2.6 2.1-1.2 2.5.7 2-3.5-1.9-1.9v-3l1.9-1.9-2-3.5-2.5.7-2.1-1.2L14 2Z"
+            />
+            <circle cx="12" cy="12" r="3.4" />
+          </svg>
+        </button>
+      </section>
+      <div class="vitals">
+        <span class="heart">♥</span>
+        <meter id="hp" min="0" max="3" value="3"></meter>
+        <span id="health"></span>
+        <span class="sep"></span>
+        <img src="/assets/dungeon/treasure.png" alt="宝箱" />
+        <b id="treasure"></b>
+      </div>
+      <div class="objective" id="goal" hidden></div>
+      <button id="trial" hidden aria-haspopup="dialog"></button>
+    </aside>
+    <aside class="hud right">
+      <button id="mapOpen" title="大地图 (M)" aria-label="打开大地图">
+        <canvas id="mini" aria-hidden="true"></canvas>
+        <kbd>M</kbd>
+      </button>
+    </aside>
+    <nav id="camera" aria-label="视角">
+      <button id="follow" aria-pressed="true" title="跟随旅人 (F)" aria-label="跟随旅人">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7.5" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M2 12h4m12 0h4M12 2v4m0 12v4" />
+        </svg>
+      </button>
+      <button id="top" aria-pressed="false" title="切换俯视 (V)" aria-label="切换俯视">
+        <svg viewBox="0 0 24 24"><path d="m2 9 10-6 10 6-10 6zM2 14l10 6 10-6" /></svg>
+      </button>
+      <button id="plus" title="放大" aria-label="放大">＋</button>
+      <button id="minus" title="缩小" aria-label="缩小">−</button>
+      <button id="mark" title="标记模式" aria-label="标记模式" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M5 22V3q4-3 8 0t7 0v10q-4 3-7 0t-8 0" /></svg>
+      </button>
+    </nav>
+    <div id="message" role="status" aria-live="polite"></div>
+    <div id="tip" hidden></div>
+    <aside id="journey" hidden>
+      <span id="destination"></span>
+      <button id="cancelWalk">停下</button>
+    </aside>
+    <output id="perf" hidden></output>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <header>
+        <h2 id="sheetTitle"></h2>
+        <button aria-label="关闭窗口" id="close">×</button>
+      </header>
+      <div id="content"></div>
+    </dialog>
+    <div id="loading">正在铺设河岸…</div>
+    <script type="module" src="./game.mjs"></script>
+  </body>
+</html>

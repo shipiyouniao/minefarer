@@ -1,4 +1,4 @@
-import { readSettings, saveSettings, FieldAudio } from './settings.mjs'
+import { readSettings, fieldPreferences, FieldAudio } from './settings.mjs'
 import { backpack, packTotals } from './backpack.mjs'
 import { Valley } from './valley.mjs'
 import { CameraGesture } from './gesture.mjs'
@@ -36,9 +36,6 @@ let mode = 'explore',
   screen = '',
   toastTimer,
   finishTimer
-let lastWalk = 0,
-  pressed = '',
-  walkFrame = 0
 
 function toast(line, ms = 2100) {
   clearTimeout(toastTimer)
@@ -50,7 +47,7 @@ function panel(title, html, id) {
   clearCursor()
   dismissChoices()
   screen = id
-  pressed = ''
+  world.panKeys.clear()
   world.blocked = true
   el('tip').hidden = true
   el('sheetTitle').textContent = title
@@ -157,7 +154,7 @@ function begin(n, example = false, entry = start(n)) {
   screen = ''
   world.blocked = false
   mode = 'explore'
-  pressed = ''
+  world.panKeys.clear()
   floorEntry = entry
   run = entry
   if (example) {
@@ -438,71 +435,23 @@ function updateMouseLabel() {
   const label = settings.leftPan ? '左键拖动平移，右键拖动旋转' : '左键拖动旋转，右键拖动平移'
   canvas.setAttribute(
     'aria-label',
-    '冒险棋盘，点按行走或探索，' + label + '，WASD 走已知安全格，M 打开地图',
+    '冒险棋盘，点按行走或探索，' + label + '，WASD 平移镜头，M 打开地图',
   )
   return label
 }
 function openSettings() {
-  panel(
-    '设置',
-    `
-    <section class="preferences">
-      <h3>视角</h3>
-      <div class="preference"><span>鼠标拖动</span>
-       <div class="switches" role="group" aria-label="鼠标拖动">
-        <button data-choice="leftPan" value="true">左键平移</button><button data-choice="leftPan" value="false">左键旋转</button>
-       </div>
-      </div>
-      <div id="mouseSummary"></div>
-      <div class="preference"><span>小地图朝向</span>
-       <div class="switches" role="group" aria-label="小地图朝向">
-        <button data-choice="north" value="true">北向固定</button><button data-choice="north" value="false">跟随视角</button>
-       </div>
-      </div>
-      <h3>声音</h3>
-      <label class="mix"><span>游戏音效</span><input id="effects" type="range" min="0" max="100" step="1" aria-label="游戏音效"><output for="effects"></output></label>
-      <label class="mix"><span>背景音乐</span><input id="music" type="range" min="0" max="100" step="1" aria-label="背景音乐"><output for="music"></output></label>
-      <div class="row"><button id="stages">选择关卡</button><button id="tutorial">新手教程</button><button class="primary" id="resume">继续探索</button></div>
-    </section>`,
-    'settings',
-  )
-  const buttons = content.querySelectorAll('[data-choice]')
-  function sync() {
-    for (const b of buttons)
-      b.setAttribute(
-        'aria-pressed',
-        String(settings[b.dataset.choice]) === b.value ? 'true' : 'false',
-      )
-    el('mouseSummary').textContent = updateMouseLabel()
-  }
-  for (const b of buttons)
-    b.onclick = () => {
-      settings[b.dataset.choice] = b.value === 'true'
-      saveSettings(settings)
-      sync()
-      redrawMini()
-    }
-  sync()
-  for (const name of ['effects', 'music']) {
-    const input = el(name)
-    const output = input.nextElementSibling
-    input.value = settings[name]
-    function display() {
-      output.value = input.value === '0' ? '静音' : input.value + '%'
-      input.setAttribute('aria-valuetext', output.value)
-      input.style.setProperty('--level', input.value + '%')
-    }
-    input.oninput = () => {
-      sound.volume(name, input.valueAsNumber)
-      saveSettings(settings)
-      display()
-    }
-    if (name === 'effects') input.onchange = () => sound.play('confirm')
-    display()
-  }
+  fieldPreferences({
+    panel,
+    content,
+    settings,
+    sound,
+    updateMouseLabel,
+    redrawMini,
+    close,
+    extra: `<button id="stages">选择关卡</button><button id="tutorial">新手教程</button>`,
+  })
   el('stages').onclick = openMenu
   el('tutorial').onclick = help
-  el('resume').onclick = close
 }
 function openMenu() {
   panel(
@@ -550,7 +499,7 @@ function help() {
     <h3>镜头与移动</h3>
     <p>用方向键选格，回车或空格执行当前操作。按住 Shift 再按回车可插旗或快速开格。B 选择桥板，Tab 可在桥边的选项间切换。</p>
     <p>${settings.leftPan ? '左键拖动平移，右键拖动旋转' : '左键拖动旋转，右键拖动平移'}，滚轮缩放。触屏单指旋转，双指平移或缩放。</p>
-    <p>WASD 沿已知安全格移动，Q / E 转向，F 跟随，V 俯视，M 打开地图，C 打开背包。</p>
+    <p>WASD 平移镜头，Q / E 转向，F 跟随，V 俯视，M 打开地图，C 打开背包。</p>
     <button class="primary" id="gotIt">回到棋盘</button>
    </div>`,
     'help',
@@ -596,28 +545,6 @@ function atlas(level = 'floor') {
     toast('镜头已移到这里，按 F 返回')
   }
 }
-function move(key) {
-  if (!view || world.motion || sheet.open || run.phase !== 'exploring') return
-  const i = stepIndex(run.player, view.width, view.height, key, world.yaw)
-  const action = intent(run, view, i, 'walk')
-  if (!action) {
-    const t = view.tiles[i]
-    if (t?.kind === 'closed' || t?.kind === 'flag') toast('前方尚未翻开，点选格子探查', 1100)
-    pressed = ''
-    return
-  }
-  if (mode !== 'explore') changeMode('explore')
-  if (!world.top) world.track()
-  dispatch(action)
-}
-function keepWalking() {
-  if (!pressed) return
-  if (performance.now() - lastWalk > 175 && !world.motion) {
-    move(pressed)
-    lastWalk = performance.now()
-  }
-  if (pressed) walkFrame = requestAnimationFrame(keepWalking)
-}
 const contacts = new Map()
 let drag = null,
   pinch = null,
@@ -627,8 +554,8 @@ function stop() {
   contacts.clear()
   drag = null
   pinch = null
-  pressed = ''
-  cancelAnimationFrame(walkFrame)
+  world.panKeys.clear()
+
   canvas.classList.remove('dragging')
 }
 function gesture() {
@@ -878,10 +805,13 @@ function bind() {
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(key)) {
       e.preventDefault()
       if (!e.repeat) {
-        pressed = key
-        cancelAnimationFrame(walkFrame)
-        lastWalk = 0
-        keepWalking()
+        clearCursor()
+        dismissChoices()
+        el('tip').hidden = true
+        hover = null
+        preview(null)
+        world.panKeys.add(key)
+        world.dirty = true
       }
       return
     }
@@ -929,7 +859,7 @@ function bind() {
     preview(cursor)
   })
   window.addEventListener('keyup', (event) => {
-    if (event.code === pressed) pressed = ''
+    world.panKeys.delete(event.code)
   })
   window.addEventListener('blur', stop)
   window.addEventListener('pagehide', (event) => {

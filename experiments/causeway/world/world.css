@@ -1,0 +1,200 @@
+#journey,
+#perf {
+  position: fixed;
+  bottom: max(var(--inset), env(safe-area-inset-bottom));
+  background: var(--pane);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 14px;
+  font-size: 14px;
+  box-shadow: 0 5px 16px #14203b47;
+}
+#journey {
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 95px);
+}
+#journey button {
+  color: var(--gold);
+  border-color: var(--line);
+  border-radius: 7px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+#perf {
+  left: var(--inset);
+  pointer-events: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#destination {
+  overflow-wrap: anywhere;
+}
+#paper {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  align-items: center;
+  flex: 1 1 auto;
+  overflow: clip;
+}
+#sheet.map,
+#sheet.map * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#sheet.map #content {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+#travel {
+  flex: none;
+}
+#atlas {
+  touch-action: none;
+  max-width: 100%;
+  max-height: min(62dvh, calc(94dvh - 164px));
+  width: auto;
+  height: auto;
+  aspect-ratio: 13/9;
+  border-radius: 9px;
+  cursor: crosshair;
+}
+#viewportFrame {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #18324b;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #fff1c9,
+    inset 0 0 0 1px #fff1c9;
+  background: #ffefbe25;
+}
+#sheet.map.panning {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+#sheet.map.panning::backdrop {
+  backdrop-filter: none;
+  background: #10283c0c;
+}
+#sheet.map.panning :is(header, #travel, #atlas) {
+  opacity: 0.24;
+}
+#sheet.map.panning #viewportFrame {
+  border-color: #ffcf69;
+  box-shadow: 0 0 0 2px #172e41;
+}
+#travel select {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  background: #10283c;
+  font: inherit;
+  color: var(--parchment);
+  border-radius: 7px;
+  min-width: 0;
+  flex: 1;
+}
+#goal {
+  max-width: 14em;
+}
+#trial {
+  display: block;
+  margin: 6px 0 0;
+  border: 1px solid var(--line);
+  background: #0b1a2c88;
+  border-radius: 7px;
+  text-align: left;
+  white-space: pre-line;
+  color: var(--gold);
+  font-size: clamp(12px, 0.9vw, 18px);
+  padding: 7px 10px;
+  width: 100%;
+}
+#trial::before {
+  content: '◆ ';
+  color: #dcabff;
+}
+.vitals {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .vitals {
+    gap: 4px;
+  }
+  .vitals meter {
+    width: 42px;
+  }
+}
+#sheet[open] {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#sheet header {
+  flex: none;
+}
+#content {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cfb9817a transparent;
+}
+@media (max-width: 760px) {
+  #sheet {
+    padding: 12px;
+  }
+  #travel select {
+    font-size: 14px;
+  }
+  #travel button {
+    padding: 6px 9px;
+  }
+  #journey {
+    font-size: 12px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  #perf {
+    bottom: 75px;
+    font-size: 11px;
+  }
+  #message {
+    top: unset;
+    bottom: 98px;
+  }
+  .left {
+    max-width: calc(100vw - var(--map) - 47px);
+  }
+  .left h1 {
+    font-size: 15px;
+  }
+  .left .nameplate #menu {
+    align-self: center;
+  }
+}
+@media (max-width: 385px) {
+  :root {
+    --map: 85px;
+  }
+  #travel select {
+    flex-basis: 100%;
+  }
+}
+@media (max-height: 540px) {
+  #atlas {
+    max-height: min(48dvh, calc(94dvh - 165px));
+  }
+}
+@media (max-width: 385px) and (max-height: 540px) {
+  #atlas {
+    max-height: calc(94dvh - 198px);
+  }
+}
