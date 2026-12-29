@@ -55,6 +55,8 @@ The [playable template](../experiments/causeway/README.md) builds the valley, wa
 
 The [overworld screenshot](assets/overworld-webgl.jpg) shows the starting camp in Chrome at 1440 × 900 with chunk statistics enabled. The experiment reuses the traveler and tile models and builds the houses, trees and rivers in Three.js.
 
+The [WebGL prologue screenshot](screenshots/prologue-webgl.jpg) shows the first playable lesson in Adventure, captured in Chrome at 1440 × 900 with Chinese text and reduced motion enabled.
+
 Sound generated the original instrumental recording for `rendering/riverbank.mp3`. The loop uses four ten-second phrases. A phase-aligned crossfade replaces the incomplete pickup at the end. Matching audio extends 240 ms past both loop points to keep MP3 edge padding out of playback.
 
 > Original seamless instrumental exploration loop for a cozy miniature fantasy adventure puzzle game beside a winding river. 72 BPM, gentle 6/8 lilt, 24 bars in D major with a hint of Lydian brightness. Warm fingerpicked nylon guitar ripples and a soft violoncello pulse, airy wooden flute offers a spare playful wandering phrase with long rests, soft felt piano answers high like sun on water. D add9, Gmaj7, Bm7, A sus4; gentle middle variation, return to the starting voicing exactly on the loop boundary. Warm small acoustic room. Understated calm and curious, soft transient details, space for game sounds. Consistent restrained dynamics. No vocals, no big drums, no ending flourish or fade, the last pickup flows directly into the first bar.

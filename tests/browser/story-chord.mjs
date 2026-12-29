@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
-const browser = await chromium.launch({ channel: 'msedge' })
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
 const base = process.env.GAME_URL || 'http://127.0.0.1:4173/minefarer/'
 try {
   for (const touch of [false, true]) {
@@ -12,7 +12,21 @@ try {
     })
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    // Exercise the flat board both without WebGL 2 and when context creation fails.
+    await page.addInitScript((touch) => {
+      if (touch) {
+        Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
+        return
+      }
+      const context = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+        return type.includes('webgl') ? null : context.call(this, type, ...options)
+      }
+    }, touch)
     await page.goto(base + '?page=story&lang=zh')
+    await page.locator('.field-tools small').waitFor()
+    assert.equal(await page.locator('.field-surface canvas').count(), 0)
+    assert.equal(await page.locator('.field-tools button:visible').count(), 1)
     const finish = async () => {
       for (let i = 0; i < 10 && (await page.locator('dialog.story-dialogue').count()); i++)
         if (touch) await page.locator('[data-story-action="dialogue"]').tap()
@@ -49,9 +63,9 @@ try {
     await finish()
     const read = () =>
       page.evaluate(() =>
-        JSON.parse(
-          localStorage.getItem('minesweeper.variants.v1.expedition'),
-        ).story.travel.world.scenes.find((scene) => scene.id === 'awakening'),
+        JSON.parse(localStorage.getItem('minefarer.adventure.v1')).story.travel.world.scenes.find(
+          (scene) => scene.id === 'awakening',
+        ),
       )
     const saved = await read()
     assert.ok(saved.revealed.includes(31))

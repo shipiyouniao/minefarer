@@ -4,13 +4,17 @@ import type { Language } from '../types/localization.js'
 import type { FieldSettings } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
 
-const key = 'minefarer.field.settings.v1'
+/** Keep camera and audio choices local to the same deployment as the adventure slot. */
+function settingsKey(): string {
+  const prefix = import.meta.env.BASE_URL.endsWith('/dev/') ? 'minefarer.dev:' : ''
+  return prefix + 'minefarer.field.settings.v1'
+}
 
 /** Reject bad values without resetting valid settings, including intentional silence. */
 export function readFieldSettings(): FieldSettings {
   const base = { north: true, leftPan: true, effects: 70, music: 28 }
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const saved = JSON.parse(localStorage.getItem(settingsKey()) ?? 'null')
     for (const name of ['north', 'leftPan'] as const)
       if (typeof saved?.[name] === 'boolean') base[name] = saved[name]
     for (const name of ['effects', 'music'] as const)
@@ -110,7 +114,7 @@ export class FieldPreferences {
   private save(settings: FieldSettings, redraw = true): void {
     this.settings = settings
     try {
-      localStorage.setItem(key, JSON.stringify(settings))
+      localStorage.setItem(settingsKey(), JSON.stringify(settings))
     } catch {
       /* Session only. */
     }
