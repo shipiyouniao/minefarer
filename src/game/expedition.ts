@@ -524,19 +524,28 @@ function transitionExpedition(run: Expedition, action: ExpeditionAction): Expedi
 
 /** Apply the accepted intent, then process each newly earned discovery reaction once. */
 export function actExpedition(run: Expedition, action: ExpeditionAction): Expedition {
+  return resolveExpedition(run, action)
+}
+
+/** Optional playback observer. Each successful quick-open uses the board as it stood at that step. */
+export function resolveExpedition(
+  run: Expedition,
+  action: ExpeditionAction,
+  onReveal?: (before: Expedition, index: number, after: Expedition) => void,
+): Expedition {
   if (action.type === 'chord' && echoObscured(run, action.index)) return run
 
   const next =
     action.type === 'chord'
-      ? chordExpedition(run, action.index, revealForBatch)
+      ? chordExpedition(run, action.index, (before, reveal) => {
+          // Quick-open cannot enter the stairs implicitly.
+          const after = applyExpedition(before, reveal, 'stay')
+          if (after !== before && reveal.type === 'reveal') onReveal?.(before, reveal.index, after)
+          return after
+        })
       : applyExpedition(run, action, 'enter')
 
   return rechargeExpeditionSonar(run, refreshExpeditionReadings(run, next), action)
-}
-
-/** Retain normal movement, damage and discovery while requiring an explicit stair entry. */
-function revealForBatch(run: Expedition, action: ExpeditionAction): Expedition {
-  return applyExpedition(run, action, 'stay')
 }
 
 /** Share post-action reactions between direct actions and each quick-open reveal. */

@@ -1,7 +1,12 @@
 import type { AudioVoice, Tone } from '../types/audio.js'
 
 /** Schedule one sine envelope on either a live or offline Web Audio context. */
-export function scheduleTone(context: BaseAudioContext, tone: Tone, start: number): AudioVoice {
+export function scheduleTone(
+  context: BaseAudioContext,
+  tone: Tone,
+  start: number,
+  output: AudioNode = context.destination,
+): AudioVoice {
   const oscillator = context.createOscillator()
   const envelope = context.createGain()
   const begins = start + tone.delay
@@ -18,7 +23,7 @@ export function scheduleTone(context: BaseAudioContext, tone: Tone, start: numbe
   envelope.gain.linearRampToValueAtTime(0, ends)
 
   oscillator.connect(envelope)
-  envelope.connect(context.destination)
+  envelope.connect(output)
   oscillator.start(begins)
   oscillator.stop(ends)
 
