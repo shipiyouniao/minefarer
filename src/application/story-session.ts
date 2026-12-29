@@ -1,3 +1,5 @@
+import type { Skirmish } from '../game/wildlife.js'
+import { STARTER } from '../game/adventurer.js'
 import type { RegionalPerformanceId } from '../types/recollection.js'
 import {
   regionalCamp,
@@ -182,6 +184,35 @@ export class StorySession {
     this.persist()
 
     return true
+  }
+
+  /** Resolve a finish once. Three other victories bring a den back into play. */
+  settleFight(battle: Skirmish): boolean {
+    const progress = this.camp.story,
+      hero = progress.hero ?? STARTER
+    const recent = hero.clearedDens ?? []
+    if (recent.includes(battle.den.home) || !progress.trail || progress.trail.position === null)
+      return false
+    if (battle.hp === 0 && battle.life > 0) {
+      this.camp.saveStory(
+        {
+          ...progress,
+          hero: {
+            ...hero,
+            combatXP: hero.combatXP + battle.xp,
+            clearedDens: [battle.den.home, ...recent.slice(0, 2)],
+          },
+        },
+        battle.supplies,
+      )
+      return true
+    }
+    if (!battle.life && battle.hp > 0) {
+      const left = progress.trail.health - 1
+      this.saveTrail({ ...progress.trail, position: null, health: left > 0 ? left : 3 })
+      return true
+    }
+    return false
   }
 
   /** Outdoor progress and one-time rewards share the same write as the current hearts. */

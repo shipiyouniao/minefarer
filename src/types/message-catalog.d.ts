@@ -89,6 +89,42 @@ export interface MessageCatalog {
   readonly 'field.forgehint': string
   readonly 'field.gearhint': string
   readonly 'field.craftHere': string
+  readonly 'field.fox': string
+  readonly 'field.stag': string
+  readonly 'field.ray': string
+  readonly 'field.moth': string
+  readonly 'field.hitFoe': string
+  readonly 'field.dodge': string
+  readonly 'field.leaveFoe': string
+  readonly 'field.closeFoe': string
+  readonly 'field.lureFox': string
+  readonly 'field.baitStag': string
+  readonly 'field.swapBank': string
+  readonly 'field.mirrorMoth': string
+  readonly 'field.hunter': string
+  readonly 'field.shyStag': string
+  readonly 'field.currentRay': string
+  readonly 'field.shyMoth': string
+  readonly 'field.listen': string
+  readonly 'field.leap': string
+  readonly 'field.shell': string
+  readonly 'field.charge': string
+  readonly 'field.rayLeft': string
+  readonly 'field.rayRight': string
+  readonly 'field.bankLeft': string
+  readonly 'field.bankRight': string
+  readonly 'field.dive': string
+  readonly 'field.glow': string
+  readonly 'field.veil': string
+  readonly 'field.winded': string
+  readonly 'field.foeDown': string
+  readonly 'field.heroDown': string
+  readonly 'field.foeStats': string
+  readonly 'field.foeXP': string
+  readonly 'field.wildLife': string
+  readonly 'field.track': string
+  readonly 'field.readyFoe': string
+  readonly 'field.feint': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

@@ -1,3 +1,4 @@
+import { dens } from '../game/wildlife.js'
 import { GEAR, gear } from '../game/adventurer.js'
 import type { Adventurer, GearId } from '../types/adventurer.js'
 import type { JsonObjectReader } from './json-reader.js'
@@ -11,5 +12,14 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
   for (const id of forged)
     if (o.array('worn')?.includes(id) && !worn.some((other) => gear(id).slot === gear(other).slot))
       worn.push(id)
-  return { combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0, forged, worn }
+  const ids = o.array('clearedDens')?.slice(0, 3) ?? []
+  const clearedDens = [
+    ...new Set(dens.filter((d) => ids.includes(d.home)).map((d) => d.home)),
+  ].sort((a, b) => ids.indexOf(a) - ids.indexOf(b))
+  return {
+    ...(clearedDens.length ? { clearedDens } : {}),
+    combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0,
+    forged,
+    worn,
+  }
 }

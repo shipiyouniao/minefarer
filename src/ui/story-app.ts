@@ -1,3 +1,4 @@
+import { fightWild, beastLabel } from './wildlife.js'
 import { character } from '../game/adventurer.js'
 import { gearSheet } from './adventurer.js'
 import { AdventureField } from './adventure-field.js'
@@ -688,6 +689,20 @@ export class StoryApp implements MountedGame {
     notebook.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6V4q0-2 4-2t4 2v2M5 8q0-3 7-3t7 3l2 11q0 3-4 3H7q-4 0-4-3Z"/><path d="M4 11q8 6 16 0m-8 2v4M8 21v-5m8 5v-5"/></svg><b>${message(state.language, 'field.rank', { n: character(state.progress).level })}</b>`
     notebook.onclick = () => this.openGear(false)
     stage.append(notebook)
+    const localDen = this.world.nearby(city)
+    if (localDen) {
+      const spot = document.createElement('button')
+      spot.className = 'wild-track'
+      spot.textContent = beastLabel(state.language, localDen)
+      spot.setAttribute(
+        'aria-label',
+        message(state.language, 'field.track') + ' · ' + spot.textContent,
+      )
+      spot.onclick = () => {
+        void this.explore(localDen.home, false)
+      }
+      stage.append(spot)
+    }
     if (isRegionalCamp(city)) {
       const actions = document.createElement('div')
       actions.className = 'city-actions'
@@ -917,7 +932,9 @@ export class StoryApp implements MountedGame {
         return
       i = talking ? shop.service : shop.door
     } else if (plot?.blocked) return
-    const a = this.world.plan(state, i, secondary)
+    const den = tile.den
+    if (den && secondary) return
+    const a = den ? this.world.approach(state, den) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
       this.feedback = 'route'
@@ -947,6 +964,13 @@ export class StoryApp implements MountedGame {
     )
     this.render()
     if (shop && talking) this.counter(shop)
+    if (!earned && !shop && a.action === 'walk' && !this.root.querySelector('dialog[open]')) {
+      const contact = den ? { den, route: [den.home] } : this.world.hunt(a.path.length - 1)
+      if (contact)
+        fightWild(this.root, this.language, contact, this.session, this.field, this.sounds, () => {
+          if (!this.listeners.signal.aborted) this.render()
+        })
+    }
     if (earned)
       this.questReveal(
         message(this.language, 'field.prize', { count: earned }),

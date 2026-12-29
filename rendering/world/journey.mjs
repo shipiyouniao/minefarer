@@ -1,3 +1,4 @@
+import { Wildlife } from './wildlife.mjs'
 import { WorldView } from './view.mjs'
 import { Valley, terrainHeight } from '../valley.mjs'
 import { width, height, index } from './terrain.mjs'
@@ -33,6 +34,7 @@ export class Journey extends WorldView {
     this.pitch = 55
     this.offset = -0.11
     this.first = true
+    this.combat = new Wildlife(this)
   }
   draw(frame) {
     const old = this.view
@@ -40,6 +42,7 @@ export class Journey extends WorldView {
     this.stream.land = frame
     const world = frame.world
     this.equip(world.worn)
+    this.combat.sync(world.animals)
     if (old.world.discovery !== world.discovery) {
       for (const slot of this.stream.cache.values()) slot.stale = true
       this.stream.dirty = true
@@ -76,6 +79,7 @@ export class Journey extends WorldView {
   }
   animate(now, dt) {
     Valley.prototype.animate.call(this, now, dt)
+    this.combat.animate(now)
     const at = index(Math.round(this.hero.position.x), Math.round(this.hero.position.z))
     const room = this.view.tiles[at]?.plot?.shop
     const next = room?.inside.has(at) ? room.door : null
@@ -92,6 +96,10 @@ export class Journey extends WorldView {
     }
   }
   paintClues(now) {
+    if (this.combat.current) {
+      this.ctx.clearRect(0, 0, this.w, this.h)
+      return
+    }
     Valley.prototype.paintClues.call(this, now, this.visibleTiles)
     if (!this.motion) return
     const path = this.motion.path
@@ -116,6 +124,7 @@ export class Journey extends WorldView {
     this.focus.set(a, 0, b)
   }
   updateCamera(dt) {
+    if (this.combat?.current) return this.combat.frame()
     super.updateCamera(dt)
     if (!this.follow) return
     // A straight return from a distant map pin can cut across an unvisited region.

@@ -1055,3 +1055,165 @@
     white-space: normal;
   }
 }
+
+.in-field:has(.wild-battle[open])
+  :is(
+    .site-header,
+    .story-sidebar,
+    .story-banner,
+    .story-quest-reveal,
+    .story-dock,
+    .story-stage > :not(.field-surface)
+  ) {
+  visibility: hidden;
+}
+.in-field .wild-battle progress::-webkit-progress-bar {
+  background: #0c1a2b;
+}
+.in-field .wild-battle progress::-webkit-progress-value {
+  background: #fa9278;
+}
+.in-field .wild-battle header div + div progress::-webkit-progress-value {
+  background: #52ccc2;
+}
+.wild-track:not(:focus-visible) {
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  pointer-events: none;
+}
+.wild-track {
+  position: absolute;
+  z-index: 3;
+  cursor: pointer;
+  right: 1rem;
+  bottom: 5.2rem;
+  font: 600 0.85rem system-ui;
+  color: #ffdd9e;
+  border: 1px solid #db9a56;
+  border-radius: 18px;
+  padding: 0.55em 1em;
+  background: #242135eb;
+}
+.wild-track::before {
+  content: '◆';
+  color: #fd995c;
+  margin-right: 0.5em;
+}
+.in-field dialog.wild-battle {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  width: min(690px, 95vw);
+  margin: 0 auto;
+  max-height: 53dvh;
+  padding: clamp(12px, 1.2vw, 24px);
+  font-size: clamp(14px, 1.01vw, 19px);
+  background: linear-gradient(140deg, #192e46, #101b30);
+  color: #fff4d9;
+  border: 1px solid #e4bd76;
+  border-radius: 18px;
+  box-shadow: 0 12px 55px #13233470;
+  overflow-y: auto;
+}
+.wild-battle::backdrop {
+  background: linear-gradient(#0a16252b, transparent 50%, #0b152640);
+  backdrop-filter: none;
+}
+.wild-battle header,
+.wild-battle footer {
+  display: flex;
+  gap: clamp(6px, 1.2vw, 18px);
+  align-items: center;
+}
+.wild-battle header div {
+  flex: 1;
+  font-weight: 650;
+  align-self: flex-end;
+  text-wrap: balance;
+}
+.wild-battle b {
+  float: right;
+  font:
+    600 0.9em ui-monospace,
+    monospace;
+}
+.wild-battle progress {
+  width: 100%;
+  height: 9px;
+  display: block;
+  margin-top: 6px;
+  accent-color: #fe8566;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.wild-battle header div + div progress {
+  accent-color: #52ccc2;
+}
+.wild-battle section {
+  display: flex;
+  gap: 6px 14px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 1em 0;
+  line-height: 1.4;
+}
+.wild-battle small {
+  color: #f6cc86;
+  font-size: 0.92em;
+}
+.in-field .wild-battle button {
+  border-radius: 10px;
+  background: #294767;
+  border: 1px solid #54718b;
+  color: #fff7e0;
+  padding: 0.7em 0.5em;
+  flex: 1;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.in-field .wild-battle button:first-child {
+  background: #f1c372;
+  color: #162236;
+  border-color: #ffde9e;
+}
+.in-field .wild-battle button:last-child:not(:first-child) {
+  background: transparent;
+  flex: 0.72;
+  color: #bcd0df;
+}
+.in-field .wild-battle button:hover {
+  filter: brightness(1.2);
+}
+.in-field .wild-battle button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+@media (max-width: 540px) {
+  .wild-track {
+    bottom: 4.8rem;
+    right: 8px;
+    font-size: 12px;
+  }
+  .in-field .wild-battle footer {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .wild-battle footer button:only-child {
+    grid-column: 1/-1;
+  }
+  .wild-battle b {
+    float: none;
+    display: block;
+  }
+}
+@media (max-height: 520px) {
+  .wild-battle section {
+    padding: 0.45em 0;
+  }
+  .in-field .wild-battle button {
+    padding: 0.4em;
+  }
+}

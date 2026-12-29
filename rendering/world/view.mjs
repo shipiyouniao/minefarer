@@ -158,6 +158,13 @@ export class WorldView extends Valley {
     }
     const part = this.movingHit(this.ray.intersectObjects(meshes, false)[0])
     const person = this.ray.intersectObject(this.hero, true)[0]
+    const animal = this.combat?.pick(this.ray)
+    if (
+      animal &&
+      animal.distance < (part?.distance ?? Infinity) &&
+      animal.distance < (person?.distance ?? Infinity)
+    )
+      return animal.home
     if (person && (!part || person.distance < part.distance)) return this.view.player
     return part?.object.userData.owners[part.instanceId] ?? null
   }
