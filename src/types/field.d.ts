@@ -12,9 +12,41 @@ export interface FieldTile {
   readonly tint?: string
   readonly frontier?: boolean
   readonly scope?: boolean
+  readonly station?: number
+  readonly lit?: boolean
+  readonly site?: { readonly id: string; readonly claims?: ReadonlySet<number> }
+  readonly local?: number
+  readonly place?: string
 }
 
+export interface MapPoint {
+  readonly id: string
+  readonly x: number
+  readonly z: number
+  readonly name: string
+  readonly camp: boolean
+  readonly unlocked: boolean
+  readonly current: boolean
+  readonly goal: number
+}
+export interface Objective {
+  readonly i: number
+  readonly main: boolean
+  readonly name: string
+}
+export interface FieldWorld {
+  readonly targets: readonly Objective[]
+  readonly visible: Uint8Array
+  readonly discovery: string
+  readonly chartRevision: number
+  readonly water: ReadonlySet<number>
+  readonly points: readonly MapPoint[]
+  readonly roads: readonly (readonly number[])[]
+  readonly changed: readonly FieldTile[]
+  readonly region: string
+}
 export interface FieldFrame {
+  readonly world?: FieldWorld
   readonly id: string
   readonly width: number
   readonly height: number
@@ -33,6 +65,7 @@ export interface FieldHooks {
 export interface FieldSettings {
   readonly leftPan: boolean
   readonly north: boolean
+  readonly markers: boolean
   readonly music: number
   readonly effects: number
 }
@@ -45,9 +78,14 @@ export interface Field {
   walk(path: readonly number[]): Promise<void>
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void
+  survey(
+    canvas: HTMLCanvasElement,
+    mini: boolean,
+  ): { x: number; z: number; w: number; h: number } | undefined
+  aim(x: number, z: number): void
   focus(index: number | null): void
   dispose(): void
 }
 
 export const soundtrack: string
-export function createField(hooks: FieldHooks): Field
+export function createField(hooks: FieldHooks, initial: FieldFrame): Field

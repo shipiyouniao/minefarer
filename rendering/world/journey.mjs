@@ -1,0 +1,121 @@
+import { WorldView } from './view.mjs'
+import { Valley, terrainHeight } from '../valley.mjs'
+import { width, height, index } from './terrain.mjs'
+import { clamp } from '../geometry.mjs'
+
+/** Clamp both pointer panning and remote map jumps to the nearest discovered shore. */
+export function cameraLimit(mask, x, z) {
+  x = clamp(x, 0, width - 1)
+  z = clamp(z, 0, height - 1)
+  if (mask[index(Math.round(x), Math.round(z))]) return [x, z]
+  let best = Infinity,
+    dx = 0,
+    dz = 0
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue
+    const a = (i % width) - x,
+      b = Math.floor(i / width) - z,
+      d = a * a + b * b
+    if (d >= best) continue
+    best = d
+    dx = a
+    dz = b
+  }
+  const u = Math.max(0, 1 - 1.65 / Math.sqrt(best))
+  return [x + dx * u, z + dz * u]
+}
+
+/** The authoritative journey receives public snapshots. It cannot resolve a mine or grant loot. */
+export class Journey extends WorldView {
+  constructor(canvas, labels, frame, notify) {
+    super(canvas, labels, frame, notify)
+    this.yaw = -0.12
+    this.pitch = 55
+    this.offset = -0.11
+    this.first = true
+  }
+  draw(frame) {
+    const old = this.view
+    this.view = frame
+    this.stream.land = frame
+    const world = frame.world
+    if (old.world.discovery !== world.discovery) {
+      for (const slot of this.stream.cache.values()) slot.stale = true
+      this.stream.dirty = true
+    }
+    this.stream.invalidate(world.changed)
+    const player = frame.tiles[frame.player]
+    if (
+      this.first ||
+      Math.hypot(this.hero.position.x - player.x, this.hero.position.z - player.z) > 4
+    ) {
+      this.focus.set(player.x, 0, player.z)
+      this.follow = true
+    }
+    this.first = false
+    this.hero.position.set(player.x, terrainHeight(player), player.z)
+    this.openStones(
+      world.changed.filter(
+        (t) => old.tiles[t.i]?.kind === 'closed' && t.kind === 'open' && frame.tiles[t.i],
+      ),
+      player,
+    )
+    this.dirty = true
+  }
+  animate(now, dt) {
+    Valley.prototype.animate.call(this, now, dt)
+  }
+  paintClues(now) {
+    Valley.prototype.paintClues.call(this, now, this.visibleTiles)
+    if (!this.motion) return
+    const path = this.motion.path
+    const start = Math.floor(((path.length - 1) * this.motion.elapsed) / this.motion.duration) + 1
+    for (const i of path.slice(start)) {
+      const t = this.view.tiles[i]
+      if (!t || t.number) continue
+      const p = this.screen(t.x, 0.17, t.z)
+      if (!p.visible) continue
+      this.ctx.beginPath()
+      this.ctx.arc(p.x, p.y, 3, 0, Math.PI * 2)
+      this.ctx.fillStyle = '#fff2a5'
+      this.ctx.strokeStyle = '#835223'
+      this.ctx.lineWidth = 1.5
+      this.ctx.fill()
+      this.ctx.stroke()
+    }
+  }
+  shiftFocus(x, z) {
+    super.shiftFocus(x, z)
+    const [a, b] = cameraLimit(this.view.world.visible, this.focus.x, this.focus.z)
+    this.focus.set(a, 0, b)
+  }
+  updateCamera(dt) {
+    super.updateCamera(dt)
+    if (!this.follow) return
+    // A straight return from a distant map pin can cut across an unvisited region.
+    // Snap to the traveler when the interpolation would cross the boundary.
+    const { x, z } = this.focus
+    const [a, b] = cameraLimit(this.view.world.visible, x, z)
+    if (x === a && z === b) return
+    this.focus.copy(this.followCenter())
+    super.updateCamera(0)
+  }
+  focusOn(t) {
+    const [x, z] = cameraLimit(this.view.world.visible, t.x, t.z)
+    super.focusOn({ x, z })
+  }
+  walk(path, finish) {
+    if (path.length < 2 || this.reduced) {
+      finish()
+      return
+    }
+    this.motion = {
+      path,
+      arrive: finish,
+      elapsed: 0,
+      duration: Math.min(5600, (path.length - 1) * (path.length > 12 ? 88 : 155)),
+    }
+    this.follow = true
+    this.dirty = true
+  }
+}

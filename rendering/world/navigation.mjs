@@ -1,0 +1,217 @@
+import { width, height, index, hash, valley } from './terrain.mjs'
+import { clamp } from '../geometry.mjs'
+
+function gem(ctx, x, y, r, main, angle) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.beginPath()
+  if (main) {
+    for (const [a, b] of [
+      [0, -1.25],
+      [0.88, 0],
+      [0, 1.25],
+      [-0.88, 0],
+    ])
+      ctx.lineTo(a * r, b * r)
+    ctx.closePath()
+  } else ctx.arc(0, 0, 0.87 * r, 0, 2 * Math.PI)
+  ctx.fillStyle = main ? '#ffbd37' : '#35f0e2'
+  ctx.strokeStyle = '#18283d'
+  ctx.lineWidth = r * 0.32
+  ctx.stroke()
+  ctx.fill()
+  if (angle != null) {
+    ctx.rotate(angle)
+    ctx.beginPath()
+    ctx.moveTo(r * 1.2, -0.52 * r)
+    ctx.lineTo(r * 1.92, 0)
+    ctx.lineTo(r * 1.2, 0.52 * r)
+    ctx.closePath()
+    ctx.stroke()
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** Use bearing from the focus, even for targets behind the perspective camera. */
+export function questMarkers(scene) {
+  const { w, h, yaw, view, ctx } = scene
+  const r = clamp(h * 0.013, 9, 17)
+  const occupied = []
+  for (const target of view.world.targets) {
+    const t = view.tiles[target.i]
+    if (!t || target.i === view.lesson) continue
+    const local = scene.screen(t.x, 1.8, t.z)
+    const dx = t.x - scene.focus.x,
+      dz = t.z - scene.focus.z
+    const x = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+    const y = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+    const clipped =
+      !local.visible || local.x < 28 || local.x > w - 28 || local.y < 55 || local.y > h - 82
+    const k = Math.min(
+      (w / 2 - 30) / Math.max(0.01, Math.abs(x)),
+      (h / 2 - 92) / Math.max(0.01, Math.abs(y)),
+    )
+    let a = clipped ? w / 2 + x * k : local.x
+    let b = clipped ? h / 2 + y * k : local.y - 12
+    const hit = scene.labelHits.find((h) => h.index === target.i)
+    if (!clipped && hit) b = Math.min(b, hit.y - hit.h - r - 6)
+    if (a > w - 80 && b > h - 380) a = w - 86
+    if (a > w - Math.max(155, w * 0.21) && b < 175) b = 183
+    if (occupied.some((o) => Math.hypot(o.a - a, o.b - b) < r * 2.7))
+      a += a > w / 2 ? -r * 2.6 : r * 2.6
+    occupied.push({ a, b })
+    gem(ctx, a, b, r, target.main, clipped ? Math.atan2(y, x) : null)
+    if (!clipped) scene.labelHits.push({ index: t.i, x: a, y: b, w: r * 1.1, h: r * 1.3 })
+  }
+}
+
+const factor = 5
+function paper(view) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width * factor
+  canvas.height = height * factor
+  const ctx = canvas.getContext('2d')
+  const { world, tiles } = view
+  ctx.scale(factor, factor)
+  ctx.fillStyle = '#b9d1df'
+  ctx.fillRect(0, 0, width, height)
+  for (let i = 0; i < world.visible.length; i++) {
+    const x = i % width,
+      z = Math.floor(i / width)
+    if (!world.visible[i]) {
+      if (hash(x, z, 1) < 0.011) {
+        ctx.fillStyle = '#eff8fa21'
+        ctx.beginPath()
+        ctx.ellipse(x, z, hash(x, z) * 8 + 3, hash(x, z) * 4 + 1.5, -0.28, 0, 2 * Math.PI)
+        ctx.fill()
+      }
+      continue
+    }
+    const west = valley(x, z)
+    ctx.fillStyle = tiles[i]?.bridge
+      ? '#ac7749'
+      : world.water.has(i)
+        ? '#74b3be'
+        : tiles[i]
+          ? west
+            ? '#f3d99d'
+            : '#d6d8ab'
+          : west
+            ? '#ccb97e'
+            : '#95ae83'
+    ctx.fillRect(x, z, 1.02, 1.02)
+    if (!tiles[i] && !world.water.has(i) && hash(x, z) < 0.1) {
+      ctx.fillStyle = west ? '#af855d77' : '#34766966'
+      ctx.beginPath()
+      ctx.moveTo(x, z - 0.5)
+      ctx.lineTo(x - 0.5, z + 0.56)
+      ctx.lineTo(x + 0.5, z + 0.56)
+      ctx.fill()
+    }
+  }
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const path of world.roads) {
+    ctx.beginPath()
+    for (const i of path) ctx.lineTo((i % width) + 0.5, Math.floor(i / width) + 0.5)
+    ctx.strokeStyle = '#825636'
+    ctx.lineWidth = 0.9
+    ctx.stroke()
+    ctx.strokeStyle = '#fff1c7'
+    ctx.lineWidth = 0.48
+    ctx.stroke()
+  }
+  return canvas
+}
+
+/** Draw the overview and round minimap from the same fog-safe, unrotated base layer. */
+export function survey(scene, canvas, mini, north) {
+  const { view, focus, hero } = scene
+  const w = canvas.width,
+    h = canvas.height
+  if (!scene.paper || scene.chartRevision !== view.world.chartRevision) {
+    scene.paper = paper(view)
+    scene.chartRevision = view.world.chartRevision
+  }
+  const ctx = canvas.getContext('2d')
+  const k = mini ? w / 30 : w / width
+  const a = mini && !north ? scene.yaw : 0
+  const pos = (x, z) => {
+    const u = (x - focus.x) * k,
+      v = (z - focus.z) * k
+    return mini
+      ? [w / 2 + u * Math.cos(a) - v * Math.sin(a), h / 2 + u * Math.sin(a) + v * Math.cos(a)]
+      : [(x + 0.5) * k, (z + 0.5) * k]
+  }
+  ctx.save()
+  ctx.clearRect(0, 0, w, h)
+  ctx.fillStyle = '#bed1de'
+  ctx.fillRect(0, 0, w, h)
+  ctx.save()
+  if (mini) {
+    ctx.translate(w / 2, h / 2)
+    ctx.rotate(a)
+    ctx.translate(-(focus.x + 0.5) * k, -(focus.z + 0.5) * k)
+  }
+  ctx.drawImage(scene.paper, 0, 0, width * k, height * k)
+  ctx.restore()
+  const r = mini ? w / 40 : Math.max(6, w / 126)
+  for (const p of view.world.points) {
+    const [x, y] = pos(p.x, p.z)
+    ctx.beginPath()
+    ctx.arc(x, y, r * (p.camp ? 1.6 : 0.7), 0, 2 * Math.PI)
+    ctx.fillStyle = p.camp ? '#bc4d24' : '#7c563b'
+    ctx.fill()
+    ctx.lineWidth = r * 0.3
+    ctx.strokeStyle = '#fff2d8'
+    ctx.stroke()
+  }
+  for (const t of view.world.targets) {
+    let [x, y] = pos(t.i % width, Math.floor(t.i / width))
+    const d = Math.hypot(x - w / 2, y - h / 2)
+    let angle
+    if (mini && d > w * 0.425) {
+      angle = Math.atan2(y - h / 2, x - w / 2)
+      x = w / 2 + w * 0.423 * Math.cos(angle)
+      y = h / 2 + h * 0.423 * Math.sin(angle)
+    }
+    // Separate a shared main/side bearing along the rim so neither arrow is clipped.
+    if (view.world.targets.some((other) => other.i === t.i && other.main !== t.main)) {
+      const offset = (t.main ? -1 : 1) * r * 1.55
+      if (angle === undefined) x += offset
+      else {
+        x -= Math.sin(angle) * offset
+        y += Math.cos(angle) * offset
+      }
+    }
+    gem(ctx, x, y, r * 1.31, t.main, angle)
+  }
+  const [x, y] = pos(hero.position.x, hero.position.z)
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = '#2558c5'
+  ctx.fill()
+  ctx.strokeStyle = '#fff8ec'
+  ctx.lineWidth = r * 0.37
+  ctx.stroke()
+  if (mini) {
+    ctx.textAlign = 'center'
+    ctx.font = 'bold ' + w * 0.066 + 'px system-ui'
+    ctx.fillStyle = '#16273c'
+    ctx.fillText('N', w * (0.5 + 0.414 * Math.sin(a)), w * (0.524 - 0.414 * Math.cos(a)))
+  } else {
+    const span = 2 * scene.distance() * Math.tan((scene.camera.fov * Math.PI) / 360)
+    const ww = span * scene.camera.aspect * k,
+      hh = (span * k) / Math.sin(((scene.top ? 90 : scene.pitch) * Math.PI) / 180)
+    const [x, z] = pos(focus.x, focus.z)
+    ctx.fillStyle = '#ffe39038'
+    ctx.fillRect(x - ww / 2, z - hh / 2, ww, hh)
+    ctx.strokeStyle = '#183552'
+    ctx.lineWidth = Math.max(3, w / 310)
+    ctx.strokeRect(x - ww / 2, z - hh / 2, ww, hh)
+    ctx.restore()
+    return { x: focus.x, z: focus.z, w: ww / k, h: hh / k }
+  }
+  ctx.restore()
+}

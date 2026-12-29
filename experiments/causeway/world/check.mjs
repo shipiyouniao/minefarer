@@ -3,8 +3,14 @@ import * as T from 'three'
 import { Overworld, chunk, width, height, size, index } from './land.mjs'
 import { frameOnChart, chartPoint } from './chart.mjs'
 import { neighbors } from '../../../.native/app/game/engine.js'
-import { Stream, visibleChunks } from './stream.mjs'
-import { WorldView } from './view.mjs'
+import { Stream, visibleChunks } from '../../../rendering/world/stream.mjs'
+import { WorldView } from '../../../rendering/world/view.mjs'
+import { Journey, cameraLimit } from '../../../rendering/world/journey.mjs'
+import { Countryside, globalCell } from '../../../.native/app/game/countryside.js'
+import { createStoryRun } from '../../../.native/app/game/story.js'
+import { STORY_SCENES } from '../../../.native/app/game/story-content.js'
+import { bearings } from '../../../.native/app/ui/world-objectives.js'
+import { WorldField } from '../../../.native/app/ui/world-field.js'
 import { ATLAS_ROUTES } from '../../../.native/app/game/atlas-catalog.js'
 import { STORY_ATLAS_SCENES } from '../../../.native/app/game/story-atlas.js'
 
@@ -52,6 +58,68 @@ const scene = new T.Group(),
   stream = new Stream(scene, world)
 const camera = new T.PerspectiveCamera(37, 16 / 9, 0.08, 420)
 const focus = new T.Vector3()
+// Following from a remote map pin must not send the camera across an undiscovered valley.
+const mask = new Uint8Array(width * height)
+mask[index(20, 20)] = mask[index(80, 20)] = 1
+const journey = Object.assign(Object.create(Journey.prototype), {
+  view: { world: { visible: mask }, tiles: [{ x: 20, z: 20 }], player: 0 },
+  focus: new T.Vector3(80, 0, 20),
+  camera: camera.clone(),
+  follow: true,
+  w: 800,
+  h: 600,
+  yaw: 0,
+  pitch: 55,
+  offset: 0,
+})
+journey.updateCamera(0.016)
+assert.equal(journey.focus.x, 20)
+const [edgeX, edgeZ] = cameraLimit(mask, 45, 20)
+assert.ok(Math.abs(edgeX - 21.65) < 1e-8)
+assert.equal(edgeZ, 20)
+
+// Carrying the satchel home and reaching camp share an exit but keep separate symbols.
+const run = createStoryRun(1)
+const progress = {
+  completed: [],
+  accepted: ['lost-satchel', 'reach-camp'],
+  pinned: ['lost-satchel', 'reach-camp'],
+  facts: ['satchel-secured'],
+}
+const exit = globalCell(run.board.scene, run.board.exit)
+const objectives = bearings({ board: run.board, run, progress, language: 'en' }, new Countryside())
+assert.deepEqual(
+  objectives.map((t) => [t.i, t.main]),
+  [
+    [exit, true],
+    [exit, false],
+  ],
+)
+
+// Rebuilding the ferry updates both map scales without discovering another scene.
+const country = new WorldField()
+const ferryRun = createStoryRun(STORY_SCENES.findIndex((s) => s.id === 'old-ferry'))
+const ferryView = (winches) =>
+  country.project(
+    {
+      run: ferryRun,
+      board: ferryRun.board,
+      player: ferryRun.player,
+      language: 'en',
+      progress: { completed: [], trail: { ...country.exploration.checkpoint(), winches } },
+    },
+    { querySelectorAll: () => [] },
+  )
+const beyond = index(64, 37)
+const shore = ferryView(1)
+assert.equal(shore.tiles[beyond], undefined)
+assert.equal(ferryView(1).world.chartRevision, shore.world.chartRevision)
+const deck = ferryView(3)
+assert.equal(deck.tiles[beyond].kind, 'bridge')
+assert.equal(deck.world.discovery, shore.world.discovery)
+assert.notEqual(deck.world.chartRevision, shore.world.chartRevision)
+assert.equal(ferryView(3).world.chartRevision, deck.world.chartRevision)
+
 function visit(p, dist = 17, angle = 0, pitch = 49, aspect = 16 / 9) {
   focus.set(p.x, 0, p.z)
   const a = (pitch * Math.PI) / 180

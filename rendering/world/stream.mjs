@@ -11,7 +11,8 @@ import {
   diamond,
   glass,
   mat,
-} from '../../../rendering/valley.mjs'
+  landmark as feature,
+} from '../valley.mjs'
 
 const dummy = new T.Object3D(),
   color = new T.Color()
@@ -19,6 +20,25 @@ const canopy = new T.CylinderGeometry(0.26, 0.83, 1, 6)
 const roof = new T.CylinderGeometry(0.04, 0.95, 1, 4).rotateY(Math.PI / 4)
 const light = new T.MeshBasicMaterial({ color: '#fff3af' })
 const pebble = new T.IcosahedronGeometry(0.5)
+// Broad, overlapping cloud banks use cool, unlit scattering to avoid casting dark shadows.
+const cloud = new T.SphereGeometry(1, 14, 9)
+const vapor = new T.ShaderMaterial({
+  vertexShader: `varying vec3 world; varying vec3 normalV;
+ void main(){
+   vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);
+   world=p.xyz;
+   normalV=normalize(mat3(instanceMatrix)*normal);
+   gl_Position=projectionMatrix*viewMatrix*p;
+ }`,
+  fragmentShader: `varying vec3 world; varying vec3 normalV;
+ void main(){
+   float lift=smoothstep(.35,2.35,world.y);
+   float lit=dot(normalize(normalV),normalize(vec3(-.5,1.,-.2)))*.095;
+   float drift=sin(world.x*.83-world.z*.45)*.05;
+   gl_FragColor=vec4(mix(vec3(.495,.657,.787),vec3(.96,.986,1.),clamp(.18+lift*.7+lit+drift,0.,1.)),1.);
+   #include <colorspace_fragment>
+ }`,
+})
 const clump = new T.ConeGeometry(0.5, 1, 4)
 const nearBoard = (land, x, z) =>
   land.tiles[index(x, z)] ||
@@ -85,6 +105,49 @@ class ChunkSlot {
       for (let x = cx * size; x < (cx + 1) * size; x++) {
         const i = index(x, z),
           t = land.tiles[i]
+        if (land.world && !land.world.visible[i]) {
+          const offset = hash(x, z, 7)
+          const ridge = Math.sin(x * 0.54 + z * 0.72) * 0.22 + Math.cos(z * 0.39 - x * 0.31) * 0.18
+          this.add(cube, '#c8dcec', x, -0.35, z, 1.02, 1.14, 1.02, 0, 0, 0, glass)
+          if ((x + z) % 2 === 0) {
+            this.add(
+              cloud,
+              '#fff',
+              x + (offset - 0.5) * 0.48,
+              0.49 + ridge * 0.68,
+              z,
+              1.36 + offset * 0.52,
+              0.54 + offset * 0.4,
+              1.1,
+              offset,
+              0,
+              0,
+              vapor,
+            )
+            if (offset > 0.52)
+              this.add(
+                cloud,
+                '#fff',
+                x + 0.41,
+                1.03 + ridge,
+                z - 0.12,
+                1.75,
+                0.73 + ridge,
+                1.07,
+                0.4,
+                0,
+                0,
+                vapor,
+              )
+          }
+          continue
+        }
+        if (t?.kind === 'rock') {
+          this.tiles.push(t)
+          this.add(cube, '#947b57', x, -0.33, z, 1, 0.65, 1)
+          feature(this, t, 0)
+          continue
+        }
         if (t) {
           this.tiles.push(t)
           this.owner = i
@@ -244,7 +307,7 @@ function scenery(add, land, x, z) {
   const west = valley(x, z)
   const near = nearBoard(land, x, z)
   const site = garden(i)
-  if (!site && land.water.has(i)) {
+  if (!site && (land.world?.water ?? land.water).has(i)) {
     if (near || r < 0.135) {
       add(
         cube,

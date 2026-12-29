@@ -100,7 +100,19 @@ export type StoryTask =
 export type StoryCampaignMetric = 'travel' | 'chests' | 'floors' | 'bosses' | 'skills' | 'wins'
 export type StoryCampaignActivity = Partial<Readonly<Record<StoryCampaignMetric, number>>>
 
+export interface TrailMemory {
+  readonly position: number | null
+  readonly revealed: readonly number[]
+  readonly flagged: readonly number[]
+  readonly triggered: readonly number[]
+  readonly opened: readonly number[]
+  readonly lights: number
+  readonly winches: number
+  readonly health: number
+}
+
 export interface StoryProgress {
+  readonly trail?: TrailMemory
   readonly campId?: RegionalCampId
   readonly campaignActivity?: StoryCampaignActivity
   readonly world?: StoryWorldCheckpoint
@@ -336,6 +348,7 @@ export interface StoryWorldSaveData {
     readonly campReached: boolean
     readonly campPosition: number
     readonly world: StoryWorldCheckpoint
+    readonly trail?: TrailMemory
   }
   readonly quests: LegacyStorySaveData['quests']
   readonly inventory: LegacyStorySaveData['inventory']

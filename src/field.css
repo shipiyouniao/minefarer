@@ -615,3 +615,224 @@
     width: min(270px, 85vw);
   }
 }
+
+.in-field:has(.trail-return) .signal-stage-links {
+  display: none;
+}
+.world-mini,
+.trail-help {
+  display: none;
+}
+.in-field .world-mini {
+  display: block;
+  position: absolute;
+  left: var(--ispace);
+  top: calc(54px + var(--ispace));
+  width: clamp(112px, 12vw, 222px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #152737;
+  padding: 4px;
+  box-shadow: 0 4px 14px #14243870;
+  border: 2px solid var(--ifoil);
+  z-index: 3;
+}
+.world-mini canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
+.in-field .trail-help {
+  display: block;
+  position: absolute;
+  left: var(--ispace);
+  bottom: 100px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  color: var(--field-ink);
+  border: var(--iborder);
+  background: var(--ipanel);
+}
+.world-sheet {
+  --pad: clamp(10px, 1.7vw, 22px);
+  margin: auto;
+  width: fit-content;
+  color: #fff3d6;
+  background: #13283f;
+  border: 1px solid #dfbf79;
+  border-radius: 17px;
+  box-shadow: 0 10px 30px #0c1e3f63;
+  padding: var(--pad);
+  overflow: hidden;
+  max-width: 98vw;
+  max-height: 97dvh;
+}
+.world-sheet::backdrop {
+  backdrop-filter: blur(6px);
+  background: #0c1c3080;
+}
+.world-sheet.surveying {
+  opacity: 0.36;
+}
+.world-sheet.surveying::backdrop {
+  backdrop-filter: none;
+  background: transparent;
+}
+.world-sheet h2 {
+  margin: 0;
+  font-size: clamp(16px, 1.7vw, 24px);
+  color: inherit;
+}
+.world-sheet section {
+  position: relative;
+  isolation: isolate;
+  width: min(88vw, 1300px, calc((93dvh - 170px) * 1.444));
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+  border-radius: 10px;
+  user-select: none;
+}
+.world-sheet section canvas {
+  display: block;
+  width: 100%;
+}
+.world-sheet section button {
+  position: absolute;
+  background: #192e43e8;
+  border: 1px solid #aab7c8;
+  color: white;
+  font-size: clamp(10px, 1.25vw, 15px);
+  padding: 3px 6px;
+  line-height: 1.22;
+  border-radius: 7px;
+  transform: translate(-50%, 14%);
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 20%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.world-sheet section .camp-pin {
+  border-color: #ffe4b0;
+  background: #683c23;
+  color: #ffedb7;
+  font-weight: bold;
+}
+.world-sheet header,
+.world-sheet footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.world-sheet footer {
+  margin: 10px 0 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.world-sheet footer select {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #bea269;
+  color: white;
+  background: #13283f;
+}
+.world-sheet header button,
+.world-sheet footer > * {
+  min-height: 37px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #334960;
+  color: #fff4db;
+  font-size: 14px;
+  cursor: pointer;
+}
+.world-sheet button:active {
+  transform: none;
+}
+.world-sheet section button:active {
+  transform: translate(-50%, 14%);
+}
+.world-sheet [data-walk],
+.world-sheet [data-jump] {
+  color: #1e2b3f;
+  background: #eec174;
+}
+.world-sheet [hidden] {
+  display: none;
+}
+.trail-note section p {
+  font-size: 16px;
+  color: #fff2d6;
+}
+@media (max-width: 740px) {
+  .in-field .world-mini {
+    width: 82px;
+    top: 55px;
+  }
+  .world-sheet section {
+    width: min(89vw, calc((95dvh - 170px) * 1.444));
+  }
+  .world-sheet footer select {
+    flex: 1 0 100%;
+  }
+  .world-sheet footer {
+    justify-content: center;
+    gap: 4px;
+  }
+  .world-sheet footer button {
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 470px) {
+  .world-sheet section {
+    width: calc((94dvh - 135px) * 1.444);
+  }
+  .world-sheet footer select {
+    flex: 1;
+    min-width: 80px;
+  }
+  .world-sheet footer {
+    flex-wrap: nowrap;
+  }
+  .world-sheet {
+    max-width: 98vw;
+  }
+  .world-sheet header,
+  .world-sheet section,
+  .world-sheet footer {
+    margin: auto;
+  }
+  .world-sheet {
+    display: none;
+  }
+  .world-sheet[open] {
+    display: grid;
+    gap: 4px;
+  }
+}
+
+.in-field .trail-return {
+  bottom: 155px;
+}
+.world-sheet section button.pin-above {
+  transform: translate(-50%, -120%);
+}
+.world-sheet section button[aria-pressed='true'] {
+  outline: 2px solid #fff5ab;
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .world-sheet section button.minor-pin:not([aria-pressed='true']) {
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    border-radius: 100%;
+    font-size: 0;
+    transform: translate(-50%, -50%);
+  }
+}

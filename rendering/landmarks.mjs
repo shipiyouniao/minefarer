@@ -12,6 +12,36 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'watch':
+        for (const s of [-1, 1]) {
+          const a = s * 0.285
+          put(leaf, s < 0 ? '#177889' : '#294166', a, 0.31, 0, 0.45, 0.66, 0.47)
+          put(sphere, '#f6c795', a, 0.69, 0, 0.43, 0.44, 0.42)
+          put(sphere, slate, a, 0.8, 0, 0.5, 0.4, 0.5)
+          put(block, brass, a, 0.77, 0.19, 0.49, 0.07, 0.19)
+          for (const k of [-1, 1])
+            put(sphere, '#342337', a + 0.074 * k, 0.675, 0.2, 0.032, 0.065, 0.036)
+          timberPost(s * 0.48, 0.13, 1.12)
+          put(diamond, brass, s * 0.48, 1.16, 0.13, 0.15, 0.25, 0.15)
+        }
+        break
+      case 'debris':
+        for (let n = 0; n < 6; n++)
+          put(
+            rock,
+            n % 2 ? '#988276' : '#675b5b',
+            Math.sin(n * 7) * 0.32,
+            0.15 + n * 0.115,
+            Math.cos(n * 2) * 0.22,
+            0.64,
+            0.55,
+            0.64,
+            n,
+          )
+        put(block, wood, 0, 0.55, 0.39, 1, 0.16, 0.12, 0, 0.18)
+        for (let j = -1; j <= 1; j++)
+          put(block, brass, j * 0.3, 0.55 + j * 0.05, 0.46, 0.12, 0.15, 0.02, 0, -0.18)
+        break
       case 'barrier':
         for (let j = -2; j <= 2; j++)
           put(block, j % 2 ? wood : '#b66538', j * 0.19, 0.41, 0, 0.17, 0.91, 0.16)

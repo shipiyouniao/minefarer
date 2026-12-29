@@ -1208,4 +1208,16 @@ export class Valley {
 }
 
 // The overworld batches the same stones, flags and footbridges into camera-sized chunks.
-export { tileGeometry, terrainHeight, cube, block, rock, leaf, timber, diamond, glass, mat }
+export {
+  landmark,
+  tileGeometry,
+  terrainHeight,
+  cube,
+  block,
+  rock,
+  leaf,
+  timber,
+  diamond,
+  glass,
+  mat,
+}

@@ -1,0 +1,195 @@
+import { Countryside, steps, hike } from './countryside.js'
+import type { TrailMemory, StoryProgress } from '../types/story.js'
+import type { TrailAction, Site, Passage, PlaceId } from '../types/countryside.js'
+import {
+  canEnterNorthRoad,
+  canEnterQuarry,
+  canUseStoryLift,
+  canUseHaulTrack,
+} from './story-world-access.js'
+import { NORTHWEST_PORTALS } from './northwest-world.js'
+
+/** Automatic travel still stops at every plot gate, teaching requirement and unopened door. */
+export function canCross(r: Passage, p: StoryProgress): boolean {
+  const portal = NORTHWEST_PORTALS.find(
+    (link) => link.scene === r.from && link.destination === r.to,
+  )
+  if (portal) return !!p.facts?.includes(portal.requires)
+  if (r.from === 'camp' && r.to === 'north-road') return canEnterNorthRoad(p)
+  if (r.from === 'north-road' && r.to === 'quarry-yard') return canEnterQuarry(p)
+  if (r.from === 'north-road' && r.to === 'tower-landing') return canUseStoryLift(p)
+  if (r.from === 'quarry-machine' && r.to === 'north-road') {
+    const mine = p.world?.scenes.find((s) => s.id === 'quarry-machine')
+    return !!mine && canUseHaulTrack(mine.collected, mine.operated)
+  }
+  if (r.from === 'awakening' || (r.from === 'trail' && r.to === 'approach')) {
+    const saved = p.world?.scenes.find((s) => s.id === r.from)
+    return !!saved?.practicedReveal && (r.from === 'trail' || saved.practicedFlag)
+  }
+  return true
+}
+
+/** Find a sequence of physical exits without creating a new scene or granting any discovery. */
+export function directions(
+  land: Countryside,
+  from: PlaceId,
+  to: PlaceId,
+  p: StoryProgress,
+): Passage[] {
+  const reached = new Map<PlaceId, Passage[]>([[from, []]])
+  for (const [id, path] of reached) {
+    if (id === to) return path
+    for (const road of land.passages) {
+      if (road.from === id && !reached.has(road.to) && canCross(road, p))
+        reached.set(road.to, [...path, road])
+    }
+  }
+  return []
+}
+
+/** A bounded delta over deterministic terrain. The story session still owns the nearby doorway. */
+export class Trail {
+  readonly land: Countryside
+  readonly revealed = new Set<number>()
+  readonly flags = new Set<number>()
+  readonly triggered = new Set<number>()
+  readonly opened = new Set<number>()
+  lights = 25
+  winches = 0
+  position: number | null = null
+  health = 3
+
+  /** Materialize only safe public deltas and validate the player's saved footing. */
+  constructor(land: Countryside, m?: TrailMemory) {
+    this.land = land
+    if (!m) return
+    this.lights = m.lights
+    this.winches = m.winches
+    for (const i of m.revealed) if (land.covered.has(i) && !land.mines.has(i)) this.revealed.add(i)
+    for (const i of m.flagged) if (land.covered.has(i)) this.flags.add(i)
+    for (const i of m.triggered) if (this.flags.has(i) && land.mines.has(i)) this.triggered.add(i)
+    for (const s of land.sites) if (m.opened.includes(s.reward)) this.opened.add(s.reward)
+    this.health = m.health
+    if (m.position !== null && this.safe(m.position)) this.position = m.position
+  }
+
+  /** Save only cells whose state differs from the generated terrain. */
+  checkpoint(): TrailMemory {
+    return {
+      revealed: [...this.revealed],
+      flagged: [...this.flags],
+      triggered: [...this.triggered],
+      opened: [...this.opened],
+      lights: this.lights,
+      winches: this.winches,
+      position: this.position,
+      health: this.health,
+    }
+  }
+
+  /** The completed ferry spans the reserved water cells and retracts both winches. */
+  deck(i: number): boolean {
+    const ferry = this.land.sites[1]!
+    return this.winches === 3 && (ferry.deck.includes(i) || ferry.stations.includes(i))
+  }
+
+  /** Completion depends on the puzzle state, never proximity to its prize. */
+  solved(s: Site): boolean {
+    if (s.id === 'lights') return this.lights === 31
+    if (s.id === 'ferry') return this.winches === 3
+    return [...s.claims].every((i) => this.flags.has(i) === this.land.mines.has(i))
+  }
+
+  /** Authored ground is entered by the story session, never by the wilderness flood fill. */
+  safe(i: number): boolean {
+    const c = this.land.cells[i]
+    return (
+      this.deck(i) ||
+      (!!c &&
+        !c.place &&
+        c.station === undefined &&
+        (!this.land.covered.has(i) || this.revealed.has(i)))
+    )
+  }
+
+  /** Determine where to stand before the requested operation, using revealed cells only. */
+  plan(
+    start: number,
+    i: number,
+    secondary: boolean,
+    access: (n: number) => boolean = () => true,
+  ): TrailAction | null {
+    const c = this.land.cells[i]
+    if (!access(i)) return null
+    if (c?.place || (!c && !this.deck(i))) return null
+    const closed = this.land.covered.has(i) && !this.revealed.has(i)
+    if (secondary && closed && !this.triggered.has(i))
+      return { action: 'flag', path: [start], destination: i }
+    if (this.flags.has(i)) return null
+    const station = c?.station !== undefined && !this.deck(i)
+    if (secondary && (station || !this.land.nearby.get(i))) return null
+    const path = hike(start, i, (n) => this.safe(n) && access(n), closed || station)
+    if (!path) return null
+    return {
+      path,
+      destination: i,
+      action: station ? 'operate' : closed ? 'reveal' : secondary ? 'chord' : 'walk',
+    }
+  }
+
+  /** Reveal a connected zero basin, stopping at all scene boundaries and player flags. */
+  private uncover(i: number): void {
+    if (!this.land.covered.has(i) || this.flags.has(i) || this.revealed.has(i)) return
+    if (this.land.mines.has(i)) {
+      this.flags.add(i)
+      this.triggered.add(i)
+      this.health--
+      return
+    }
+    const queue = new Set([i])
+    for (const n of queue) {
+      if (this.flags.has(n) || this.revealed.has(n) || !this.land.covered.has(n)) continue
+      this.revealed.add(n)
+      if (!this.land.nearby.get(n)) for (const k of this.land.around(n)) queue.add(k)
+    }
+  }
+
+  /** Apply a planned action once the avatar reaches it. A chest pays only on arrival. */
+  apply(a: TrailAction): number {
+    const i = a.destination,
+      t = this.land.cells[i]
+    if (a.action === 'flag') {
+      if (this.triggered.has(i) || (t?.site?.id === 'quarry' && this.solved(t.site))) return 0
+      if (!this.flags.delete(i)) this.flags.add(i)
+      return 0
+    }
+    const standing = a.path.at(-1)!
+    if (this.safe(standing)) this.position = standing
+    if (a.action === 'operate' && t?.station !== undefined && steps(i).includes(standing)) {
+      const j = t.station
+      if (t.site?.id === 'lights' && this.lights !== 31)
+        this.lights ^= (1 << j) | (1 << ((j + 1) % 5)) | (1 << ((j + 4) % 5))
+      if (t.site?.id === 'ferry') this.winches |= 1 << j
+    }
+    if (a.action === 'reveal' && steps(i).includes(standing)) {
+      this.uncover(i)
+      if (this.safe(i)) this.position = i
+    }
+    if (a.action === 'chord' && i === standing) {
+      const around = this.land.around(i)
+      if (around.filter((n) => this.flags.has(n)).length === this.land.nearby.get(i))
+        for (const n of around) if (this.health > 0) this.uncover(n)
+    }
+    if (this.health === 0) {
+      this.position = null
+      this.health = 3
+      return 0
+    }
+    for (const site of this.land.sites)
+      if (site.reward === this.position && this.solved(site) && !this.opened.has(site.reward)) {
+        this.opened.add(site.reward)
+        return 45
+      }
+    return 0
+  }
+}

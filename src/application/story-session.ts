@@ -184,6 +184,20 @@ export class StorySession {
     return true
   }
 
+  /** Outdoor progress and one-time rewards share the same write as the current hearts. */
+  saveTrail(memory: import('../types/story.js').TrailMemory, reward = 0): void {
+    const progress = this.camp.story
+    if (this.current) this.current = { ...this.current, health: memory.health }
+    this.camp.saveStory(
+      {
+        ...progress,
+        trail: memory,
+        ...(this.current ? { world: checkpointStory(this.current) } : {}),
+      },
+      reward,
+    )
+  }
+
   /** Return to an unlocked camp without losing explored scenes or replaying arrival dialogue. */
   fastTravelCamp(destination: 'camp' | 'reed-camp'): boolean {
     const progress = this.camp.story
@@ -205,6 +219,7 @@ export class StorySession {
       ...progress,
       arrived: true,
       campId: destination,
+      ...(progress.trail ? { trail: { ...progress.trail, position: null, health: 3 } } : {}),
       campPosition: buildStoryBoard(regionalCamp(destination).scene).entrance,
       journal: null,
       world: { ...world, active: null },
@@ -420,7 +435,12 @@ export class StorySession {
     const path = this.campPath(index)
     if (!path) return false
 
-    this.camp.saveStory({ ...this.camp.story, campPosition: path.at(-1)! })
+    const progress = this.camp.story
+    this.camp.saveStory({
+      ...progress,
+      campPosition: path.at(-1)!,
+      ...(progress.trail ? { trail: { ...progress.trail, position: null, health: 3 } } : {}),
+    })
 
     return true
   }

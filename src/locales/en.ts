@@ -22,6 +22,44 @@ export const enMessages: MessageCatalog = {
   'field.move': 'Blue stones are covered. Open the bright-edged ones to reach the glowing gate.',
   'field.open':
     'Select the highlighted number. It tells you how many mines are in the eight surrounding tiles.',
+  'field.realm': 'World map',
+  'field.jump': 'Travel to camp',
+  'field.walk': 'Walk there',
+  'field.here': 'Find traveler',
+  'field.locked': 'The way is blocked. Check your current quests.',
+  'field.ferry': 'Broken Cable Ferry',
+  'field.lights': 'Firefly Grove',
+  'field.quarry': 'Miners’ Marks',
+  'field.lightHint': 'Each lamp also toggles its two neighbors. Light all five together.',
+  'field.mineHint':
+    'Flag all five mines inside the brass studs to unlock the chest on the east side.',
+  'field.ferryHint':
+    'Find safe footing by both winches and tighten both cables. Cross on the wooden bridge to the east.',
+  'field.prize': 'Supplies found +{count}',
+  'field.finished': 'Solved',
+  'field.return': 'Back to the trailhead',
+  'field.help': 'Trail discoveries',
+  'field.markers': 'Quest markers in the world',
+  'field.on': 'On',
+  'field.off': 'Off',
+  'field.guard': 'Road patrol',
+  'field.workers': 'Road crew',
+  'field.danger':
+    'The trail gave way last night. We’re checking the markers. Ask Lumi for a map of the safe route before you set out.',
+  'field.mineRoad':
+    'We cleared the rocks, but the carts are still rolling loose. Check what the lift needs, then ask Lumi at camp for a parts order.',
+  'field.lift':
+    'Stay clear. There’s an axle missing from the drum. The rope won’t hold. Tell Lumi at camp. There’s a spare in the quarry machine room.',
+  'field.line':
+    'The signal beyond the bridge is out. We can’t tell if the span is secure. Restore power to the western line at the tower first.',
+  'field.pass':
+    'Something pounds on the gate every time we touch the latch. Draw the guardian out before we try to fix it.',
+  'field.water': 'We can’t cross yet. Check the pier first. We’ll go once a boat can land.',
+  'field.closed':
+    'There are still mines on the path. Check the ground all the way to the gate first.',
+  'field.haul':
+    'The winch cable is slack. Fetch the parts and turn the winch before sending the load up.',
+  'field.undiscovered': 'Beyond the clouds',
   'stage.skip': 'Skip scene',
   'stage.cleared': 'Battle over',
   'stage.crossed': 'Stage clear',

@@ -1,4 +1,4 @@
-import { width, height, index, hash, valley } from './terrain.mjs'
+import { width, height, index, hash, valley } from '../../../rendering/world/terrain.mjs'
 import { onChart, clamp } from '../model.mjs'
 const scale = 5
 const fullWidth = width * scale,

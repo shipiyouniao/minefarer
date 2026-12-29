@@ -30,7 +30,7 @@ Walk to a facility to open its modal over the camp board. Close it to visit anot
 
 Open Adventure to play the prologue in WebGL. Click a stone to approach it, right-click or hold to flag or open neighbors. Drag to pan, right-drag to orbit, and scroll to zoom. Use F to follow, V for overhead, and Settings to swap drag controls or switch between English, Chinese and Japanese. Browsers without WebGL 2 use the accessible flat board.
 
-Explore the world through connected boards and a World / Region / Local area atlas with zoom, dragging and named landmarks. Map inspection does not teleport the player. Stage entrances have physical locations and objective prerequisites.
+The adventure shares a streamed world between chapters. The camera can peek just beyond the clouds. Open the map with M after meeting Lumi, then drag anywhere to survey without moving the traveler. Walk along discovered roads or travel directly to a visited camp. Gold diamonds mark tracked main quests and turquoise circles mark side quests. The settings menu controls main-view hints and minimap orientation. The flat-board fallback retains the three-level atlas.
 
 Opening and later story exchanges share a bottom-attached dialogue bar. Text appears quickly with distinct character voices; clicking/tapping a typing line or choosing Show full line reveals it without advancing the conversation. Reusable semantic emphasis distinguishes people, places, objects and warnings. See [dialogue vocabulary](docs/dialogue-vocabulary.md) for the authoring contract.
 
