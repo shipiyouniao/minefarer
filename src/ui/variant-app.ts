@@ -104,6 +104,7 @@ export class VariantApp implements VariantInputActions {
   private view: VariantView
   private field: AdventureField | null = null
   private targeting = false
+  private observed: readonly number[] = []
   private inspectedCell: number | null = null
   private readonly input: VariantInput
   private inputMode: BoardInputMode = 'reveal'
@@ -146,6 +147,7 @@ export class VariantApp implements VariantInputActions {
 
   /** Project a new floor only after the rules, translated landmarks and lesson have been mounted. */
   private mountFloor(run: Expedition | null): void {
+    this.observed = []
     const stage = this.root
       .querySelector<HTMLElement>('[data-side="a"]')
       ?.closest<HTMLElement>('.variant-board-panel')
@@ -165,7 +167,7 @@ export class VariantApp implements VariantInputActions {
         this.selectLanguage,
         (i, secondary) => this.input.pick(i, secondary),
         () => this.paused || this.moving || !!this.root.querySelector('dialog[open]'),
-        () => stage.dispatchEvent(new Event('project-lesson')),
+        () => this.root.querySelector('.dungeon-field')?.dispatchEvent(new Event('project-lesson')),
       )
     }
     this.field.mount(stage, dungeonField(run, stage, this.language), this.language)
@@ -598,7 +600,7 @@ export class VariantApp implements VariantInputActions {
       const area = [...this.root.querySelectorAll<HTMLElement>('[data-side="a"] .tool-target')].map(
         (e) => Number(e.dataset['cell']),
       )
-      this.field.hints(area, [])
+      this.field.hints(area.length ? area : this.observed, [])
     }
   }
 
@@ -617,7 +619,7 @@ export class VariantApp implements VariantInputActions {
       const run = this.session.run
       const path =
         index !== null && run && this.inputMode === 'reveal' ? approachPath(run, index) : null
-      this.field.hints([], path ?? [])
+      this.field.hints(this.observed, path ?? [])
     }
     this.view.previewRoute(this.inputMode === 'reveal' ? index : null)
   }
@@ -1639,6 +1641,10 @@ export class VariantApp implements VariantInputActions {
       this.session instanceof ExpeditionSession ? 'expedition' : 'twin',
       this.selectLanguage,
       this.feedback,
+      (region) => {
+        this.observed = region
+        this.field?.hints(region, [])
+      },
     )
   }
 

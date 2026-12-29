@@ -120,12 +120,47 @@ try {
       assert.deepEqual((await read()).campaign.stages, snapshot.campaign.stages)
       if (lang === 'zh')
         await page.screenshot({ path: `.native/story-screenshots/campaign-${width}.png` })
+      if (width === 390 && lang === 'en') {
+        // The far corner is outside the initial mobile camera. Keyboard focus must follow it.
+        await page.locator('.dungeon-field .field-surface').waitFor()
+        await page.locator('[data-field-action="follow"][aria-pressed="true"]').waitFor()
+        await page.locator('[data-side="a"] [data-cell="79"]').focus()
+        await page.keyboard.press('ArrowRight')
+        await page.locator('[data-cell="80"]:focus').waitFor()
+        await page.locator('[data-field-action="follow"][aria-pressed="false"]').waitFor()
+        await page.keyboard.press('f')
+        await page.locator('[data-cell="80"][data-state="flagged"]').waitFor()
+        await page.keyboard.press('f')
+        await page.locator('[data-cell="80"][data-state="hidden"]').waitFor()
+        await page.locator('[data-field-action="follow"]').click()
+        await page.locator('[data-field-action="follow"][aria-pressed="true"]').waitFor()
+      }
       assert.deepEqual(errors, [])
       console.log(
         `Campaign UI, skill, leave/reenter and independent saves: ${width}px ${lang} passed`,
       )
       await page.close()
     }
+  const fallback = await browser.newPage({ viewport: { width: 390, height: 850 } })
+  await fallback.addInitScript(() => {
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
+  })
+  await fallback.goto(base)
+  await fallback.evaluate(({ key, fixture }) => localStorage.setItem(key, fixture), {
+    key,
+    fixture,
+  })
+  await fallback.goto(base + '?page=story&lang=en')
+  await fallback.locator('[data-story-campaign]').click()
+  await fallback.locator('.variant-board-panel .field-tools small').waitFor()
+  assert.equal(await fallback.locator('.field-surface, .stage-loading').count(), 0)
+  assert.equal(await fallback.locator('.field-tools button:visible').count(), 1)
+  await fallback.locator('.campaign-lesson button').click()
+  await fallback.locator('[data-control="probe"]').click()
+  await fallback.locator('[data-cell].campaign-lesson-target').click()
+  await fallback.locator('[data-lesson-step="2"]').waitFor()
+  await fallback.close()
+  console.log('Campaign keyboard navigation, flagging and WebGL fallback passed')
 } finally {
   await browser.close()
 }

@@ -42,9 +42,18 @@ export function mountBoardViewport(root: HTMLElement): () => void {
     for (const port of ports) {
       const height = Math.max(Math.min(300, Math.floor(bottom * 0.72)), available)
       port.style.setProperty('--play-height', height + 'px')
-      const frame = port.closest<HTMLElement>('.dungeon-field')
-      if (frame && frame.style.getPropertyValue('--field-room') !== height + 'px')
-        frame.style.setProperty('--field-room', height + 'px')
+      // The camera fills the panel, including the space occupied by the original grid heading.
+      // Size it before WebGL mounts so the lesson's observer never sees an interim frame height.
+      const frame = port.closest<HTMLElement>('.variant-board-panel')
+      if (frame) {
+        const panelTop = frame.getBoundingClientRect().top + host.scrollTop
+        const room = Math.max(
+          Math.min(300, Math.floor(bottom * 0.72)),
+          Math.floor(bottom - panelTop - 13),
+        )
+        if (frame.style.getPropertyValue('--field-room') !== room + 'px')
+          frame.style.setProperty('--field-room', room + 'px')
+      }
     }
   }
   const observer = new ResizeObserver(measure)

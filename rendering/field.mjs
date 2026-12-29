@@ -321,6 +321,14 @@ export function createField(hooks, initial) {
     },
     focus(index) {
       keyboard = scene.view?.tiles[index] ? index : null
+      // Scrolling the accessible grid cannot bring an offscreen projected square into view.
+      if (keyboard !== null && scene.view.dungeon && scene.w && scene.h) {
+        const tile = scene.view.tiles[keyboard]
+        const p = scene.tileAnchor(keyboard)
+        const pad = Math.min(scene.w / 4, scene.h / 4, scene.h / scene.distance())
+        if (!p.visible || p.x < pad || p.x > scene.w - pad || p.y < pad + 55 || p.y > scene.h - pad)
+          scene.shiftFocus(tile.x - scene.focus.x, tile.z - scene.focus.z)
+      }
       hover(null)
     },
     dispose() {

@@ -51,7 +51,8 @@
   width: 22px;
   height: 22px;
 }
-:not(.in-field) > .story-main .field-tools button:not(:first-child) {
+:not(.in-field) > .story-main .field-tools button:not(:first-child),
+.variant-board-panel:not(.dungeon-field) .field-tools button:not(:first-child) {
   display: none;
 }
 .in-field {

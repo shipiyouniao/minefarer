@@ -1087,6 +1087,15 @@ export class Valley {
     }
   }
 
+  // Lane arrows describe board directions. Keep the branch letter upright as the camera turns.
+  projectedLabel(label) {
+    const axis = '→↓←↑'.indexOf(label.at(-1))
+    if (axis < 0) return label
+    const angle = this.yaw + (axis * Math.PI) / 2
+    const vertical = Math.sin(angle) * (this.top ? 1 : Math.sin(this.pitch * rad))
+    const octant = Math.round((Math.atan2(vertical, Math.cos(angle)) * 4) / Math.PI)
+    return label.slice(0, -1) + '→↘↓↙←↖↑↗'[(octant + 8) % 8]
+  }
   paintClues(now, tiles = this.view.tiles) {
     const { ctx, hero } = this
     this.labelHits.length = 0
@@ -1116,15 +1125,15 @@ export class Valley {
         ctx.stroke()
       }
     }
-    const head = this.screen(hero.position.x, hero.position.y + 1.1, hero.position.z)
+    // Paint signs under clues so even a tilted lane badge cannot hide a neighboring number.
     for (const t of tiles) {
-      if (t.kind === 'water' || (t.kind === 'rock' && !t.label)) continue
+      if (t.kind === 'water') continue
       if (t.label && (!this.top || t.icon || this.h / this.distance() > 17)) {
         const badge = t.icon || t.number || t.mark || t.kind === 'flag'
         const p = this.screen(t.x, terrainHeight(t) + (t.icon && !this.top ? 1.1 : 0.09), t.z)
         const projected = (this.h / this.distance()) * 1.45
         if (badge) {
-          p.y -= projected * (t.icon && !this.top ? 0.2 : 0.34)
+          p.y -= projected * (t.icon && !this.top ? 0.2 : 0.26)
           p.x -= projected * 0.16
         }
         if (t.i === this.view.player) {
@@ -1143,10 +1152,14 @@ export class Valley {
           ctx.font = 'bold ' + size + 'px system-ui'
           ctx.textBaseline = 'middle'
           ctx.textAlign = 'center'
-          ctx.fillText(t.label, p.x, p.y)
+          ctx.fillText(this.projectedLabel(t.label), p.x, p.y)
           this.labelHits.push({ index: t.i, x: p.x, y: p.y, w: w / 2, h: size / 2 + 3 })
         }
       }
+    }
+    const head = this.screen(hero.position.x, hero.position.y + 1.1, hero.position.z)
+    for (const t of tiles) {
+      if (t.kind === 'water' || t.kind === 'rock') continue
       if (!t.number && !t.mark && t.kind !== 'flag' && t.icon !== 'exit' && !this.changed.has(t.i))
         continue
       const y = terrainHeight(t)
@@ -1172,7 +1185,7 @@ export class Valley {
         p.x += 0.32 * cell * side
         p.y += 0.23 * cell * (dy < 0 ? -1 : 1)
       }
-      const badge = movingOver || overlap || t.icon || t.station != null || t.loose >= 0
+      const badge = movingOver || overlap || t.icon || t.label || t.station != null || t.loose >= 0
       const number = t.number
       if (number) {
         const bx = badge && !overlap ? 0.246 * cell : 0,

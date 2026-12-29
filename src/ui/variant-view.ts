@@ -85,6 +85,7 @@ export class VariantView {
     mode: 'expedition' | 'twin',
     onLanguage: (language: Language) => void,
     feedback: (cue: InteractionCue) => void,
+    projectReading: (region: readonly number[]) => void,
   ) {
     this.matrix = new MatrixObservation(root, language)
     this.root = root
@@ -123,6 +124,7 @@ export class VariantView {
 
         for (const entry of this.content.querySelectorAll<HTMLElement>('[data-sonar-reading]'))
           entry.setAttribute('aria-pressed', String(entry === button))
+        projectReading(region)
       },
       { signal: this.listeners.signal },
     )

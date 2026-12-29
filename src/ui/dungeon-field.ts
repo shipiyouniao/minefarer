@@ -32,8 +32,8 @@ export function dungeonField(run: Expedition, board: HTMLElement, l: Language): 
               ? 'note'
               : undefined
     let label = node.querySelector('.power-label')?.textContent?.trim()
-    if (!label && !number && !mark && !flag && z % 4 === 1)
-      label = node.querySelector('.current-arrow')?.textContent?.trim()
+    // Recollection strips can start on any row and may travel vertically.
+    if (!label) label = node.querySelector('.current-arrow')?.textContent?.trim()
     let icon = '',
       title = ''
     const wall = flags.contains('wall-cell')
