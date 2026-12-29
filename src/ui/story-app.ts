@@ -1,5 +1,11 @@
 import { AdventureField } from './adventure-field.js'
-import { storyField } from './story-field.js'
+import { WorldField, siteName } from './world-field.js'
+import { travelNote } from './travel-overlay.js'
+import { roadReason } from './world-objectives.js'
+import { canCross } from '../game/trail.js'
+import { globalCell } from '../game/countryside.js'
+import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
+import type { PlaceId } from '../types/countryside.js'
 import { variantCopy } from './variant-copy.js'
 import { mountBoardViewport, followTile } from './board-viewport.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
@@ -56,6 +62,7 @@ import { parseVariantCommand } from './variant-input.js'
 /** Coordinate scene rules, shared camp services and gesture-safe chibi movement. */
 export class StoryApp implements MountedGame {
   private readonly field: AdventureField
+  private readonly world = new WorldField()
   private readonly root: HTMLElement
   private readonly session: StorySession
   private readonly repository: VariantRepository
@@ -139,7 +146,7 @@ export class StoryApp implements MountedGame {
       sounds,
       this.selectLanguage,
       (i, alt) => {
-        void this.activate(i, alt || this.flagMode)
+        void this.explore(i, alt || this.flagMode)
       },
       () =>
         this.moving ||
@@ -303,7 +310,8 @@ export class StoryApp implements MountedGame {
           entry.panel === !!details.closest('.story-quest-panel'),
       )
 
-    this.field.mount(stage, storyField(state, this.root), this.language)
+    this.field.mount(stage, this.world.project(state, this.root), this.language)
+    this.mountDiscovery(stage, state)
     this.performance.present(state)
     this.mapControls.mount(this.root)
 
@@ -662,6 +670,180 @@ export class StoryApp implements MountedGame {
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
+  /** Show contextual directions only when a challenge is actually nearby. */
+  private mountDiscovery(stage: HTMLElement, state: StoryViewState): void {
+    const trail = this.world.exploration
+    const i = trail.position ?? this.world.global(state.player)
+    if (trail.position !== null) {
+      const back = document.createElement('button')
+      back.textContent = message(state.language, 'field.return')
+      back.className = 'trail-help trail-return'
+      back.onclick = () => {
+        void this.backToRoad()
+      }
+      stage.append(back)
+    }
+    const site = this.world.land.sites.find(
+      (s) =>
+        Math.hypot((i % 208) - (s.center % 208), Math.floor(i / 208) - Math.floor(s.center / 208)) <
+        10,
+    )
+    if (!site) return
+    const b = document.createElement('button')
+    b.className = 'trail-help'
+    const l = this.language
+    b.textContent =
+      siteName(l, site) + ' · ' + (trail.solved(site) ? message(l, 'field.finished') : '?')
+    b.onclick = () =>
+      travelNote(
+        this.root,
+        l,
+        siteName(l, site),
+        site.id === 'lights'
+          ? message(l, 'field.lightHint')
+          : site.id === 'quarry'
+            ? message(l, 'field.mineHint')
+            : message(l, 'field.ferryHint'),
+      )
+    stage.append(b)
+  }
+
+  /** The map always opens over the scene. Only explicit Walk and Camp commands move the traveler. */
+  private survey(initial?: string): boolean {
+    if (this.moving || !this.field.active || !this.session.camp.story.mapOwned) return false
+    if (this.panel) {
+      this.panel = null
+      this.render()
+    }
+    return this.field.map(
+      (i) => {
+        void this.explore(i, false, true)
+      },
+      (id) => {
+        if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
+        this.inspected = null
+        this.flagMode = false
+        this.feedback = 'none'
+        this.conversation = null
+        this.render()
+      },
+      initial,
+    )
+  }
+
+  /** Walking back to the saved foothold must not interact with its portal or facility. */
+  private async backToRoad(): Promise<boolean> {
+    if (this.world.exploration.position === null) return true
+    const path = this.world.returnPath(this.snapshot())
+    if (!path || this.moving) {
+      this.sounds.play('blocked')
+      return false
+    }
+    const generation = ++this.generation
+    this.moving = true
+    await this.field.walk(path)
+    if (this.generation !== generation) return false
+    this.moving = false
+    this.world.exploration.position = null
+    this.session.saveTrail(this.world.exploration.checkpoint())
+    this.render()
+    return !this.root.querySelector('dialog[open]')
+  }
+
+  /** Cross only physical exits. Stop on a new conversation, unsolved gate or facility. */
+  private async visitPlace(to: PlaceId): Promise<void> {
+    for (let count = 0; count < STORY_ATLAS_SCENES.length; count++) {
+      const state = this.snapshot()
+      if (
+        state.board.scene.id === to ||
+        this.root.querySelector('dialog[open]') ||
+        this.listeners.signal.aborted
+      )
+        return
+      const next = this.world.route(to, state)[0]
+      if (!next) {
+        this.sounds.play('blocked')
+        return
+      }
+      await this.activate(next.start, false)
+      if (this.listeners.signal.aborted || this.snapshot().board.scene.id !== next.to) return
+    }
+  }
+
+  /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
+  private async explore(i: number, secondary: boolean, navigation = false): Promise<void> {
+    if (
+      this.moving ||
+      this.panel ||
+      this.performance.busy ||
+      this.root.querySelector('dialog[open]')
+    )
+      return
+    const state = this.snapshot()
+    const tile = this.world.tile(i)
+    const here = state.board.scene.id
+    const gate = this.world.gate(i)
+    if (!tile || state.run?.phase === 'fallen') return
+    if (gate && tile.local === undefined) {
+      travelNote(
+        this.root,
+        this.language,
+        tile.icon === 'watch'
+          ? message(this.language, 'field.guard')
+          : message(this.language, 'field.workers'),
+        roadReason(this.language, gate),
+      )
+      return
+    }
+    if (tile.place && tile.place !== here) {
+      const target = STORY_ATLAS_SCENES.find((s) => s.id === tile.place)
+      if (target && !secondary) await this.visitPlace(target.id)
+      return
+    }
+    if (tile.local !== undefined) {
+      if (navigation && tile.place === here) {
+        await this.backToRoad()
+        return
+      }
+      await this.activate(tile.local, secondary)
+      return
+    }
+    const a = this.world.plan(state, i, secondary)
+    if (!a) {
+      this.sounds.play('blocked')
+      this.feedback = 'route'
+      this.render()
+      return
+    }
+    const trail = this.world.exploration
+    const token = ++this.generation
+    this.moving = true
+    if (a.action !== 'flag') await this.field.walk(a.action === 'reveal' ? [...a.path, i] : a.path)
+    if (token !== this.generation) return
+    this.moving = false
+    const before = trail.triggered.size
+    const earned = trail.apply(a)
+    this.session.saveTrail(trail.checkpoint(), earned)
+    this.feedback = trail.triggered.size > before ? 'hurt' : 'none'
+    this.sounds.play(
+      earned
+        ? 'win'
+        : this.feedback === 'hurt'
+          ? 'loss'
+          : a.action === 'flag'
+            ? 'flag'
+            : a.action === 'operate'
+              ? 'confirm'
+              : 'navigate',
+    )
+    this.render()
+    if (earned)
+      this.questReveal(
+        message(this.language, 'field.prize', { count: earned }),
+        message(this.language, 'field.help'),
+      )
+  }
+
   /** Apply one scene action; route preview/animation never reads covered mine locations. */
   private async activate(index: number, flag: boolean): Promise<void> {
     if (
@@ -679,6 +861,7 @@ export class StoryApp implements MountedGame {
       return
 
     const state = this.snapshot()
+    if (this.world.exploration.position !== null && !(await this.backToRoad())) return
     const cell = state.board.game.cells[index]
     if (!cell || state.board.walls.includes(index)) return
 
@@ -840,8 +1023,30 @@ export class StoryApp implements MountedGame {
         this.service = { page: site.destination, category: 'all', selected: 'surveyor' }
     }
 
+    const after = this.snapshot()
+    const crossing = state.board.scene.id !== after.board.scene.id
+    const link = this.world.land.passages.find(
+      (r) => r.from === state.board.scene.id && r.to === after.board.scene.id,
+    )
+    if (crossing && link && this.field.active) {
+      const start = link.path[0]!
+      const markup = document.createElement('div')
+      markup.innerHTML = storyTemplate(after)
+      const next = this.world.project(after, markup)
+      const final = globalCell(after.board.scene, after.player)
+      const extra = storyPath(after.board, link.end, after.player) ?? [link.end]
+      const route = [...link.path, ...extra.slice(1).map((j) => globalCell(after.board.scene, j))]
+      if (route.at(-1) !== final) route.push(final)
+      if (route.every((i) => next.tiles[i])) {
+        this.moving = true
+        this.field.crossing({ ...next, player: start, lesson: null })
+        await this.field.walk(route)
+        if (generation !== this.generation) return
+        this.moving = false
+      }
+    }
     this.render()
-    if (state.board.scene.id !== this.snapshot().board.scene.id) {
+    if (crossing && !this.field.active) {
       this.moving = true
       await this.transition.arrive(this.root.querySelector('.story-board'))
       if (generation !== this.generation) return
@@ -849,6 +1054,23 @@ export class StoryApp implements MountedGame {
       this.moving = false
     }
 
+    if (
+      !crossing &&
+      !chord &&
+      !flag &&
+      this.field.active &&
+      !this.root.querySelector('dialog[open]') &&
+      !this.root.querySelector('[data-story-campaign]')
+    ) {
+      const obstacle = this.world.gate(this.world.global(index))
+      if (obstacle && !canCross(obstacle, after.progress) && state.run?.floor !== 0)
+        travelNote(
+          this.root,
+          this.language,
+          message(this.language, 'field.workers'),
+          roadReason(this.language, obstacle),
+        )
+    }
     if (state.board.scene.id === 'reed-camp' && index === RECOLLECTION_LANTERN_CELL) {
       if (this.session.camp.story.facts?.includes('recollection-awakened')) this.openRecollection()
       else this.presentRegional('recollection-light')
@@ -979,7 +1201,7 @@ export class StoryApp implements MountedGame {
 
   /** Animate the existing chibi over a path; reduced-motion users see the committed destination. */
   private async walk(path: readonly number[]): Promise<void> {
-    const movement = this.field.walk(path)
+    const movement = this.field.walk(path.map((i) => this.world.global(i)))
     if (movement) return movement
     const traveler = this.root.querySelector<HTMLElement>('.story-traveler')
     if (!traveler || path.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -1083,6 +1305,7 @@ export class StoryApp implements MountedGame {
         if (!id) return
 
         this.mapScene = storyTaskScene({ progress: this.session.camp.story }, id)
+        if (this.survey(STORY_ATLAS_SCENES[this.mapScene]?.id)) return
         this.mapLevel = 'local'
         this.mapLegend = false
         this.panel = 'map'
@@ -1133,6 +1356,7 @@ export class StoryApp implements MountedGame {
       case 'tasks':
       case 'map':
         if (button.dataset['storyAction'] === 'map' && this.panel !== 'map') {
+          if (this.survey()) return
           this.mapScene = storyAtlasIndex(this.snapshot().board.scene.id)
           this.mapLevel = 'local'
           this.mapLegend = false

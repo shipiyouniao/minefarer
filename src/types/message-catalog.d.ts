@@ -18,6 +18,35 @@ export interface MessageCatalog {
   readonly 'field.unavailable': string
   readonly 'field.move': string
   readonly 'field.open': string
+  readonly 'field.realm': string
+  readonly 'field.jump': string
+  readonly 'field.walk': string
+  readonly 'field.here': string
+  readonly 'field.locked': string
+  readonly 'field.ferry': string
+  readonly 'field.lights': string
+  readonly 'field.quarry': string
+  readonly 'field.lightHint': string
+  readonly 'field.mineHint': string
+  readonly 'field.ferryHint': string
+  readonly 'field.prize': string
+  readonly 'field.finished': string
+  readonly 'field.return': string
+  readonly 'field.help': string
+  readonly 'field.markers': string
+  readonly 'field.on': string
+  readonly 'field.off': string
+  readonly 'field.guard': string
+  readonly 'field.workers': string
+  readonly 'field.danger': string
+  readonly 'field.mineRoad': string
+  readonly 'field.lift': string
+  readonly 'field.line': string
+  readonly 'field.pass': string
+  readonly 'field.water': string
+  readonly 'field.closed': string
+  readonly 'field.haul': string
+  readonly 'field.undiscovered': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

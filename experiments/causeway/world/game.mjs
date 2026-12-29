@@ -1,6 +1,6 @@
 import { Overworld } from './land.mjs'
 import { siteLabel } from './sites.mjs'
-import { WorldView } from './view.mjs'
+import { WorldView } from '../../../rendering/world/view.mjs'
 import { maps } from './chart.mjs'
 import { readSettings, FieldAudio, fieldPreferences } from '../settings.mjs'
 import { CameraGesture } from '../../../rendering/gesture.mjs'

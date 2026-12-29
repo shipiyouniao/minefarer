@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => {
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
     resolve: {
       alias: {
+        '../../.native/app/game/wild-country.js': fileURLToPath(
+          new URL(
+            variant === 'legacy'
+              ? './src/game/wild-country.ts'
+              : benchmark
+                ? './.bench/ab/native/app/game/wild-country.js'
+                : './.native/app/game/wild-country.js',
+            import.meta.url,
+          ),
+        ),
         '@minefarer/field': fileURLToPath(new URL('./rendering/field.mjs', import.meta.url)),
       },
     },

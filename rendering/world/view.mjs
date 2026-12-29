@@ -1,7 +1,7 @@
-import { Valley, terrainHeight } from '../../../rendering/valley.mjs'
-import { clamp } from '../model.mjs'
+import { Valley, terrainHeight } from '../valley.mjs'
+import { clamp } from '../geometry.mjs'
 import { Stream } from './stream.mjs'
-import { width, height } from './land.mjs'
+import { width, height } from './terrain.mjs'
 import * as T from 'three'
 
 export class WorldView extends Valley {

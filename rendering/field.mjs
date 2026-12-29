@@ -1,11 +1,13 @@
 import { Valley, terrainHeight } from './valley.mjs'
+import { Journey } from './world/journey.mjs'
+import { survey, questMarkers } from './world/navigation.mjs'
 import { CameraGesture } from './gesture.mjs'
 import { clamp } from './geometry.mjs'
 
 export const soundtrack = new URL('./riverbank.mp3', import.meta.url).href
 
 /** The board is replaced by each UI render. Keep one WebGL context, input owner and camera. */
-export function createField(hooks) {
+export function createField(hooks, initial) {
   const element = document.createElement('div')
   element.className = 'field-surface'
   element.setAttribute('aria-hidden', 'true')
@@ -14,7 +16,9 @@ export function createField(hooks) {
   const tip = document.createElement('span')
   tip.hidden = true
   element.append(canvas, labels, tip)
-  const scene = new Valley(canvas, labels, redraw)
+  const scene = initial.world
+    ? new Journey(canvas, labels, initial, redraw)
+    : new Valley(canvas, labels, redraw)
   const follow = scene.followCenter.bind(scene)
   scene.followCenter = () => {
     const p = follow()
@@ -41,7 +45,9 @@ export function createField(hooks) {
       hooks.projected(t.i, p.x, p.y, (scene.h / scene.distance()) * 1.3)
     }
     const ctx = scene.ctx
-    const names = scene.view.tiles.filter((t) => t.title)
+    const names = (scene.visibleTiles ?? scene.view.tiles).filter(
+      (t) => t.title && t.station == null,
+    )
     const size = clamp(scene.h * 0.017, 12, 22)
     ctx.font = 'bold ' + size + 'px system-ui,sans-serif'
     ctx.textAlign = 'center'
@@ -96,12 +102,13 @@ export function createField(hooks) {
       ctx.fillText(tile.title, x, y)
       scene.labelHits.push({ index: tile.i, x, y, w: w / 2, h: h / 2 })
     }
+    if (scene.view.world && settings.markers) questMarkers(scene)
     hooks.changed()
   }
   function hover(i) {
     hovered = i
     const lesson = scene.view.lesson
-    const marks = scene.view.tiles.filter((t) => t.scope).map((t) => t.i)
+    const marks = (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.scope).map((t) => t.i)
     scene.highlight(i ?? keyboard, [], lesson != null ? [lesson] : [], marks, '#ffe09b')
   }
   function reset() {
@@ -238,7 +245,7 @@ export function createField(hooks) {
       scene.draw(frame, same)
       if (same && scene.follow && frame.lesson !== null && scene.w < 700)
         scene.focus.copy(scene.followCenter())
-      if (!same) {
+      if (!same && !frame.world) {
         scene.pitch = 55
         scene.yaw = -0.12
         scene.offset = frame.width < 14 ? -0.21 : 0
@@ -265,6 +272,12 @@ export function createField(hooks) {
     pan(key, held) {
       if (held) scene.panKeys.add(key)
       else scene.panKeys.delete(key)
+    },
+    survey(canvas, mini) {
+      if (scene.view.world) return survey(scene, canvas, mini, settings.north)
+    },
+    aim(x, z) {
+      scene.focusOn?.({ x, z })
     },
     focus(index) {
       keyboard = index

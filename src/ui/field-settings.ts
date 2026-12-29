@@ -12,10 +12,10 @@ function settingsKey(): string {
 
 /** Reject bad values without resetting valid settings, including intentional silence. */
 export function readFieldSettings(): FieldSettings {
-  const base = { north: true, leftPan: true, effects: 70, music: 28 }
+  const base = { markers: true, north: true, leftPan: true, effects: 70, music: 28 }
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey()) ?? 'null')
-    for (const name of ['north', 'leftPan'] as const)
+    for (const name of ['markers', 'north', 'leftPan'] as const)
       if (typeof saved?.[name] === 'boolean') base[name] = saved[name]
     for (const name of ['effects', 'music'] as const)
       if (Number.isInteger(saved?.[name]) && saved[name] >= 0 && saved[name] <= 100)
@@ -138,7 +138,12 @@ export class FieldPreferences {
       .map((k) => `<option value="${k}" ${l === k ? 'selected' : ''}>${nativeNames[k]}</option>`)
       .join('')
     /** Use native selections so the switcher is also accessible on small touch screens. */
-    const select = (name: 'leftPan' | 'north', label: string, yes: string, no: string): string =>
+    const select = (
+      name: 'leftPan' | 'north' | 'markers',
+      label: string,
+      yes: string,
+      no: string,
+    ): string =>
       `<label>${label}<select name="${name}"><option value="true" ${s[name] ? 'selected' : ''}>${yes}</option><option value="false" ${s[name] ? '' : 'selected'}>${no}</option></select></label>`
     /** Expose the exact audio level without requiring a test sound. */
     const slider = (name: 'music' | 'effects', title: string): string =>
@@ -146,6 +151,8 @@ export class FieldPreferences {
     const camera = this.host.classList.contains('in-field')
       ? `<h3>${message(l, 'field.controls')}</h3>
     ${select('leftPan', message(l, 'field.mouse'), message(l, 'field.pan'), message(l, 'field.rotate'))}
+    ${select('north', message(l, 'field.mini'), message(l, 'field.north'), message(l, 'field.heading'))}
+    ${select('markers', message(l, 'field.markers'), message(l, 'field.on'), message(l, 'field.off'))}
     <p>${matchMedia('(pointer: coarse)').matches ? message(l, 'field.touch') : message(l, 'field.hint')}</p>`
       : ''
     dialog.innerHTML = `<form method="dialog"><header><h2 id="field-settings-heading">${message(l, 'field.settings')}</h2><button aria-label="${t.close}">×</button></header><section>
@@ -181,7 +188,11 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
             this.dialog?.querySelector('select')?.focus()
           }
         }
-      } else if (control.name === 'leftPan' || control.name === 'north') {
+      } else if (
+        control.name === 'leftPan' ||
+        control.name === 'north' ||
+        control.name === 'markers'
+      ) {
         this.save({ ...this.settings, [control.name]: control.value === 'true' })
       }
     })

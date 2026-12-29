@@ -122,6 +122,7 @@ export function encodeStory(progress: StoryProgress): StorySaveData {
           campReached: progress.arrived,
           campPosition: progress.campPosition,
           world: progress.world,
+          ...(progress.trail ? { trail: progress.trail } : {}),
         },
         quests: legacy.quests,
         inventory: legacy.inventory,

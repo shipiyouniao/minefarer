@@ -1,0 +1,315 @@
+import { buildStoryBoard } from './story.js'
+import { STORY_ATLAS_SCENES } from './story-atlas.js'
+import { ATLAS_ROUTES } from './atlas-catalog.js'
+import { NORTHWEST_PORTALS } from './northwest-world.js'
+import { atlasDestination } from './atlas-connections.js'
+import {
+  width,
+  height,
+  index,
+  hash,
+  wilderness,
+  river,
+  groundTone,
+  layout,
+  garden,
+} from './wild-country.js'
+import type { TerrainCell, Site, PlaceId, Passage } from '../types/countryside.js'
+import type { StoryProgress, StoryScene } from '../types/story.js'
+
+/** All authored cells, including the two camps, have stable world coordinates. */
+export function globalCell(scene: StoryScene, local: number): number {
+  const [x, z] = layout[scene.id],
+    w = scene.rows[0]!.length
+  return index(x + (local % w) - (w >> 1), z + Math.floor(local / w) - (scene.rows.length >> 1))
+}
+
+/** Return the physical pad on this side of an atlas link, including the one-way haul track. */
+function door(scene: StoryScene, to: PlaceId): number {
+  const portal = NORTHWEST_PORTALS.find((p) => p.scene === scene.id && p.destination === to)
+  if (portal) return portal.index
+  const empty: StoryProgress = {
+    arrived: false,
+    completed: [],
+    claimed: [],
+    campPosition: 31,
+    journal: null,
+  }
+  const target = STORY_ATLAS_SCENES.findIndex((s) => s.id === to)
+  if (scene.id === 'north-road' && to === 'quarry-machine') return buildStoryBoard(scene).exit
+  const n = Array.from(scene.rows.join('')).findIndex(
+    (_, i) => atlasDestination(scene, i, empty) === target,
+  )
+  if (n < 0) throw Error('Missing story gate ' + scene.id + ' ' + to)
+  return n
+}
+
+/** Cardinal movement never wraps at the edge of the world. */
+export function steps(i: number): number[] {
+  const result: number[] = []
+  if (i % width) result.push(i - 1)
+  if (i % width < width - 1) result.push(i + 1)
+  if (i >= width) result.push(i - width)
+  if (i < width * (height - 1)) result.push(i + width)
+  return result
+}
+
+/** A breadth-first search accepts only terrain supplied by the caller. */
+export function hike(
+  start: number,
+  end: number,
+  allowed: (i: number) => boolean,
+  beside = false,
+): number[] | null {
+  const queue = [start],
+    prev = new Map<number, number>([[start, start]])
+  for (const i of queue) {
+    const near = steps(i)
+    if (i === end || (beside && near.includes(end))) {
+      const path = [i]
+      while (path[0] !== start) path.unshift(prev.get(path[0]!)!)
+      return path
+    }
+    for (const n of near)
+      if (!prev.has(n) && allowed(n)) {
+        prev.set(n, i)
+        queue.push(n)
+      }
+  }
+  return null
+}
+
+/** Small optional puzzles on the ground between chapters, never required for the critical path. */
+function landmarks(): Site[] {
+  const quarry = new Set<number>()
+  for (let z = 109; z <= 113; z++) for (let x = 169; x <= 175; x++) quarry.add(index(x, z))
+  return [
+    {
+      id: 'lights',
+      center: index(122, 90),
+      reward: index(122, 91),
+      stations: [index(122, 87), index(125, 89), index(124, 92), index(120, 92), index(119, 89)],
+      deck: [],
+      claims: new Set(),
+    },
+    {
+      id: 'ferry',
+      center: index(64, 37),
+      reward: index(66, 39),
+      stations: [index(64, 35), index(64, 39)],
+      deck: [index(64, 36), index(64, 37), index(64, 38)],
+      claims: new Set(),
+    },
+    {
+      id: 'quarry',
+      center: index(172, 111),
+      reward: index(176, 111),
+      stations: [],
+      deck: [],
+      claims: quarry,
+    },
+  ]
+}
+
+/** Generate the shared outdoor terrain once per session. Authored boards own their own deductions. */
+export class Countryside {
+  readonly cells: TerrainCell[] = []
+  readonly water = new Set<number>()
+  readonly passages: Passage[] = []
+  readonly sites = landmarks()
+  readonly mines = new Set<number>()
+  readonly covered = new Set<number>()
+  readonly protected = new Set<number>()
+  readonly nearby = new Map<number, number>()
+  readonly authored = new Set<number>()
+  readonly scenery = new Set<number>()
+
+  /** Survey the verges before seeding any outdoor hazards, so every allowed journey has a safe route. */
+  constructor() {
+    for (const scene of STORY_ATLAS_SCENES) {
+      const marks = scene.rows.join('')
+      for (let j = 0; j < marks.length; j++) {
+        const i = globalCell(scene, j)
+        this.authored.add(i)
+        if (scene.water?.includes(j)) {
+          this.water.add(i)
+          continue
+        }
+        if (marks[j] === '#') continue
+        this.cells[i] = { ...this.ground(i), place: scene.id, local: j }
+        if (marks[j] === '*') this.mines.add(i)
+        if (marks[j] === '.' || scene.mechanisms?.some((m) => m.gate === j)) this.scenery.add(i)
+        for (const k of this.around(i)) this.protected.add(k)
+      }
+    }
+    for (let i = 0; i < width * height; i++) {
+      if (this.authored.has(i)) continue
+      const x = i % width,
+        z = Math.floor(i / width),
+        land = wilderness(x, z)
+      if (land) this.cells[i] = { ...this.ground(i), ...land }
+      else if (river(x, z)) this.water.add(i)
+    }
+    for (const site of this.sites) this.prepare(site)
+    for (const link of ATLAS_ROUTES) {
+      const from = STORY_ATLAS_SCENES.find((s) => s.id === link.from)!,
+        to = STORY_ATLAS_SCENES.find((s) => s.id === link.to)!
+      const start = door(from, to.id),
+        end = door(to, from.id)
+      const path = this.survey(globalCell(from, start), globalCell(to, end))
+      this.passages.push({ from: from.id, to: to.id, start, end, path, oneWay: !!link.oneWay })
+      if (!link.oneWay)
+        this.passages.push({
+          from: to.id,
+          to: from.id,
+          start: end,
+          end: start,
+          path: [...path].reverse(),
+          oneWay: false,
+        })
+    }
+    for (const s of this.sites) {
+      const p = s.id === 'lights' ? 'camp' : s.id === 'ferry' ? 'old-ferry' : 'quarry-passage'
+      const road = this.passages.find((r) => r.from === p)!
+      this.survey(
+        road.path[0]!,
+        s.id === 'ferry' ? index(64, 43) : s.id === 'quarry' ? index(176, 111) : s.center,
+      )
+    }
+    for (const t of this.cells) {
+      if (!t || t.place || t.site || t.bridge || this.protected.has(t.i)) continue
+      const { x, z, i } = t
+      if (
+        Math.sin(x * 0.47 + z * 0.21) +
+          Math.cos(z * 0.54 - x * 0.2) +
+          Math.sin(z * 0.19 + x * 0.23) * 0.67 >
+        0.26
+      ) {
+        this.covered.add(i)
+        if (hash(x, z, 21) < 0.17) this.mines.add(i)
+      }
+    }
+    for (const i of this.mines)
+      for (const n of this.around(i)) this.nearby.set(n, (this.nearby.get(n) ?? 0) + 1)
+  }
+
+  /** Tile coordinates and material depend on the physical world, independent of its discovery. */
+  private ground(i: number): TerrainCell {
+    const x = i % width,
+      z = Math.floor(i / width)
+    return { i, x, z, tint: groundTone(x, z) }
+  }
+
+  /** Eight neighbors are used for clues, four for walking. */
+  around(i: number): number[] {
+    return [
+      i - width - 1,
+      i - width,
+      i - width + 1,
+      i - 1,
+      i + 1,
+      i + width - 1,
+      i + width,
+      i + width + 1,
+    ].filter((n) => n >= 0 && n < width * height && Math.abs((n % width) - (i % width)) <= 1)
+  }
+
+  /** Prefer existing open land. A small cost for clearing scrub lets trails meet actual doorways. */
+  private survey(start: number, end: number): number[] {
+    const best = new Map<number, number>([[start, 0]]),
+      prev = new Map<number, number>()
+    const open = new Set([start])
+    while (open.size) {
+      let here = -1,
+        cost = Infinity
+      for (const i of open) {
+        const priority =
+          best.get(i)! +
+          Math.abs((end % width) - (i % width)) +
+          Math.abs(Math.floor(end / width) - Math.floor(i / width))
+        if (priority < cost) {
+          here = i
+          cost = priority
+        }
+      }
+      if (here === end) break
+      open.delete(here)
+      for (const n of steps(here)) {
+        const cell = this.cells[n]
+        if (
+          n !== end &&
+          ((cell?.place &&
+            cell.place !== this.cells[start]?.place &&
+            cell.place !== this.cells[end]?.place) ||
+            cell?.station != null ||
+            this.mines.has(n) ||
+            this.covered.has(n) ||
+            garden(n) ||
+            this.sites.some((s) => s.deck.includes(n)) ||
+            this.scenery.has(n))
+        )
+          continue
+        const score = best.get(here)! + (cell?.place ? 40 : cell ? 1 : this.water.has(n) ? 24 : 9)
+        if (score >= (best.get(n) ?? Infinity)) continue
+        best.set(n, score)
+        prev.set(n, here)
+        open.add(n)
+      }
+    }
+    if (!prev.has(end)) throw Error('No route from ' + start + ' to ' + end)
+    const path = [end]
+    while (path[0] !== start) path.unshift(prev.get(path[0]!)!)
+    for (const i of path) {
+      if (!this.cells[i]) {
+        const bridge = this.water.delete(i)
+        this.cells[i] = {
+          ...this.ground(i),
+          ...(bridge
+            ? { bridge: { vertical: path.includes(i - width) || path.includes(i + width) } }
+            : {}),
+        }
+      }
+      this.protected.add(i)
+      for (const n of steps(i)) this.protected.add(n)
+    }
+    return path
+  }
+
+  /** Puzzle footprints reserve their own banks, rewards and mine masks. */
+  private prepare(site: Site): void {
+    const cx = site.center % width,
+      cz = Math.floor(site.center / width)
+    const radius = site.id === 'ferry' ? 6 : site.id === 'lights' ? 5 : 4
+    for (let z = cz - radius; z <= cz + radius; z++)
+      for (let x = cx - 5; x <= cx + 5; x++) {
+        const i = index(x, z),
+          a = x - cx,
+          b = z - cz
+        if (this.authored.has(i)) continue
+        if (site.id === 'lights' && Math.abs(a) + Math.abs(b) > 6) continue
+        if (site.id === 'quarry' && (Math.abs(a) > 4 || Math.abs(b) > 3)) continue
+        if (site.id === 'ferry' && Math.abs(b) < 2) {
+          delete this.cells[i]
+          this.water.add(i)
+          this.scenery.add(i)
+          continue
+        }
+        this.water.delete(i)
+        const station = site.stations.indexOf(i)
+        this.cells[i] = { ...this.ground(i), site, ...(station >= 0 ? { station } : {}) }
+        let symbol = 'o'
+        if (site.id === 'quarry' && site.claims.has(i))
+          symbol = ['o......', '..*..*.', '.*.....', '....*..', '..*....'][b + 2]![a + 3]!
+        if (site.id === 'ferry') {
+          symbol = ['oo...o...oo', 'o...*..*..o', 'o.*......*o', 'o..*..*..oo', 'ooooooooooo'][
+            Math.abs(b) - 2
+          ]![a + 5]!
+          if (a === 0 && [3, 4].includes(Math.abs(b))) symbol = '.'
+          if (Math.abs(b) === 2 && (a === 2 || a === 3)) symbol = 'o'
+        }
+        if (symbol === '*') this.mines.add(i)
+        if (symbol !== 'o') this.covered.add(i)
+        for (const k of this.around(i)) this.protected.add(k)
+      }
+  }
+}

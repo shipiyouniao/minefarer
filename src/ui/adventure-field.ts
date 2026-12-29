@@ -1,3 +1,4 @@
+import { WorldChart } from './world-chart.js'
 import { message } from '../i18n.js'
 import type { Language } from '../types/localization.js'
 import type { Field, FieldFrame } from '../types/field.js'
@@ -6,6 +7,7 @@ import { FieldPreferences } from './field-settings.js'
 
 /** Keep one camera alive between updates, including rerenders caused by changing locale. */
 export class AdventureField {
+  private readonly chart = new WorldChart()
   private readonly root: HTMLElement
   private readonly preferences: FieldPreferences
   private readonly events = new AbortController()
@@ -58,7 +60,14 @@ export class AdventureField {
       'focusin',
       (e) => {
         const id = e.target instanceof HTMLElement ? e.target.dataset['storyCell'] : undefined
-        if (this.view) this.view.focus(id === undefined ? null : Number(id))
+        if (this.view)
+          this.view.focus(
+            id === undefined
+              ? null
+              : (this.frame?.tiles.find(
+                  (t) => t?.place === this.frame?.world?.region && t?.local === Number(id),
+                )?.i ?? Number(id)),
+          )
       },
       options,
     )
@@ -98,12 +107,16 @@ export class AdventureField {
           this.draw()
           return
         }
-        this.view = module.createField({
-          activate,
-          blocked: locked,
-          projected: this.project,
-          changed: this.sync,
-        })
+        if (!this.frame) return
+        this.view = module.createField(
+          {
+            activate,
+            blocked: locked,
+            projected: this.project,
+            changed: this.sync,
+          },
+          this.frame,
+        )
         this.draw()
         this.ready()
       })
@@ -149,10 +162,12 @@ export class AdventureField {
           `<button type="button" data-field-action="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${shape}</svg></button>`,
       )
       .join('')
+    if (frame.world) this.chart.mount(stage, l)
     stage.append(bar)
     this.anchor = document.createElement('span')
     this.anchor.className = 'field-anchor'
-    if (frame.lesson !== null) this.anchor.dataset['fieldTarget'] = String(frame.lesson)
+    if (frame.lesson !== null)
+      this.anchor.dataset['fieldTarget'] = String(frame.tiles[frame.lesson]?.local ?? frame.lesson)
     stage.append(this.anchor)
     this.draw()
   }
@@ -186,11 +201,29 @@ export class AdventureField {
   /** Keep toggle states independent of the active keyboard layout. */
   private readonly sync = (): void => {
     if (!this.view) return
+    if (this.frame?.world) this.chart.paint(this.view)
     for (const action of ['top', 'follow'] as const) {
       const b = this.stage?.querySelector(`[data-field-action="${action}"]`)
       const v = String(this.view[action])
       if (b?.getAttribute('aria-pressed') !== v) b?.setAttribute('aria-pressed', v)
     }
+  }
+
+  /** Reuse the live surface for the crossing without duplicating toolbar nodes. */
+  crossing(frame: FieldFrame): void {
+    this.frame = frame
+    this.draw()
+  }
+
+  /** Keep map browsing distinct from walking and fast travel. */
+  map(walk: (i: number) => void, travel: (id: string) => void, initial?: string): boolean {
+    if (!this.view || !this.frame?.world) return false
+    this.chart.show(this.root, this.view, this.frame, this.language, walk, travel, initial)
+    return true
+  }
+  /** Is navigation running in the streamed world? */
+  get active(): boolean {
+    return !!this.view && !!this.frame?.world
   }
 
   /** Use the ordinary board animation when 3D is unavailable. */
@@ -200,6 +233,7 @@ export class AdventureField {
 
   /** Cancel pending resource loads and release the entire scene on navigation. */
   dispose(): void {
+    this.chart.close()
     this.events.abort()
     this.view?.dispose()
     this.preferences.dispose()

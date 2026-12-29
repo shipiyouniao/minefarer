@@ -1,4 +1,4 @@
-import { index } from './terrain.mjs'
+import { index } from '../../../rendering/world/terrain.mjs'
 
 // Each encounter occupies a real patch of the landscape. The player can enter
 // from either side and leave at any point without resetting a partial solution.

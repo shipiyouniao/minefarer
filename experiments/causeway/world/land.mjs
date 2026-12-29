@@ -6,28 +6,19 @@ import { buildStoryBoard } from '../../../.native/app/game/story.js'
 import { act, neighbors, chordTargets } from '../../../.native/app/game/engine.js'
 import { revealDungeon } from '../../../.native/app/game/dungeon-reveal.js'
 import { secondaryBoardAction } from '../../../.native/app/ui/board-actions.js'
-import { width, height, index, hash, river, wilderness, groundTone } from './terrain.mjs'
+import {
+  width,
+  height,
+  index,
+  hash,
+  river,
+  wilderness,
+  groundTone,
+  layout,
+} from '../../../rendering/world/terrain.mjs'
 import { sites, prepareSite, updateSite } from './sites.mjs'
-export { width, height, index, size, chunk } from './terrain.mjs'
+export { width, height, index, size, chunk } from '../../../rendering/world/terrain.mjs'
 
-const layout = {
-  'upstream-steps': [18, 59, 1, 5],
-  'split-bank': [45, 55, 5, 3],
-  'old-ferry': [51, 31, 5, 3],
-  'driftwood-bank': [81, 17, 4, 5],
-  'reed-camp': [78, 46, 5, 4],
-  'blockade-pass': [101, 65, 5, 4],
-  'northwest-bridge': [132, 60, 5, 5],
-  'tower-landing': [184, 49, 4, 3],
-  'north-road': [166, 80, 2, 4],
-  camp: [134, 89, 4, 3],
-  approach: [107, 98, 6, 2],
-  trail: [83, 119, 6, 5],
-  awakening: [53, 122, 3, 3],
-  'quarry-yard': [185, 100, 4, 2],
-  'quarry-passage': [159, 119, 3, 2],
-  'quarry-machine': [130, 120, 4, 1],
-}
 // Find a route through the actual landforms, without imposing a road on them.
 function search(start, finish, adjacent, allowed) {
   const prev = new Map([[start, null]]),
