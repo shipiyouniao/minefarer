@@ -93,7 +93,10 @@ export class MatrixObservation {
 
   /** Escape closes observation without consuming a turn or changing the selected cell. */
   private readonly key = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.open) this.toggle()
+    if (event.key === 'Escape' && this.open) {
+      this.toggle()
+      this.root.dispatchEvent(new Event('observation-close'))
+    }
   }
 
   /** Only the active, unbroken observation region changes board input. */

@@ -1409,3 +1409,98 @@
 .in-dungeon .river-survey-legend i.river-swatch.revealed {
   background: #98daf0;
 }
+
+.in-dungeon:has(.guardian-shot) dialog.encounter-stage[open] {
+  background: linear-gradient(#050e21a6, transparent 22%, transparent 68%, #0911239e);
+  pointer-events: auto;
+}
+.in-dungeon:has(.guardian-shot) .encounter-stage::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.in-dungeon:has(.guardian-shot) .shot-horizon,
+.in-dungeon .guardian-shot .field-tools,
+.in-dungeon .guardian-shot .board-frame-heading {
+  display: none;
+}
+.in-dungeon .dungeon-field.guardian-shot {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  height: 100dvh;
+  width: 100vw;
+  border-radius: 0;
+}
+.in-dungeon .dungeon-field .matrix-progress,
+.in-dungeon .dungeon-field .matrix-legend {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 2;
+  max-width: 75%;
+  font-size: 13px;
+  background: #162d44ee;
+  color: #ffdc9a;
+  padding: 6px 12px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.in-dungeon .dungeon-field .matrix-legend {
+  display: none;
+}
+.in-dungeon .dungeon-field[data-guardian] .river-survey-key small {
+  display: block;
+  color: #ffdf9d;
+}
+.in-dungeon .mirror-boards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.in-dungeon .mirror-comparison .variant-board-panel {
+  max-width: 100%;
+}
+
+.field-tactical {
+  display: none;
+}
+@media (max-width: 900px) {
+  .in-dungeon .field-tactical {
+    display: block;
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    z-index: 2;
+    pointer-events: none;
+    white-space: pre-wrap;
+    color: #fff0c7;
+    background: #142641ed;
+    border: 1px solid #c89b59a1;
+    border-radius: 9px;
+    font-weight: 650;
+    font-size: 12px;
+    line-height: 1.3;
+    padding: 5px 9px;
+  }
+  .in-dungeon .dungeon-field[data-guardian='keelcrab'] .river-survey-key {
+    display: none;
+  }
+  .in-dungeon .dungeon-field .matrix-progress {
+    bottom: 42px;
+  }
+  .in-dungeon .dungeon-field[data-guardian] .board-frame-heading {
+    max-width: calc(100% - 205px);
+  }
+  .in-dungeon .dungeon-field[data-guardian] .board-frame-heading h2 {
+    font-size: 12px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.in-dungeon .guardian-shot > :not(.field-surface) {
+  visibility: hidden;
+}
+.in-dungeon .guardian-shot .field-surface > span {
+  display: none;
+}

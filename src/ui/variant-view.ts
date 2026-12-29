@@ -266,10 +266,12 @@ export class VariantView {
 
     this.magnetic.render(expedition)
     this.matrix.render(expedition)
-    animateMatrixExtraction(this.content, previous, expedition)
+    if (!this.root.classList.contains('in-dungeon')) {
+      animateMatrixExtraction(this.content, previous, expedition)
+      animateBattleInteractions(this.content, previous, expedition)
+      animateTideAnchor(this.content, previous, expedition)
+    }
     animateBattleFeedback(this.content, previous, expedition)
-    animateBattleInteractions(this.content, previous, expedition)
-    animateTideAnchor(this.content, previous, expedition)
     animateExitOpening(this.content, previous, expedition)
     animateRescue(this.content, previous, expedition)
 

@@ -12,6 +12,7 @@ export interface FieldTile {
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
+  readonly danger?: boolean
   readonly loose?: number
   readonly track?: readonly number[]
   readonly forecast?: boolean
@@ -70,7 +71,36 @@ export interface Crossing {
   readonly path: readonly number[]
   readonly pace: number
 }
+export interface BattleProjection {
+  readonly kind: import('./tactical.js').EncounterKind
+  readonly actors: readonly number[]
+  readonly shot: 'arrival' | 'victory' | null
+  readonly turn: number
+  readonly health: number
+  readonly points: number
+  readonly life: number
+  readonly braced: boolean
+  readonly phase?: 'dawn' | 'dusk'
+  readonly event: string
+  readonly exposed: boolean
+  readonly grid?: {
+    readonly indices: readonly number[]
+    readonly rows: readonly (readonly number[])[]
+    readonly columns: readonly (readonly number[])[]
+  }
+  readonly path?: readonly number[]
+  readonly charge?: readonly number[]
+  readonly drag?: readonly number[]
+  readonly burst?: readonly number[]
+  readonly counter?: number | null
+  readonly hit?: number | null
+  readonly afterimage?: number
+  readonly echoDamage?: number
+  readonly crystal?: number
+  readonly orders?: readonly (readonly [number, number])[]
+}
 export interface FieldFrame {
+  readonly battle?: BattleProjection
   readonly collision?: number
   readonly convoy?: boolean
   readonly onboard?: boolean
