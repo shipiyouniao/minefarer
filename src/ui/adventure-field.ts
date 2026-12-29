@@ -1,5 +1,5 @@
 import { WorldChart } from './world-chart.js'
-import { message } from '../i18n.js'
+import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
 import type { Field, FieldFrame } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
@@ -243,6 +243,13 @@ export class AdventureField {
     stage.querySelector('.field-choice')?.remove()
     const menu = document.createElement('div')
     menu.className = 'field-choice'
+    const trigger = document.activeElement
+    /** Return keyboard users to the board without scrolling the projected view. */
+    const dismiss = (): void => {
+      menu.remove()
+      if (trigger instanceof HTMLElement && trigger.matches('[data-cell]'))
+        trigger.focus({ preventScroll: true })
+    }
     for (const item of actions) {
       const b = document.createElement('button')
       b.textContent = item.name
@@ -253,11 +260,12 @@ export class AdventureField {
       menu.append(b)
     }
     const close = document.createElement('button')
+    close.setAttribute('aria-label', translations[this.language].close)
     close.textContent = '×'
-    close.onclick = () => menu.remove()
+    close.onclick = dismiss
     menu.append(close)
     menu.onkeydown = (e) => {
-      if (e.key === 'Escape') menu.remove()
+      if (e.key === 'Escape') dismiss()
     }
     stage.append(menu)
     menu.style.left =

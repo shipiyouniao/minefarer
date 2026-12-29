@@ -4,7 +4,12 @@ import type { Expedition } from '../types/variants.js'
 import { followTile } from './board-viewport.js'
 import { EncounterStage } from './encounter-stage.js'
 import { riverCellAction } from '../game/pressure.js'
-import { causewaySpans, causewayPickupPath, causewayWater } from '../game/causeway.js'
+import {
+  causewaySpans,
+  causewayPickupPath,
+  causewayWater,
+  heldCausewayPlank,
+} from '../game/causeway.js'
 import { pendingCausewayScene } from '../game/causeway-story.js'
 import {
   causewayGuide,
@@ -185,8 +190,10 @@ export class VariantApp implements VariantInputActions {
   private updateBridgeHint(run: Expedition): void {
     if (run.causeway && this.field?.mounted) {
       const hint = this.root.querySelector('.causeway-hint')
-      if (hint && causewaySpans(run).length && !this.bridgeChoosing)
-        hint.textContent = message(this.language, 'field.quickSpan')
+      if (hint && heldCausewayPlank(run) >= 0 && !this.bridgeChoosing)
+        hint.textContent = causewaySpans(run).length
+          ? message(this.language, 'field.quickSpan')
+          : message(this.language, 'causeway.noSpan')
       if (run.floor === 1 && run.causeway.placements === 0) {
         const p = this.root.querySelector('.causeway-lesson p')
         if (p) p.textContent = message(this.language, 'field.quickSpan')
@@ -356,11 +363,10 @@ export class VariantApp implements VariantInputActions {
     for (const span of causewaySpans(run)) {
       if (span.to !== i && !span.water.includes(i)) continue
       const direction = span.to - span.from
+      const vertical = Math.abs(direction) >= run.game.config.width
+      const arrow = vertical ? (direction > 0 ? '↓' : '↑') : direction > 0 ? '→' : '←'
       actions.push({
-        name:
-          message(l, 'causeway.build') +
-          ' ' +
-          (direction > 1 ? '↓' : direction < -1 ? '↑' : direction > 0 ? '→' : '←'),
+        name: message(l, 'causeway.build') + ' ' + arrow,
         execute: () => {
           void this.performBridgeAction({ type: 'bridge', from: span.from, to: span.to })
         },
@@ -385,11 +391,12 @@ export class VariantApp implements VariantInputActions {
     }
     if (!actions.length) return false
     const cell = run.game.cells[i]!
-    if (run.player !== i && approachPath(run, i))
+    const path = run.player !== i ? approachPath(run, i) : null
+    if (path)
       actions.push({
         name: cell.visibility === 'revealed' ? message(l, 'field.walk') : translations[l].reveal,
         execute: () => {
-          void this.walkAndPlay(i, approachPath(run, i)!, cell.visibility === 'revealed')
+          void this.walkAndPlay(i, path, cell.visibility === 'revealed')
         },
       })
     if (actions.length === 1) {
