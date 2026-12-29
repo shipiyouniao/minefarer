@@ -84,10 +84,12 @@ export function mountAnchoredLesson(
   observer.observe(panel)
   if (target) observer.observe(target)
   window.addEventListener('scroll', position, true)
+  frame.addEventListener('project-lesson', position)
   window.addEventListener('resize', position)
   position()
 
   return () => {
+    frame.removeEventListener('project-lesson', position)
     observer.disconnect()
     window.removeEventListener('scroll', position, true)
     window.removeEventListener('resize', position)

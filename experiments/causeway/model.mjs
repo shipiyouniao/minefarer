@@ -17,9 +17,7 @@ import { secondaryBoardAction } from '../../.native/app/ui/board-actions.js'
 import { professionSkillAvailability } from '../../.native/app/game/profession-skills.js'
 
 export const titles = ['断开的栈道', '宽水口', '河洲之间']
-export const markGlyph = { safe: '●', note: '✓', triggered: '✹', mine: '!' }
-export const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
-export const directionAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+export { clamp, directionAngle, markGlyph } from '../../rendering/geometry.mjs'
 
 /** Positive camera yaw puts the camera east of the player, looking west. */
 export function stepIndex(index, width, height, key, yaw) {
@@ -116,6 +114,7 @@ export function survey(run) {
     width,
     height,
     tiles,
+    exitLabel: '出口',
     player: run.player,
     held: heldCausewayPlank(run),
     pickups: planks.map((_, i) => causewayPickupPath(run, i)),

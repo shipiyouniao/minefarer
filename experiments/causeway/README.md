@@ -7,7 +7,6 @@
 在仓库根目录完成常规的 `npm ci` 后，执行以下命令。
 
 ```sh
-npm ci --prefix experiments/causeway
 npm run dev
 ```
 

@@ -2,6 +2,25 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** ja interface messages. Keep keys aligned across locales. */
 export const jaMessages: MessageCatalog = {
+  'field.settings': '設定',
+  'field.controls': 'カメラと操作',
+  'field.mouse': '左ドラッグ',
+  'field.pan': '移動',
+  'field.rotate': '回転',
+  'field.north': '北を上に固定',
+  'field.heading': '視点に追従',
+  'field.mini': 'ミニマップ',
+  'field.music': 'BGM',
+  'field.effects': '効果音',
+  'field.top': '真上から見る',
+  'field.follow': '追従',
+  'field.resume': '探索に戻る',
+  'field.hint': 'ホイールでズーム、WASD でカメラ移動。F で追従、V で俯瞰に切り替えます。',
+  'field.touch':
+    '一本指で回転、二本指で移動やズーム。マスを長押しすると旗を立てたり、周囲をまとめて開いたりできます。',
+  'field.unavailable': '3D 表示を利用できないため、平面の盤面に切り替えました。',
+  'field.move': '青い石板はまだ開いていません。縁が光る石板を開き、光る門に向かいましょう。',
+  'field.open': '光っている数字を押しましょう。周囲 8 マスにある地雷の数を表しています。',
   'stage.skip': '演出をスキップ',
   'stage.cleared': '戦闘終了',
   'stage.crossed': '探索完了',

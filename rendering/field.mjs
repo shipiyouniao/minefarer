@@ -1,0 +1,281 @@
+import { Valley, terrainHeight } from './valley.mjs'
+import { CameraGesture } from './gesture.mjs'
+import { clamp } from './geometry.mjs'
+
+export const soundtrack = new URL('./riverbank.mp3', import.meta.url).href
+
+/** The board is replaced by each UI render. Keep one WebGL context, input owner and camera. */
+export function createField(hooks) {
+  const element = document.createElement('div')
+  element.className = 'field-surface'
+  element.setAttribute('aria-hidden', 'true')
+  const canvas = document.createElement('canvas')
+  const labels = document.createElement('canvas')
+  const tip = document.createElement('span')
+  tip.hidden = true
+  element.append(canvas, labels, tip)
+  const scene = new Valley(canvas, labels, redraw)
+  const follow = scene.followCenter.bind(scene)
+  scene.followCenter = () => {
+    const p = follow()
+    const target = scene.view.tiles[scene.view.lesson]
+    if (target && scene.w < 700) {
+      p.x = target.x
+      p.z = target.z
+    }
+    return p
+  }
+  const points = new Map()
+  const events = new AbortController()
+  let settings,
+    drag,
+    pinch,
+    hold,
+    hovered = null,
+    keyboard = null,
+    finish
+  function redraw() {
+    const t = scene.view.tiles[scene.view.lesson]
+    if (t) {
+      const p = scene.tileAnchor(t.i)
+      hooks.projected(t.i, p.x, p.y, (scene.h / scene.distance()) * 1.3)
+    }
+    const ctx = scene.ctx
+    const names = scene.view.tiles.filter((t) => t.title)
+    const size = clamp(scene.h * 0.017, 12, 22)
+    ctx.font = 'bold ' + size + 'px system-ui,sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const occupied = []
+    for (const tile of names) {
+      if (
+        tile.i === scene.view.player ||
+        scene.motion ||
+        (tile.i === scene.view.lesson && tile.icon === 'exit')
+      )
+        continue
+      const p = scene.screen(
+        tile.x,
+        terrainHeight(tile) + (tile.icon === 'treasure' ? 0.66 : 1.41),
+        tile.z,
+      )
+      const w = ctx.measureText(tile.title).width + 16,
+        h = size + 10
+      const x = p.x,
+        y = p.y - h / 2 - 2
+      if (
+        !p.visible ||
+        x - w / 2 < 4 ||
+        y - h / 2 < 4 ||
+        x + w / 2 > scene.w - 4 ||
+        y + h / 2 > scene.h - 4
+      )
+        continue
+      if (
+        occupied.some(
+          (other) => Math.abs(other.x - x) < (other.w + w) / 2 + 2 && Math.abs(other.y - y) < h + 3,
+        )
+      )
+        continue
+      if (
+        scene.labelHits.some(
+          (other) =>
+            Math.abs(other.x - x) < other.w + w / 2 && Math.abs(other.y - y) < other.h + h / 2,
+        )
+      )
+        continue
+      occupied.push({ x, y, w })
+      ctx.beginPath()
+      ctx.roundRect(x - w / 2, y - h / 2, w, h, 7)
+      ctx.fillStyle = '#182840e8'
+      ctx.fill()
+      ctx.strokeStyle = '#efc886'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.fillStyle = '#fff2ce'
+      ctx.fillText(tile.title, x, y)
+      scene.labelHits.push({ index: tile.i, x, y, w: w / 2, h: h / 2 })
+    }
+    hooks.changed()
+  }
+  function hover(i) {
+    hovered = i
+    const lesson = scene.view.lesson
+    const marks = scene.view.tiles.filter((t) => t.scope).map((t) => t.i)
+    scene.highlight(i ?? keyboard, [], lesson != null ? [lesson] : [], marks, '#ffe09b')
+  }
+  function reset() {
+    points.clear()
+    drag = pinch = null
+    scene.panKeys.clear()
+    clearTimeout(hold)
+    canvas.classList.remove('dragging')
+    tip.hidden = true
+    if (hovered !== null) hover(null)
+  }
+  function coords(p) {
+    const box = canvas.getBoundingClientRect()
+    return { x: p.clientX - box.left, y: p.clientY - box.top }
+  }
+  function pair() {
+    const [a, b] = [...points.values()]
+    return {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)),
+    }
+  }
+  function pick(p) {
+    if (!scene.view || !scene.labelHits || !scene.w) return null
+    return scene.pick(p.x, p.y)
+  }
+  canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.onpointerdown = (e) => {
+    if (hooks.blocked()) return
+    canvas.setPointerCapture(e.pointerId)
+    const p = coords(e)
+    points.set(e.pointerId, p)
+    tip.hidden = true
+    clearTimeout(hold)
+    if (points.size > 1) {
+      drag = null
+      pinch = pair()
+      return
+    }
+    const index = pick(p)
+    drag = new CameraGesture(e, index, settings.leftPan)
+    // Use canvas coordinates for the ray pair even inside a non-fullscreen game panel.
+    const box = canvas.getBoundingClientRect()
+    drag.moveView = {
+      pan: (a, b) =>
+        scene.pan({ x: a.x - box.left, y: a.y - box.top }, { x: b.x - box.left, y: b.y - box.top }),
+      orbit: (x, y) => scene.orbit(x, y),
+    }
+    drag.previous = { x: e.clientX, y: e.clientY }
+    if (index != null && e.pointerType !== 'mouse')
+      hold = setTimeout(() => {
+        if (drag && !drag.used && !hooks.blocked()) {
+          drag.used = true
+          hooks.activate(index, true)
+        }
+      }, 475)
+  }
+  canvas.onpointermove = (e) => {
+    if (hooks.blocked()) return
+    const p = coords(e)
+    if (points.has(e.pointerId)) {
+      points.set(e.pointerId, p)
+      if (points.size === 2 && pinch) {
+        const next = pair()
+        scene.zoom(Math.log(pinch.d / next.d))
+        scene.pan(pinch, next)
+        pinch = next
+      } else if (drag) {
+        const q = { x: e.clientX, y: e.clientY }
+        drag.move(drag.moveView, drag.previous, q)
+        drag.previous = q
+        if (drag.used) {
+          clearTimeout(hold)
+          canvas.classList.add('dragging')
+          if (hovered != null) hover(null)
+        }
+      }
+      return
+    }
+    if (points.size || e.pointerType !== 'mouse' || scene.motion) return
+    const index = pick(p)
+    if (index !== hovered) hover(index)
+    const text = scene.view.tiles[index]?.title
+    tip.hidden = !text
+    if (text) {
+      tip.textContent = text
+      tip.style.left = clamp(p.x + 14, 4, scene.w - tip.offsetWidth - 4) + 'px'
+      tip.style.top = Math.max(5, p.y - tip.offsetHeight - 12) + 'px'
+    }
+  }
+  canvas.onpointerleave = () => {
+    if (!points.size) reset()
+  }
+  canvas.onpointerup = (e) => {
+    const tap = drag?.isTap(e) ? drag.i : null
+    reset()
+    if (tap != null && !hooks.blocked()) hooks.activate(tap, e.button === 2)
+  }
+  canvas.onpointercancel = reset
+  canvas.onlostpointercapture = (e) => {
+    if (points.has(e.pointerId)) reset()
+  }
+  canvas.onwheel = (e) => {
+    if (hooks.blocked()) return
+    e.preventDefault()
+    scene.zoom(clamp(e.deltaY * 0.0014, -0.25, 0.25))
+  }
+  canvas.addEventListener('webglcontextlost', reset, { signal: events.signal })
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      scene.dirty = true
+    },
+    { signal: events.signal },
+  )
+  window.addEventListener('blur', reset, { signal: events.signal })
+  return {
+    element,
+    get top() {
+      return scene.top
+    },
+    get follow() {
+      return scene.follow
+    },
+    draw(frame, options) {
+      settings = options
+      const same = scene.view?.id === frame.id
+      if (!same) keyboard = null
+      reset()
+      finish?.()
+      scene.motion = null
+      scene.resize()
+      scene.draw(frame, same)
+      if (same && scene.follow && frame.lesson !== null && scene.w < 700)
+        scene.focus.copy(scene.followCenter())
+      if (!same) {
+        scene.pitch = 55
+        scene.yaw = -0.12
+        scene.offset = frame.width < 14 ? -0.21 : 0
+        scene.focus.copy(scene.followCenter())
+      }
+      hover(null)
+    },
+    walk(path) {
+      reset()
+      if (path.length < 2) return Promise.resolve()
+      return new Promise((resolve) => {
+        finish = () => {
+          finish = null
+          resolve()
+        }
+        scene.walk(path, finish)
+      })
+    },
+    face(action) {
+      if (action === 'follow') scene.track()
+      else if (action === 'top') scene.overview()
+      else scene.zoom(action === 'in' ? -0.18 : 0.18)
+    },
+    pan(key, held) {
+      if (held) scene.panKeys.add(key)
+      else scene.panKeys.delete(key)
+    },
+    focus(index) {
+      keyboard = index
+      hover(null)
+    },
+    dispose() {
+      events.abort()
+      reset()
+      finish?.()
+      scene.dispose()
+      element.remove()
+    },
+  }
+}

@@ -1,7 +1,7 @@
 import { readSettings, fieldPreferences, FieldAudio } from './settings.mjs'
 import { backpack, packTotals } from './backpack.mjs'
-import { Valley } from './valley.mjs'
-import { CameraGesture } from './gesture.mjs'
+import { Valley } from '../../rendering/valley.mjs'
+import { CameraGesture } from '../../rendering/gesture.mjs'
 import {
   survey,
   intent,

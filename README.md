@@ -12,7 +12,7 @@
 
 **Chapter Two.** Updates land on the development preview before milestone releases. Cross into [Reedbank Camp](docs/chapter-two-opening.md), then investigate the stopped ferry through **[Reed Channels](docs/chapter-two-reed-channels.md)**, where sluices control broad-bank tidal movement. **[Pressure Cove](docs/chapter-two-pressure-cove.md)** combines Minesweeper with continuous sailing routes. **[Broken Causeway](docs/chapter-two-broken-causeway.md)** continues across three authored island maps: carry and recover short/long planks, deduce safe landings and connect a route upstream. Clearing each stage unlocks its independently generated counterpart in Recollection. The optional **[A Bell on the Water](docs/sunken-bell-cove.md)** side story adds Driftwood Bank, four escalating boat-dispatch puzzles, a Minesweeper-based Wreckback Crab encounter, permanent Pilot Bell equipment and a restored pier. Three of the chapter's five planned main exploration stages are implemented; the remaining two and chapter finale are not yet playable. The long-term 40–50 hour campaign target is a plan, not the length of the current game.
 
-**Recollection.** Light the camp's pier lantern, choose a difficulty and select unlocked exploration mechanics and boss families. Generated ordinary minefields, relays and power-routing rooms vary between runs. Selected bosses are drawn without replacement until the pool is exhausted. Both camps share supplies, professions, equipment, titles and ordinary missions/achievements; Recollection and story stages keep independent attempts. Paused older expeditions remain resumable through the lantern. There is no separate legacy roguelite preparation menu or temporary camp entrance.
+**Recollection.** Light the camp's pier lantern, choose a difficulty and select unlocked exploration mechanics and boss families. Generated ordinary minefields, relays and power-routing rooms vary between runs. Selected bosses are drawn without replacement until the pool is exhausted. Both camps share supplies, professions, equipment, titles and ordinary missions/achievements; Recollection and story stages keep independent attempts. The WebGL trial starts with a fresh adventure slot. Previous browser saves are left intact. New paused expeditions resume through the lantern. There is no separate legacy roguelite preparation menu or temporary camp entrance.
 
 **Free play.** Classic Minesweeper, mine-exclusive [Twin boards](docs/game-modes.md), [Sonar](docs/sonar.md) and [Survey](docs/survey.md) are independent puzzle sessions. Sonar reveals the center and clarifies numbers within the scanned area without opening its other covered cells. Free play does not require campaign progression or a camp loadout.
 
@@ -27,6 +27,8 @@ Walk to a facility to open its modal over the camp board. Close it to visit anot
 [Profession skills](docs/profession-skills.md), [missions and achievements](docs/milestones.md), [titles](docs/title-builds.md), [pricing](docs/camp-progression.md) and [reward rules](docs/expedition-rewards.md) describe the existing systems. The optional mine rescue grants a new profession and a permanent camp resident; ending rewards are acknowledged separately from the conversation. One-time settlements and claims remain persistent across reloads.
 
 ## Interaction and presentation
+
+Open Adventure to play the prologue in WebGL. Click a stone to approach it, right-click or hold to flag or open neighbors. Drag to pan, right-drag to orbit, and scroll to zoom. Use F to follow, V for overhead, and Settings to swap drag controls or switch between English, Chinese and Japanese. Browsers without WebGL 2 use the accessible flat board.
 
 Explore the world through connected boards and a World / Region / Local area atlas with zoom, dragging and named landmarks. Map inspection does not teleport the player. Stage entrances have physical locations and objective prerequisites.
 
@@ -119,7 +121,7 @@ Open **http://127.0.0.1:5173/minefarer/**. The development command performs the 
 | `npm audit`                     | Check the installed dependency tree for known advisories.                          |
 | `npm run bench:types`           | Run the real-project and synthetic type-checking experiments.                      |
 
-There are no runtime npm dependencies. The compilers, Vite, Node type definitions, and Prettier are development dependencies.
+Three.js powers the adventure renderer and loads on demand. The compilers, Vite, Node type definitions and Prettier are development dependencies.
 
 ## Comparing the old and native build workflows
 

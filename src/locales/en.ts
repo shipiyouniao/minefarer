@@ -2,6 +2,26 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** en interface messages. Keep keys aligned across locales. */
 export const enMessages: MessageCatalog = {
+  'field.settings': 'Settings',
+  'field.controls': 'Camera & controls',
+  'field.mouse': 'Left drag',
+  'field.pan': 'Pan',
+  'field.rotate': 'Rotate',
+  'field.north': 'North up',
+  'field.heading': 'Camera up',
+  'field.mini': 'Minimap',
+  'field.music': 'Music',
+  'field.effects': 'Sound effects',
+  'field.top': 'Overhead',
+  'field.follow': 'Follow traveler',
+  'field.resume': 'Resume',
+  'field.hint': 'Scroll to zoom, WASD to pan. F follows the traveler. V toggles overhead view.',
+  'field.touch':
+    'Drag to rotate. Pan or zoom with two fingers. Hold a tile to flag or open its neighbors.',
+  'field.unavailable': '3D is unavailable. Using the flat board.',
+  'field.move': 'Blue stones are covered. Open the bright-edged ones to reach the glowing gate.',
+  'field.open':
+    'Select the highlighted number. It tells you how many mines are in the eight surrounding tiles.',
   'stage.skip': 'Skip scene',
   'stage.cleared': 'Battle over',
   'stage.crossed': 'Stage clear',

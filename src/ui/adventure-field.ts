@@ -1,0 +1,208 @@
+import { message } from '../i18n.js'
+import type { Language } from '../types/localization.js'
+import type { Field, FieldFrame } from '../types/field.js'
+import type { SoundEffects } from '../types/audio.js'
+import { FieldPreferences } from './field-settings.js'
+
+/** Keep one camera alive between updates, including rerenders caused by changing locale. */
+export class AdventureField {
+  private readonly root: HTMLElement
+  private readonly preferences: FieldPreferences
+  private readonly events = new AbortController()
+  private readonly locked: () => boolean
+  private view: Field | null = null
+  private language: Language
+  private frame: FieldFrame | null = null
+  private stage: HTMLElement | null = null
+  private anchor: HTMLElement | null = null
+  private unavailable = false
+  private readonly ready: () => void
+
+  /** Load 3D assets only for the selected adventure. Keep the keyboard board as the fallback. */
+  constructor(
+    root: HTMLElement,
+    language: Language,
+    sounds: SoundEffects,
+    translate: (l: Language) => void,
+    activate: (i: number, secondary: boolean) => void,
+    locked: () => boolean,
+    ready: () => void,
+  ) {
+    this.root = root
+    this.language = language
+    this.locked = locked
+    this.ready = ready
+    this.preferences = new FieldPreferences(
+      root,
+      sounds,
+      translate,
+      () => this.draw(),
+      () => root.querySelector<HTMLButtonElement>('[data-story-action="sound"]')?.click(),
+    )
+    const options = { signal: this.events.signal }
+    root.addEventListener(
+      'click',
+      (e) => {
+        const action =
+          e.target instanceof Element
+            ? e.target.closest<HTMLElement>('[data-field-action]')?.dataset['fieldAction']
+            : null
+        if (!action || this.locked()) return
+        if (action === 'settings') this.preferences.show(this.language)
+        if (action === 'follow' || action === 'top' || action === 'in' || action === 'out')
+          this.view?.face(action)
+      },
+      options,
+    )
+    root.addEventListener(
+      'focusin',
+      (e) => {
+        const id = e.target instanceof HTMLElement ? e.target.dataset['storyCell'] : undefined
+        if (this.view) this.view.focus(id === undefined ? null : Number(id))
+      },
+      options,
+    )
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (
+          !this.view ||
+          event.defaultPrevented ||
+          this.locked() ||
+          event.altKey ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLSelectElement ||
+          event.target instanceof HTMLTextAreaElement
+        )
+          return
+        const key = event.code
+        if (['KeyA', 'KeyS', 'KeyD', 'KeyW'].includes(key)) this.view.pan(key, true)
+        else if (!event.repeat && (key === 'KeyF' || key === 'KeyV'))
+          this.view.face(key === 'KeyF' ? 'follow' : 'top')
+        else if (!event.repeat && key === 'KeyM')
+          this.root.querySelector<HTMLButtonElement>('[data-story-action="map"]')?.click()
+        else return
+        event.preventDefault()
+      },
+      options,
+    )
+    window.addEventListener('keyup', (event) => this.view?.pan(event.code, false), options)
+    void import('@minefarer/field')
+      .then((module) => {
+        if (this.events.signal.aborted) return
+        this.preferences.music(module.soundtrack)
+        if (!window.WebGL2RenderingContext) {
+          this.unavailable = true
+          this.draw()
+          return
+        }
+        this.view = module.createField({
+          activate,
+          blocked: locked,
+          projected: this.project,
+          changed: this.sync,
+        })
+        this.draw()
+        this.ready()
+      })
+      .catch((error) => {
+        if (this.events.signal.aborted) return
+        console.warn('Unable to initialize the adventure renderer', error)
+        this.unavailable = true
+        this.view?.dispose()
+        this.view = null
+        this.draw()
+      })
+  }
+
+  /** Bind translated controls to a replacement panel before mounting the dialogue or lesson. */
+  mount(stage: HTMLElement, frame: FieldFrame, l: Language): void {
+    this.stage = stage
+    this.frame = frame
+    this.language = l
+    const bar = document.createElement('div')
+    bar.className = 'field-tools'
+    const controls = [
+      [
+        'settings',
+        message(l, 'field.settings'),
+        '<circle cx="12" cy="12" r="3"/><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3.5-1.5 2v3.4l1.5 2-2 3.5-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.5 1.5-2v-3.4l-1.5-2 2-3.5 2 .2z"/>',
+      ],
+      [
+        'follow',
+        message(l, 'field.follow') + ' · F',
+        '<circle cx="12" cy="12" r="7"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/><circle cx="12" cy="12" r="1"/>',
+      ],
+      [
+        'top',
+        message(l, 'field.top') + ' · V',
+        '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+      ],
+      ['in', '+', '<path d="M5 12h14M12 5v14"/>'],
+      ['out', '−', '<path d="M5 12h14"/>'],
+    ]
+    bar.innerHTML = controls
+      .map(
+        ([id, label, shape]) =>
+          `<button type="button" data-field-action="${id}" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${shape}</svg></button>`,
+      )
+      .join('')
+    stage.append(bar)
+    this.anchor = document.createElement('span')
+    this.anchor.className = 'field-anchor'
+    if (frame.lesson !== null) this.anchor.dataset['fieldTarget'] = String(frame.lesson)
+    stage.append(this.anchor)
+    this.draw()
+  }
+
+  /** Attach after the old markup has been removed, then remeasure at the new viewport size. */
+  private draw(): void {
+    if (!this.frame || !this.stage) return
+    this.root.classList.toggle('in-field', !!this.view)
+    if (this.unavailable) {
+      const fallback = document.createElement('small')
+      fallback.textContent = message(this.language, 'field.unavailable')
+      if (!this.stage.querySelector('.field-tools small'))
+        this.stage.querySelector('.field-tools')?.append(fallback)
+      return
+    }
+    if (!this.view) return
+    if (this.view.element.parentElement !== this.stage) this.stage.prepend(this.view.element)
+    this.view.draw(this.frame, this.preferences.settings)
+  }
+
+  /** Position the coaching bubble above a camera-projected tile, even during a drag. */
+  private readonly project = (_i: number, x: number, y: number, size: number): void => {
+    if (!this.anchor || !this.stage) return
+    const rect = this.anchor.style
+    rect.left = x + 'px'
+    rect.top = y + 'px'
+    rect.width = rect.height = size + 'px'
+    this.stage.dispatchEvent(new Event('project-lesson'))
+  }
+
+  /** Keep toggle states independent of the active keyboard layout. */
+  private readonly sync = (): void => {
+    if (!this.view) return
+    for (const action of ['top', 'follow'] as const) {
+      const b = this.stage?.querySelector(`[data-field-action="${action}"]`)
+      const v = String(this.view[action])
+      if (b?.getAttribute('aria-pressed') !== v) b?.setAttribute('aria-pressed', v)
+    }
+  }
+
+  /** Use the ordinary board animation when 3D is unavailable. */
+  walk(path: readonly number[]): Promise<void> | undefined {
+    return this.view?.walk(path)
+  }
+
+  /** Cancel pending resource loads and release the entire scene on navigation. */
+  dispose(): void {
+    this.events.abort()
+    this.view?.dispose()
+    this.preferences.dispose()
+    this.root.classList.remove('in-field')
+  }
+}

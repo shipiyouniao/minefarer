@@ -11,7 +11,7 @@ import {
   diamond,
   glass,
   mat,
-} from '../valley.mjs'
+} from '../../../rendering/valley.mjs'
 
 const dummy = new T.Object3D(),
   color = new T.Color()

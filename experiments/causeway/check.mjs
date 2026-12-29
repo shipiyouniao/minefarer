@@ -15,7 +15,7 @@ import {
   markGlyph,
 } from './model.mjs'
 import { playRiverLoop, readSettings } from './settings.mjs'
-import { traveler } from './traveler.mjs'
+import { traveler } from '../../rendering/traveler.mjs'
 import {
   Box3,
   PerspectiveCamera,
@@ -27,8 +27,8 @@ import {
   BoxGeometry,
   MeshBasicMaterial,
 } from 'three'
-import { CameraGesture } from './gesture.mjs'
-import { Valley } from './valley.mjs'
+import { CameraGesture } from '../../rendering/gesture.mjs'
+import { Valley } from '../../rendering/valley.mjs'
 import { drawChart, practiceAtlas } from './charts.mjs'
 import { backpack, packTotals } from './backpack.mjs'
 

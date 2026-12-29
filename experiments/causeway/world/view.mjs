@@ -1,4 +1,4 @@
-import { Valley, terrainHeight } from '../valley.mjs'
+import { Valley, terrainHeight } from '../../../rendering/valley.mjs'
 import { clamp } from '../model.mjs'
 import { Stream } from './stream.mjs'
 import { width, height } from './land.mjs'

@@ -20,7 +20,13 @@ async function dialogue(page) {
 async function guide(page, step, index) {
   const card = page.locator(`[data-story-lesson="${step}"]`)
   await card.waitFor({ state: 'visible' })
-  await page.locator(`[data-story-cell="${index}"]`).scrollIntoViewIfNeeded()
+  await page.locator('.field-surface canvas').first().waitFor()
+  await page.waitForFunction(
+    (i) =>
+      document.querySelector('.field-anchor')?.dataset.fieldTarget === String(i) &&
+      document.querySelector('.field-anchor').offsetWidth > 0,
+    index,
+  )
   await page.waitForTimeout(80)
   const geometry = await card.evaluate((element) => {
     const box = element.getBoundingClientRect()
@@ -33,7 +39,7 @@ async function guide(page, step, index) {
       dock: dock.top,
       visible: !element.hidden,
       fits: element.querySelector('p').getBoundingClientRect().bottom <= box.bottom - 5,
-      targetIndex: document.querySelector('.campaign-lesson-target').dataset.storyCell,
+      targetIndex: document.querySelector('.campaign-lesson-target').dataset.fieldTarget,
       overlap:
         box.left < target.right &&
         box.right > target.left &&
@@ -54,10 +60,11 @@ async function guide(page, step, index) {
 
 /** Send an actual held touch to exercise the same pointer lifecycle as a phone. */
 async function mark(page, index, touch) {
-  const target = page.locator(`[data-story-cell="${index}"]`)
-  if (!touch) return target.click({ button: 'right' })
-
-  const bounds = await target.boundingBox()
+  const bounds = await page.locator(`.field-anchor[data-field-target="${index}"]`).boundingBox()
+  if (!touch)
+    return page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, {
+      button: 'right',
+    })
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
@@ -90,8 +97,10 @@ try {
     await page.screenshot({
       path: `.native/story-lesson-screenshots/${language}-${width}-inspect.png`,
     })
-    if (touch) await page.locator('[data-story-cell="12"]').tap()
-    else await page.locator('[data-story-cell="12"]').click()
+    const inspect = await page.locator('.field-anchor').boundingBox()
+    const pointer = touch ? page.touchscreen : page.mouse
+    if (touch) await pointer.tap(inspect.x + inspect.width / 2, inspect.y + inspect.height / 2)
+    else await pointer.click(inspect.x + inspect.width / 2, inspect.y + inspect.height / 2)
     await dialogue(page)
     await guide(page, 'flag', 22)
 
@@ -124,7 +133,7 @@ try {
     })
 
     for (const index of [32, 34]) {
-      await page.locator(`[data-story-cell="${index}"]`).click()
+      await page.locator(`[data-story-cell="${index}"]`).press('Enter')
       await dialogue(page)
     }
     await page.locator('[data-story-scene="trail"]').waitFor()

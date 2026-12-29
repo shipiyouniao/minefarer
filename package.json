@@ -35,5 +35,8 @@
     "typescript": "7.0.2",
     "typescript-legacy": "npm:typescript@6.0.3",
     "vite": "^8.2.2"
+  },
+  "dependencies": {
+    "three": "0.180.0"
   }
 }

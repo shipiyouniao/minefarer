@@ -108,6 +108,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
   const number = cell.visibility === 'revealed' && !cell.mine ? cell.adjacent : 0
   let label = covered ? message(language, 'story.covered') : message(language, 'story.safe')
   let content = ''
+  let fieldIcon = ''
   if (triggered) {
     label = message(language, 'story.pulse')
     content = icon('flag')
@@ -121,6 +122,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
   ) {
     label = signalCopy(language).nia
     content = niaImage()
+    fieldIcon = 'resident'
   } else if (
     !run &&
     camp.id === 'camp' &&
@@ -129,6 +131,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
   ) {
     label = message(language, 'rail.toma')
     content = tomaImage()
+    fieldIcon = 'resident'
   } else if (
     run?.board.scene.id === 'quarry-yard' &&
     index === RESCUE_GATE &&
@@ -136,6 +139,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
   ) {
     label = message(language, 'rail.title')
     content = cartImage()
+    fieldIcon = 'stage'
   } else if (wreckGate) {
     const restored = state.progress.facts?.includes('wreck-silenced')
     label = restored ? message(language, 'convoy.restored') : campaignName(language, 'wreck-harbor')
@@ -222,6 +226,24 @@ function cellTemplate(state: StoryViewState, index: number): string {
     content = `<span class="story-clue">${cell.adjacent}</span>`
   }
 
+  if (!fieldIcon) {
+    if (site) fieldIcon = site.destination
+    else if (treasure) fieldIcon = 'treasure'
+    else if (control) fieldIcon = run?.operated.includes(index) ? 'winch-off' : 'winch'
+    else if (
+      wreckGate ||
+      causewayGate ||
+      pressureGate ||
+      ferryGate ||
+      bastionGate ||
+      waterwayGate ||
+      ridgeGate ||
+      (board.scene.id === 'tower-landing' && exit)
+    )
+      fieldIcon = 'stage'
+    else if (portal || exit || entrance || quarryGate) fieldIcon = 'exit'
+  }
+  const fieldTitle = label
   if (
     number &&
     (site ||
@@ -245,7 +267,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
 
   const name = `${Math.floor(index / board.game.config.width) + 1}, ${(index % board.game.config.width) + 1}: ${label}`
 
-  return `<button class="story-cell ${board.scene.bridge?.includes(index) ? 'story-bridge-plank' : ''} ${covered ? 'is-covered' : 'is-open'} ${flagged ? 'is-flagged' : ''} ${triggered ? 'is-triggered' : ''} ${lit ? 'is-teaching' : ''} ${scoped ? 'is-scope' : ''} ${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? 'is-site' : ''}" ${control ? `data-story-mechanism="${index}" data-operated="${!!run?.operated.includes(index)}"` : ''} data-number="${number}" data-cell="${index}" data-story-cell="${index}" ${site ? `data-story-facility="${site.destination}"` : ''} tabindex="${index === state.player ? 0 : -1}" aria-label="${escapeHtml(name)}" ${run?.phase === 'fallen' ? 'disabled' : ''}>${content}${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? `<span class="story-site-label">${label}</span>` : ''}</button>`
+  return `<button class="story-cell ${board.scene.bridge?.includes(index) ? 'story-bridge-plank' : ''} ${covered ? 'is-covered' : 'is-open'} ${flagged ? 'is-flagged' : ''} ${triggered ? 'is-triggered' : ''} ${lit ? 'is-teaching' : ''} ${scoped ? 'is-scope' : ''} ${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? 'is-site' : ''}" ${control ? `data-story-mechanism="${index}" data-operated="${!!run?.operated.includes(index)}"` : ''} data-number="${number}" data-cell="${index}" data-story-cell="${index}" ${fieldIcon ? `data-field-icon="${fieldIcon}" data-field-title="${escapeHtml(fieldTitle)}"` : ''} ${site ? `data-story-facility="${site.destination}"` : ''} tabindex="${index === state.player ? 0 : -1}" aria-label="${escapeHtml(name)}" ${run?.phase === 'fallen' ? 'disabled' : ''}>${content}${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? `<span class="story-site-label">${label}</span>` : ''}</button>`
 }
 
 /** A single movable overlay keeps the chibi traveler above cell edges and clues. */
