@@ -834,7 +834,7 @@ export class StoryApp implements MountedGame {
   /** Keep the existing field and camera alive through a loadout swap. */
   private openGear(forge: boolean): void {
     if (this.moving || this.panel || this.root.querySelector('dialog[open]')) return
-    gearSheet(this.root, this.language, this.session.camp, forge, this.sounds, () => {
+    gearSheet(this.root, this.language, this.session.camp, forge, this.sounds, this.field, () => {
       if (!this.listeners.signal.aborted) this.render()
     })
   }

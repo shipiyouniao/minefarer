@@ -155,10 +155,12 @@ export function createField(hooks, initial) {
     if (!scene.view || !scene.labelHits || !scene.w) return null
     return scene.pick(p.x, p.y)
   }
+  // The sheet owns the canvas while open. Only turntable gestures pass through the modal.
+  const blocked = () => !scene.portrait && hooks.blocked()
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointerdown = (e) => {
     element.parentElement?.querySelector('.field-choice')?.remove()
-    if (hooks.blocked()) return
+    if (blocked()) return
     canvas.setPointerCapture(e.pointerId)
     const p = coords(e)
     points.set(e.pointerId, p)
@@ -169,8 +171,9 @@ export function createField(hooks, initial) {
       pinch = pair()
       return
     }
-    const index = pick(p)
+    const index = scene.portrait ? null : pick(p)
     drag = new CameraGesture(e, index, settings.leftPan)
+    if (scene.portrait) drag.pan = false
     // Use canvas coordinates for the ray pair even inside a non-fullscreen game panel.
     const box = canvas.getBoundingClientRect()
     drag.moveView = {
@@ -188,14 +191,14 @@ export function createField(hooks, initial) {
       }, 475)
   }
   canvas.onpointermove = (e) => {
-    if (hooks.blocked()) return
+    if (blocked()) return
     const p = coords(e)
     if (points.has(e.pointerId)) {
       points.set(e.pointerId, p)
       if (points.size === 2 && pinch) {
         const next = pair()
         scene.zoom(Math.log(pinch.d / next.d))
-        scene.pan(pinch, next)
+        if (!scene.portrait) scene.pan(pinch, next)
         pinch = next
       } else if (drag) {
         const q = { x: e.clientX, y: e.clientY }
@@ -209,7 +212,7 @@ export function createField(hooks, initial) {
       }
       return
     }
-    if (points.size || e.pointerType !== 'mouse' || scene.motion) return
+    if (scene.portrait || points.size || e.pointerType !== 'mouse' || scene.motion) return
     const index = pick(p)
     if (index !== hovered) hover(index)
     const text = scene.view.tiles[index]?.tip ?? scene.view.tiles[index]?.title
@@ -233,7 +236,7 @@ export function createField(hooks, initial) {
     if (points.has(e.pointerId)) reset()
   }
   canvas.onwheel = (e) => {
-    if (hooks.blocked()) return
+    if (blocked()) return
     e.preventDefault()
     scene.zoom(clamp(e.deltaY * 0.0014, -0.25, 0.25))
   }
@@ -291,6 +294,22 @@ export function createField(hooks, initial) {
         scene.walk(path, finish)
       })
     },
+    portrait(slot, worn) {
+      if (!scene.view.world) return
+      reset()
+      if (slot && !scene.portrait) {
+        scene.previewIn(slot)
+        for (const model of scene.combat.models.values()) model.root.visible = false
+      } else if (!slot && scene.portrait) {
+        scene.previewIn(null)
+        scene.combat.sync(scene.view.world.animals)
+      }
+      scene.equip(worn)
+      scene.dirty = true
+    },
+    turnPortrait(direction) {
+      if (scene.portrait) scene.orbit(direction * 78, 0)
+    },
     clash(state) {
       reset()
       scene.combat?.show(state)
@@ -344,6 +363,7 @@ export function createField(hooks, initial) {
       hover(null)
     },
     dispose() {
+      if (scene.portrait) scene.previewIn(null)
       events.abort()
       reset()
       finish?.()

@@ -32,7 +32,7 @@ Walk to a facility to open its modal over the camp board. Close it to visit anot
 
 ## Interaction and presentation
 
-Both towns have a walkable shop, a forge, a guild, a notice hall, an archive, an outfitter and an inn. Use the town directory to walk to a door. Step inside to meet the keeper. Forged weapons, body armor and boots use separate slots from the expedition tools. Each quest shows a suggested level alongside your level, experience progress and the one-time reward. You can take a quest at any level.
+Both towns have a walkable shop, a forge, a guild, a notice hall, an archive, an outfitter and an inn. Use the town directory to walk to a door. Step inside to meet the keeper. Open the bag under the minimap to rotate your traveler, check attributes and swap forged gear without moving the world camera. Forged weapons, body armor and boots use separate slots from the expedition tools. Each quest shows a suggested level alongside your level, experience progress and the one-time reward. You can take a quest at any level.
 
 Four species roam the two regions. Some defend their territory, others chase for a short distance. Select an animal or its nameplate to approach it, or use Tab to focus nearby wildlife and press Enter. Echo foxes follow noisy approaches and wake rays rush straight down open lanes. Read the next move before choosing a strike, dodge or species-specific trick. Withdraw to return safely. Victory grants supplies and level-adjusted experience, while defeat costs a heart. A den repopulates after three victories elsewhere.
 

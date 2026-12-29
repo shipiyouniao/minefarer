@@ -79,6 +79,7 @@ export class Journey extends WorldView {
   }
   animate(now, dt) {
     Valley.prototype.animate.call(this, now, dt)
+    if (this.portrait) return
     this.combat.animate(now)
     const at = index(Math.round(this.hero.position.x), Math.round(this.hero.position.z))
     const room = this.view.tiles[at]?.plot?.shop
@@ -124,6 +125,7 @@ export class Journey extends WorldView {
     this.focus.set(a, 0, b)
   }
   updateCamera(dt) {
+    if (this.portrait) return super.updateCamera(dt)
     if (this.combat?.current) return this.combat.frame()
     super.updateCamera(dt)
     if (!this.follow) return

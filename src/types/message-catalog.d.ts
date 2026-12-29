@@ -145,6 +145,9 @@ export interface MessageCatalog {
   readonly 'field.lanternTide': string
   readonly 'field.lanternCrab': string
   readonly 'field.yourRank': string
+  readonly 'field.turnLeft': string
+  readonly 'field.turnRight': string
+  readonly 'field.turnView': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

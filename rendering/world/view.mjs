@@ -49,6 +49,7 @@ export class WorldView extends Valley {
     )
   }
   zoom(delta) {
+    if (this.portrait) return super.zoom(delta)
     this.offset = clamp(this.offset + delta, -1, 0.93)
     this.dirty = true
   }
@@ -316,6 +317,8 @@ export class WorldView extends Valley {
     if (!this.motion && this.distance() < 32) this.paintSigns()
   }
   frame(now) {
+    // While the traveler is on the stand, leave the world chunk pool untouched.
+    if (this.portrait) return super.frame(now)
     this.frameHandle = requestAnimationFrame(this.frame)
     if (!this.view || document.hidden || (this.blocked && !this.mapPreview) || !this.w || !this.h)
       return
