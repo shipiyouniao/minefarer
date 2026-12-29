@@ -519,8 +519,11 @@ button:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
 }
-button:active:not(:disabled) {
+button:active:not(:disabled):not(dialog button) {
   transform: translateY(1px);
+}
+dialog button:active:not(:disabled) {
+  filter: brightness(1.2);
 }
 button:disabled {
   opacity: 0.5;

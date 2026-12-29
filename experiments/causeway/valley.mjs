@@ -369,7 +369,7 @@ function tileGeometry(b, t, y) {
   } else {
     add(
       slab,
-      ['#eed9aa', '#f0dfbb', '#eddcb9', '#ead6ab'][(x + z * 3) % 4],
+      t.tint ?? ['#eed9aa', '#f0dfbb', '#eddcb9', '#ead6ab'][(x + z * 3) % 4],
       x,
       y - 0.106,
       z,
@@ -576,6 +576,7 @@ export class Valley {
     this.pickShape = new T.BoxGeometry(1, 1, 1)
     this.picker = new T.InstancedMesh(this.pickShape, glass, 600)
     this.focus = new T.Vector3()
+    this.panKeys = new Set()
     this.aim = new T.Vector3()
     this.hero.rotation.y = -0.08
     this.yaw = -0.5
@@ -630,20 +631,12 @@ export class Valley {
     }
     this.sinking.count = 0
     if (!sameFloor || !prev) this.changed = new Map()
-    if (sameFloor && prev && !this.reduced)
-      for (const t of tiles) {
-        if (prev.tiles[t.i]?.kind === 'closed' && t.kind === 'open') {
-          this.changed.set(
-            t.i,
-            performance.now() +
-              Math.min(
-                130,
-                Math.hypot(tiles[view.player].x - t.x, tiles[view.player].z - t.z) * 24,
-              ),
-          )
-        }
-      }
     const here = tiles[view.player]
+    if (sameFloor && prev && !this.reduced)
+      this.openStones(
+        tiles.filter((t) => prev.tiles[t.i]?.kind === 'closed' && t.kind === 'open'),
+        here,
+      )
     this.hero.position.set(here.x, terrainHeight(here), here.z)
     if (!prev || !sameFloor) this.focus.copy(this.followCenter())
     this.picker.count = tiles.length
@@ -814,10 +807,24 @@ export class Valley {
     const a = this.groundPoint(from),
       b = this.groundPoint(to)
     if (!a || !b) return
+    this.shiftFocus(a.x - b.x, a.z - b.z)
+  }
+  shiftFocus(x, z) {
     this.follow = false
-    this.focus.x = clamp(this.focus.x + a.x - b.x, 0, this.view.width - 1)
-    this.focus.z = clamp(this.focus.z + a.z - b.z, 0, this.view.height - 1)
+    this.focus.x = clamp(this.focus.x + x, 0, this.view.width - 1)
+    this.focus.z = clamp(this.focus.z + z, 0, this.view.height - 1)
     this.dirty = true
+  }
+  panWithKeys(dt) {
+    const keys = this.panKeys
+    if (!keys?.size || this.portrait) return
+    const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
+    const z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
+    if (!x && !z) return
+    const step = (this.distance() * 0.85 * Math.min(0.05, dt)) / Math.hypot(x, z)
+    const c = Math.cos(this.yaw),
+      s = Math.sin(this.yaw)
+    this.shiftFocus((x * c + z * s) * step, (z * c - x * s) * step)
   }
   zoom(delta) {
     if (this.portrait) {
@@ -834,6 +841,7 @@ export class Valley {
     this.dirty = true
   }
   track() {
+    this.panKeys.clear()
     this.top = false
     this.follow = true
     this.dirty = true
@@ -850,6 +858,7 @@ export class Valley {
     this.dirty = true
   }
   updateCamera(dt) {
+    this.panWithKeys(dt)
     const { camera } = this
     if (this.portrait) {
       const { yaw, pitch, zoom } = this.portrait
@@ -899,11 +908,7 @@ export class Valley {
     })
     if (label) return label.index
     this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
-    let hit = this.ray.intersectObject(this.picker, false)[0]
-    if (this.sinking.count) {
-      const moving = this.ray.intersectObject(this.sinking, false)[0]
-      if (moving && (!hit || moving.distance < hit.distance)) hit = moving
-    }
+    const hit = this.movingHit(this.ray.intersectObject(this.picker, false)[0])
     const travelerHit = this.ray.intersectObject(this.hero, true)[0]
     for (const part of this.ray.intersectObjects(this.props, false)) {
       if (
@@ -928,8 +933,8 @@ export class Valley {
     }
   }
 
-  paintClues(now) {
-    const { ctx, view, hero } = this
+  paintClues(now, tiles = this.view.tiles) {
+    const { ctx, hero } = this
     this.labelHits.length = 0
     const clue = (index, s, x, y, size, ink, badge) => {
       billboard(ctx, s, x, y, size, ink, badge)
@@ -944,7 +949,7 @@ export class Valley {
     }
     ctx.clearRect(0, 0, this.w, this.h)
     const head = this.screen(hero.position.x, hero.position.y + 1.1, hero.position.z)
-    for (const t of view.tiles) {
+    for (const t of tiles) {
       if (t.kind === 'water' || t.kind === 'rock') continue
       if (!t.number && !t.mark && t.kind !== 'flag' && t.icon !== 'exit' && !this.changed.has(t.i))
         continue
@@ -965,7 +970,7 @@ export class Valley {
         p.x += 0.32 * cell * side
         p.y += 0.23 * cell * (dy < 0 ? -1 : 1)
       }
-      const badge = movingOver || overlap || t.icon || t.loose >= 0
+      const badge = movingOver || overlap || t.icon || t.station != null || t.loose >= 0
       const number = t.number
       if (number) {
         const bx = badge && !overlap ? 0.246 * cell : 0,
@@ -1028,6 +1033,27 @@ export class Valley {
       }
     }
   }
+  movingHit(hit) {
+    if (!this.sinking.count) return hit
+    const moving = this.ray.intersectObject(this.sinking, false)[0]
+    return moving && (!hit || moving.distance < hit.distance) ? moving : hit
+  }
+  openStones(tiles, here, now = performance.now()) {
+    if (this.reduced) return
+    for (const t of tiles)
+      this.changed.set(t.i, now + Math.min(130, Math.hypot(here.x - t.x, here.z - t.z) * 24))
+    if (this.changed.size > this.sinking.instanceMatrix.count) {
+      const old = this.sinking
+      this.sinking = new T.InstancedMesh(old.geometry, old.material, this.changed.size * 2)
+      this.sinking.count = 0
+      this.sinking.userData.owners = []
+      this.sinking.frustumCulled = false
+      this.scene.add(this.sinking)
+      old.removeFromParent()
+      old.dispose()
+    }
+    this.dirty = true
+  }
   lowerTiles(now) {
     if (!this.changed.size) return
     let n = 0
@@ -1059,6 +1085,12 @@ export class Valley {
   surface(tile, now) {
     return terrainHeight(tile) + this.slabHeight(tile.i, now)
   }
+  stride(a, b, v, now, turn) {
+    const floor = this.surface(a, now) * (1 - v) + this.surface(b, now) * v
+    this.hero.position.set(a.x + (b.x - a.x) * v, floor, a.z + (b.z - a.z) * v)
+    this.hero.rotation.y +=
+      directionAngle(Math.atan2(b.x - a.x, b.z - a.z), this.hero.rotation.y) * turn
+  }
   animate(now, dt) {
     const { hero, motion } = this
     let speed = 0
@@ -1070,9 +1102,7 @@ export class Valley {
         v = p - j
       const a = this.view.tiles[motion.path[j]],
         b = this.view.tiles[motion.path[j + 1]]
-      const floor = this.surface(a, now) * (1 - v) + this.surface(b, now) * v
-      hero.position.set(a.x + (b.x - a.x) * v, floor, b.z * v + (1 - v) * a.z)
-      hero.rotation.y += directionAngle(Math.atan2(b.x - a.x, b.z - a.z), hero.rotation.y) * 0.57
+      this.stride(a, b, v, now, 0.57)
       speed = Math.sin(p * Math.PI * 2)
       if (u === 1) {
         this.motion = null
@@ -1092,6 +1122,7 @@ export class Valley {
       return
     if (
       !this.dirty &&
+      !this.panKeys.size &&
       (this.portrait || (!this.motion && !this.changed.size)) &&
       (this.reduced || now - this.lastDraw < 65)
     )
@@ -1138,3 +1169,6 @@ export class Valley {
     this.renderer.dispose()
   }
 }
+
+// The overworld batches the same stones, flags and footbridges into camera-sized chunks.
+export { tileGeometry, terrainHeight, cube, block, rock, leaf, timber, diamond, glass, mat }

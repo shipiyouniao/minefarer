@@ -105,3 +105,74 @@ export class FieldAudio {
     this.context = null
   }
 }
+export function fieldPreferences({
+  panel,
+  content,
+  settings,
+  sound,
+  updateMouseLabel,
+  redrawMini,
+  extra,
+  close,
+}) {
+  const el = (id) => content.querySelector('#' + id)
+  panel(
+    '设置',
+    `
+    <section class="preferences">
+      <h3>视角</h3>
+      <div class="preference"><span>鼠标拖动</span>
+       <div class="switches" role="group" aria-label="鼠标拖动">
+        <button data-choice="leftPan" value="true">左键平移</button><button data-choice="leftPan" value="false">左键旋转</button>
+       </div>
+      </div>
+      <div id="mouseSummary"></div>
+      <div class="preference"><span>小地图朝向</span>
+       <div class="switches" role="group" aria-label="小地图朝向">
+        <button data-choice="north" value="true">北向固定</button><button data-choice="north" value="false">跟随视角</button>
+       </div>
+      </div>
+      <h3>声音</h3>
+      <label class="mix"><span>游戏音效</span><input id="effects" type="range" min="0" max="100" step="1" aria-label="游戏音效"><output for="effects"></output></label>
+      <label class="mix"><span>背景音乐</span><input id="music" type="range" min="0" max="100" step="1" aria-label="背景音乐"><output for="music"></output></label>
+      <div class="row">${extra}<button class="primary" id="resume">继续探索</button></div>
+    </section>`,
+    'settings',
+  )
+  const buttons = content.querySelectorAll('[data-choice]')
+  function sync() {
+    for (const b of buttons)
+      b.setAttribute(
+        'aria-pressed',
+        String(settings[b.dataset.choice]) === b.value ? 'true' : 'false',
+      )
+    el('mouseSummary').textContent = updateMouseLabel()
+  }
+  for (const b of buttons)
+    b.onclick = () => {
+      settings[b.dataset.choice] = b.value === 'true'
+      saveSettings(settings)
+      sync()
+      redrawMini()
+    }
+  sync()
+  for (const name of ['effects', 'music']) {
+    const input = el(name)
+    const output = input.nextElementSibling
+    input.value = settings[name]
+    function display() {
+      output.value = input.value === '0' ? '静音' : input.value + '%'
+      input.setAttribute('aria-valuetext', output.value)
+      input.style.setProperty('--level', input.value + '%')
+    }
+    input.oninput = () => {
+      sound.volume(name, input.valueAsNumber)
+      saveSettings(settings)
+      display()
+    }
+    if (name === 'effects') input.onchange = () => sound.play('confirm')
+    display()
+  }
+
+  el('resume').onclick = close
+}
