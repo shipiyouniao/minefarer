@@ -1,0 +1,111 @@
+import type { Expedition } from '../types/variants.js'
+import type { FieldFrame, FieldTile } from '../types/field.js'
+import type { Language } from '../types/localization.js'
+import { variantCopy } from './variant-copy.js'
+import { message } from '../i18n.js'
+
+/** Only consume the public annotations of each cell. Even the animation layer never sees a hidden clue. */
+export function dungeonField(run: Expedition, board: HTMLElement, l: Language): FieldFrame {
+  const { width, height } = run.game.config
+  const t = variantCopy(l)
+  let lesson: number | null = null
+  const tiles: FieldTile[] = []
+  for (const node of board.querySelectorAll<HTMLElement>('[data-side="a"] [data-cell]')) {
+    const i = Number(node.dataset['cell'])
+    const flags = node.classList
+    const x = i % width,
+      z = Math.floor(i / width)
+    const open = node.dataset['state'] === 'revealed',
+      flag = node.dataset['state'] === 'flagged'
+    const locked = node.dataset['exitState'] === 'closed'
+    const number =
+      open && !flags.contains('echo-obscured') ? Number(node.dataset['number'] ?? 0) : 0
+    if (flags.contains('campaign-lesson-target')) lesson = i
+    const mark =
+      flags.contains('triggered-mine') || flags.contains('mine')
+        ? 'triggered'
+        : flags.contains('confirmed-mine')
+          ? 'mine'
+          : flags.contains('surveyed-safe')
+            ? 'safe'
+            : flags.contains('suspected-safe')
+              ? 'note'
+              : undefined
+    let label = node.querySelector('.power-label')?.textContent?.trim()
+    // Recollection strips can start on any row and may travel vertically.
+    if (!label) label = node.querySelector('.current-arrow')?.textContent?.trim()
+    let icon = '',
+      title = ''
+    const wall = flags.contains('wall-cell')
+    if (node.dataset['exitState']) {
+      icon = locked ? 'seal' : 'exit'
+      title = locked ? message(l, 'exit.closed') : message(l, 'exit.open')
+    } else if (flags.contains('signal-relay')) {
+      icon = flags.contains('signal-off') ? 'spent' : 'relay'
+    } else if (flags.contains('signal-gate')) {
+      icon = flags.contains('signal-released') ? 'arch' : 'barrier'
+    } else if (flags.contains('signal-record')) {
+      icon = 'record'
+    } else if (node.dataset['powerKind']) {
+      icon = flags.contains('power-door')
+        ? flags.contains('power-live')
+          ? 'arch'
+          : 'barrier'
+        : flags.contains('power-junction')
+          ? 'switch'
+          : flags.contains('power-recorded')
+            ? 'spent'
+            : 'receiver'
+    } else if (wall) icon = 'masonry'
+    else if (run.treasures.includes(i) && !run.collected.includes(i)) {
+      icon = 'treasure'
+      title = t.treasure
+    } else if (i === run.entrance) {
+      icon = 'doorstep'
+      title = t.entrance
+    }
+    if (flags.contains('mobility-anchor')) label = '⚓'
+    if (flags.contains('mobility-rift')) label = '◉'
+    if (flags.contains('mobility-landing')) label = '◇'
+    if (flags.contains('signal-rescue')) icon = 'resident'
+    const tag = node.title.trim() || title
+    const tint = flags.contains('current-moving')
+      ? open
+        ? '#f5ddac'
+        : '#916546'
+      : flags.contains('current-held')
+        ? open
+          ? '#c7e7da'
+          : '#276d78'
+        : undefined
+    tiles[i] = {
+      i,
+      x,
+      z,
+      kind: wall ? 'rock' : flag || mark === 'mine' ? 'flag' : open ? 'open' : 'closed',
+      number,
+      ...(icon ? { icon } : {}),
+      ...(mark ? { mark } : {}),
+      ...(tint ? { tint } : {}),
+      ...(label ? { label } : {}),
+      ...(tag ? { tip: tag } : {}),
+      ...(flags.contains('power-live') || flags.contains('signal-ready') ? { lit: true } : {}),
+      ...(flags.contains('frontier') ? { frontier: true } : {}),
+    }
+  }
+  return {
+    dungeon: true,
+    id: [
+      run.departure.campaign ?? 'memory',
+      run.floor,
+      run.encounter?.kind ?? 'paths',
+      width,
+      height,
+    ].join('/'),
+    width,
+    height,
+    tiles,
+    player: run.player,
+    lesson,
+  }
+}

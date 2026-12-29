@@ -125,6 +125,7 @@ export interface MessageCatalog {
   readonly 'field.track': string
   readonly 'field.readyFoe': string
   readonly 'field.feint': string
+  readonly 'field.loading': string
   readonly 'stage.skip': string
   readonly 'stage.cleared': string
   readonly 'stage.crossed': string

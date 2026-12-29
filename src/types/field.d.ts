@@ -8,6 +8,8 @@ export interface FieldTile {
   readonly mark?: string
   readonly icon?: string
   readonly den?: import('./wildlife.js').Den
+  readonly tip?: string
+  readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
   readonly tint?: string
@@ -51,6 +53,7 @@ export interface FieldWorld {
   readonly region: string
 }
 export interface FieldFrame {
+  readonly dungeon?: boolean
   readonly world?: FieldWorld
   readonly id: string
   readonly width: number
@@ -89,6 +92,9 @@ export interface Field {
     mini: boolean,
   ): { x: number; z: number; w: number; h: number } | undefined
   aim(x: number, z: number): void
+  hit(x: number, y: number): number | null
+  shift(permutation: readonly number[], active: readonly number[]): Promise<void>
+  hints(area: readonly number[], path: readonly number[]): void
   focus(index: number | null): void
   dispose(): void
 }

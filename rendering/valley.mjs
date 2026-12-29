@@ -27,8 +27,12 @@ const landmark = props({ cube, block, leaf, timber, diamond, sphere, glass, rock
 /** Instances share one geometry and material per shape, including the shoreline details. */
 function batch(parent) {
   const groups = new Map()
-  let owner = null
+  let owner = null,
+    tile = null
   return {
+    bind(i) {
+      tile = i
+    },
     pickAs(tileIndex) {
       owner = tileIndex
     },
@@ -43,13 +47,15 @@ function batch(parent) {
         set = { shape, material, items: [] }
         groups.set(id, set)
       }
-      set.items.push([dot.matrix.clone(), tint, owner])
+      set.items.push([dot.matrix.clone(), tint, owner, tile])
     },
     finish() {
       for (const { shape, material, items } of groups.values()) {
         const mesh = new T.InstancedMesh(shape, material, items.length)
         if (items.some((item) => item[2] != null))
           mesh.userData.owners = items.map((item) => item[2])
+        if (items.some((item) => item[3] != null))
+          mesh.userData.tileIds = items.map((item) => item[3])
         mesh.castShadow = material !== glass
         mesh.receiveShadow = mesh.castShadow
         items.forEach(([m, c], i) => {
@@ -126,7 +132,13 @@ function landscape(parent, view) {
   for (let z = -8; z < h + 8; z++)
     for (let x = -8; x < w + 8; x++) {
       const outside = Math.max(-x, -z, x - w + 1, z - h + 1)
-      if (outside < 0) continue
+      if (outside < (view.dungeon ? 1 : 0)) continue
+      if (view.dungeon && outside > 1 && outside < 3 && rng() < 0.3) continue
+      if (view.dungeon && outside === 1) {
+        add(rock, choice(stone), x, -0.49, z, 1.06, 0.95, 1.01, rng() * 4)
+        if (rng() < 0.28) tuft(x, -0.15, z, 0.6)
+        continue
+      }
       const riverMouth =
         (x >= 0 && x < w && view.tiles[(z < 0 ? 1 : h - 2) * w + x].kind === 'water') ||
         (z >= 0 && z < h && view.tiles[z * w + (x < 0 ? 1 : w - 2)].kind === 'water')
@@ -332,7 +344,16 @@ function tileGeometry(b, t, y) {
     flag = t.kind === 'flag'
   if (raised) {
     add(slab, flag ? '#6e3739' : front ? '#275d80' : '#243d56', x, y - 0.18, z, 0.968, 1.39, 0.968)
-    add(slab, flag ? '#895651' : front ? '#4985a4' : '#385976', x, y - 0.066, z, 0.953, 0.52, 0.953)
+    add(
+      slab,
+      flag ? '#895651' : (t.tint ?? (front ? '#4985a4' : '#385976')),
+      x,
+      y - 0.066,
+      z,
+      0.953,
+      0.52,
+      0.953,
+    )
     const chip = front ? '#97faff' : '#61819b'
     if (!flag && !t.icon && !t.mark) {
       add(cube, chip, x, y + 0.006, z, 0.121, 0.008, 0.121, 0.785, 0, 0, front ? glass : mat)
@@ -617,6 +638,7 @@ export class Valley {
     this.dirty = true
   }
   draw(view, sameFloor = true) {
+    this.finishShift()
     this.labelHits = []
     const prev = this.view
     this.view = view
@@ -667,8 +689,9 @@ export class Valley {
     clear(this.ground)
     const b = batch(this.ground)
     for (const t of this.view.tiles) {
+      if (this.view.dungeon) b.bind(t.i)
       if (!['rock', 'water'].includes(t.kind)) tileGeometry(b, t, terrainHeight(t))
-      else if (t.icon === 'barrier') landmark(b, t, 0)
+      else if (t.icon && t.icon !== 'tree') landmark(b, t, 0)
       else if (
         t.kind === 'rock' &&
         t.icon === 'tree' &&
@@ -698,6 +721,94 @@ export class Valley {
     }
     b.finish()
     this.props = this.ground.children.filter((mesh) => mesh.userData.owners)
+  }
+  shift(permutation, active) {
+    this.finishShift()
+    if (this.reduced || !this.view.dungeon) return Promise.resolve()
+    this.changed.clear()
+    this.sinking.count = 0
+    const groups = []
+    const shifts = new Map()
+    const tiles = this.view.tiles
+    for (const [from, to] of permutation.entries()) {
+      if (from === to || !tiles[from] || !tiles[to]) continue
+      const a = tiles[from],
+        b = tiles[to]
+      shifts.set(to, {
+        dx: a.x - b.x,
+        dz: a.z - b.z,
+        x: b.x,
+        z: b.z,
+        i: to,
+        offsetX: 0,
+        offsetY: 0,
+        offsetZ: 0,
+      })
+    }
+    for (const mesh of this.ground.children) {
+      const ids = mesh.userData.tileIds
+      if (!ids) continue
+      const entries = []
+      ids.forEach((id, i) => {
+        const row = shifts.get(id)
+        if (row) entries.push({ row, at: i * 16 + 12 })
+      })
+      if (entries.length) groups.push({ mesh, entries, source: mesh.instanceMatrix.array.slice() })
+    }
+    this.dirty = true
+    return new Promise((resolve) => {
+      this.cycle = {
+        start: performance.now(),
+        duration: shifts.size ? 670 : 430,
+        groups,
+        shifts,
+        resolve,
+        active,
+      }
+    })
+  }
+  finishShift() {
+    if (!this.cycle) return
+    for (const { mesh, source } of this.cycle.groups) {
+      mesh.instanceMatrix.array.set(source)
+      mesh.instanceMatrix.needsUpdate = true
+    }
+    this.cycle.resolve()
+    this.cycle = null
+    this.dirty = true
+    this.renderer.shadowMap.needsUpdate = true
+  }
+  moveCurrent(now) {
+    const cycle = this.cycle
+    if (!cycle) return
+    const u = clamp((now - cycle.start) / cycle.duration, 0, 1)
+    if (u >= 1) {
+      this.finishShift()
+      return
+    }
+    const v = 0.5 - 0.5 * Math.cos(u * Math.PI)
+    for (const shift of cycle.shifts.values()) {
+      const { dx, dz } = shift
+      const wraps = Math.hypot(dx, dz) > 1.5
+      const factor = 1 - v
+      shift.offsetX = wraps
+        ? (v < 0.5 ? dx : 0) + Math.sign(dx) * (v < 0.5 ? v : v - 1)
+        : dx * factor
+      shift.offsetZ = wraps
+        ? (v < 0.5 ? dz : 0) + Math.sign(dz) * (v < 0.5 ? v : v - 1)
+        : dz * factor
+      shift.offsetY = wraps ? -0.53 * Math.sin(Math.PI * v) : 0.095 * Math.sin(Math.PI * v)
+    }
+    for (const { mesh, entries, source } of cycle.groups) {
+      const data = mesh.instanceMatrix.array
+      for (const { row, at } of entries) {
+        data[at] = source[at] + row.offsetX
+        data[at + 1] = source[at + 1] + row.offsetY
+        data[at + 2] = source[at + 2] + row.offsetZ
+      }
+      mesh.instanceMatrix.needsUpdate = true
+    }
+    this.dirty = true
   }
   highlight(target, path, spots, selected = [], shade = '#ffdc71') {
     clear(this.hints)
@@ -750,6 +861,8 @@ export class Valley {
     this.dirty = true
   }
   followCenter() {
+    if (this.view.dungeon && this.view.width <= 10 && this.w > 1.2 * this.h && this.offset >= 0)
+      return this.aim.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2 + 0.53)
     const { x, z } = this.hero.position
     const wide = this.w / this.h > 1.15
     const midX = (this.view.width - 1) / 2,
@@ -766,7 +879,11 @@ export class Valley {
     if (this.top) {
       const { width: w, height: h } = this.view
       // A board diagonal fits at every heading without zooming while rotating.
-      const fit = (1.87 * Math.hypot(w, h)) / Math.min(1, ratio)
+      const a = Math.abs(Math.cos(this.yaw)),
+        b = Math.abs(Math.sin(this.yaw))
+      const fit = this.view.dungeon
+        ? 1.61 * Math.max((w * a + h * b) / ratio, h * a + w * b)
+        : (1.87 * Math.hypot(w, h)) / Math.min(1, ratio)
       return Math.min(fit * Math.exp(this.overheadZoom), this.camera.far - 20)
     }
     return clamp(clamp(9.7 / ratio, 14.7, 23) * Math.exp(this.offset), 6.5, 37)
@@ -970,6 +1087,15 @@ export class Valley {
     }
   }
 
+  // Lane arrows describe board directions. Keep the branch letter upright as the camera turns.
+  projectedLabel(label) {
+    const axis = '→↓←↑'.indexOf(label.at(-1))
+    if (axis < 0) return label
+    const angle = this.yaw + (axis * Math.PI) / 2
+    const vertical = Math.sin(angle) * (this.top ? 1 : Math.sin(this.pitch * rad))
+    const octant = Math.round((Math.atan2(vertical, Math.cos(angle)) * 4) / Math.PI)
+    return label.slice(0, -1) + '→↘↓↙←↖↑↗'[(octant + 8) % 8]
+  }
   paintClues(now, tiles = this.view.tiles) {
     const { ctx, hero } = this
     this.labelHits.length = 0
@@ -985,13 +1111,65 @@ export class Valley {
       })
     }
     ctx.clearRect(0, 0, this.w, this.h)
+    if (this.cycle) {
+      const u = clamp((now - this.cycle.start) / this.cycle.duration, 0, 1)
+      for (const id of this.cycle.active) {
+        const m = this.view.tiles[id]
+        if (!m) continue
+        const p = this.screen(m.x, 0.36, m.z)
+        const r = (this.h / this.distance()) * (0.62 + 1.1 * u)
+        ctx.strokeStyle = 'rgba(255,219,126,' + (1 - u) + ')'
+        ctx.beginPath()
+        ctx.ellipse(p.x, p.y, r, r * 0.7, 0, 0, Math.PI * 2)
+        ctx.lineWidth = 3
+        ctx.stroke()
+      }
+    }
+    // Paint signs under clues so even a tilted lane badge cannot hide a neighboring number.
+    for (const t of tiles) {
+      if (t.kind === 'water') continue
+      if (t.label && (!this.top || t.icon || this.h / this.distance() > 17)) {
+        const badge = t.icon || t.number || t.mark || t.kind === 'flag'
+        const p = this.screen(t.x, terrainHeight(t) + (t.icon && !this.top ? 1.1 : 0.09), t.z)
+        const projected = (this.h / this.distance()) * 1.45
+        if (badge) {
+          p.y -= projected * (t.icon && !this.top ? 0.2 : 0.26)
+          p.x -= projected * 0.16
+        }
+        if (t.i === this.view.player) {
+          p.x -= projected * 0.31
+          p.y -= projected * 0.31
+        }
+        if (p.visible) {
+          const size = clamp((this.h / this.distance()) * 0.28, this.top ? 8 : 11, 20)
+          const ink = t.lit ? '#0d685a' : '#5f381d'
+          const w = t.label.length * size * 0.63 + 10
+          ctx.fillStyle = '#fff2d6'
+          ctx.beginPath()
+          ctx.roundRect(p.x - w / 2, p.y - size / 2 - 3, w, size + 6, 6)
+          ctx.fill()
+          ctx.fillStyle = ink
+          ctx.font = 'bold ' + size + 'px system-ui'
+          ctx.textBaseline = 'middle'
+          ctx.textAlign = 'center'
+          ctx.fillText(this.projectedLabel(t.label), p.x, p.y)
+          this.labelHits.push({ index: t.i, x: p.x, y: p.y, w: w / 2, h: size / 2 + 3 })
+        }
+      }
+    }
     const head = this.screen(hero.position.x, hero.position.y + 1.1, hero.position.z)
     for (const t of tiles) {
       if (t.kind === 'water' || t.kind === 'rock') continue
       if (!t.number && !t.mark && t.kind !== 'flag' && t.icon !== 'exit' && !this.changed.has(t.i))
         continue
       const y = terrainHeight(t)
-      const p = this.screen(t.x, y + 0.02, t.z)
+      const shift = this.cycle?.shifts.get(t.i)
+      if (shift?.offsetY < -0.1) continue
+      const p = this.screen(
+        t.x + (shift?.offsetX ?? 0),
+        y + 0.02 + (shift?.offsetY ?? 0),
+        t.z + (shift?.offsetZ ?? 0),
+      )
       if (this.changed.has(t.i) && now - this.changed.get(t.i) < 178) continue
       if (!p.visible || p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue
       const dist = this.camera.position.distanceTo(new T.Vector3(t.x, y, t.z))
@@ -1007,7 +1185,7 @@ export class Valley {
         p.x += 0.32 * cell * side
         p.y += 0.23 * cell * (dy < 0 ? -1 : 1)
       }
-      const badge = movingOver || overlap || t.icon || t.station != null || t.loose >= 0
+      const badge = movingOver || overlap || t.icon || t.label || t.station != null || t.loose >= 0
       const number = t.number
       if (number) {
         const bx = badge && !overlap ? 0.246 * cell : 0,
@@ -1167,6 +1345,7 @@ export class Valley {
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
     this.animate(now, dt)
+    this.moveCurrent(now)
     this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
@@ -1183,11 +1362,13 @@ export class Valley {
     this.lastDraw = now
     this.dirty = !!(
       this.motion ||
+      this.cycle ||
       this.changed.size ||
       (this.follow && this.focus.distanceTo(this.followCenter()) > 0.002)
     )
   }
   dispose() {
+    this.finishShift()
     cancelAnimationFrame(this.frameHandle)
     this.observer.disconnect()
     for (const g of [this.terrain, this.ground, this.hints]) clear(g)

@@ -22,7 +22,8 @@ export function mountAnchoredLesson(
 
   const position = (): void => {
     const bounds = frame.getBoundingClientRect()
-    const board = viewport.getBoundingClientRect()
+    const projected = frame.querySelector<HTMLElement>('.field-surface')
+    const board = (projected ?? viewport).getBoundingClientRect()
     const visibleBottom = Math.min(innerHeight, dock?.getBoundingClientRect().top ?? innerHeight)
     // The guide belongs to the board: scrolling to the sidebar must not pin it over other content.
     if (Math.min(board.bottom, visibleBottom) - Math.max(board.top, 0) < 96) {
@@ -32,7 +33,9 @@ export function mountAnchoredLesson(
 
     panel.hidden = false
 
-    const tile = target?.getBoundingClientRect()
+    const tile = (
+      projected && target?.matches('[data-cell]') ? frame.querySelector('.field-anchor') : target
+    )?.getBoundingClientRect()
     const leftEdge = Math.max(board.left, 0) - bounds.left + 8
     const rightEdge = Math.min(board.right, innerWidth) - bounds.left - 8
     const topEdge = Math.max(board.top, 0) - bounds.top + 8

@@ -255,7 +255,11 @@ export class VariantInput {
 
     const cell = cellTarget(event.target)
 
-    this.actions.previewRoute(cell?.side === 'a' ? cell.index : null)
+    const hit =
+      event.target instanceof Element && event.target.closest('.field-surface')
+        ? this.actions.fieldHit?.(event.clientX, event.clientY)
+        : null
+    this.actions.previewRoute(cell?.side === 'a' ? cell.index : (hit ?? null))
   }
 
   /** Keep native Enter/Space activation while adding arrows, F and Tab feedback. */
@@ -302,6 +306,13 @@ export class VariantInput {
     }
   }
 
+  /** A picked WebGL mesh dispatches through the same tool state as a keyboard target. */
+  pick(index: number, secondary: boolean): void {
+    this.actions.unlock()
+    if (this.tools.activate(index)) return
+    if (secondary) this.actions.secondary('a', index)
+    else this.actions.play('a', index)
+  }
   /** Arm an explicitly chosen inventory tool without applying it to a hidden focus position. */
   selectTool(tool: DungeonTool): void {
     this.tools.select(tool)

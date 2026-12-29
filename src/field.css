@@ -51,7 +51,8 @@
   width: 22px;
   height: 22px;
 }
-:not(.in-field) > .story-main .field-tools button:not(:first-child) {
+:not(.in-field) > .story-main .field-tools button:not(:first-child),
+.variant-board-panel:not(.dungeon-field) .field-tools button:not(:first-child) {
   display: none;
 }
 .in-field {
@@ -1215,5 +1216,114 @@
   }
   .in-field .wild-battle button {
     padding: 0.4em;
+  }
+}
+
+/* A level fills the board panel. Its DOM grid remains the keyboard and screen reader surface. */
+.stage-loading .variant-board-panel::after {
+  content: attr(data-loading);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 9;
+  background: radial-gradient(ellipse at center, #284d6a, #0c182c);
+  color: #ffdfa6;
+  letter-spacing: 0.08em;
+}
+.stage-loading .variant-board-panel,
+.in-dungeon .dungeon-field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.in-dungeon .dungeon-field {
+  height: var(--field-room, clamp(365px, calc(100dvh - 228px), 88dvh));
+  padding: 0;
+  width: 100%;
+  border: 1px solid #9c815c;
+  background: #203850;
+}
+.in-dungeon .dungeon-field .board-viewport {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  max-height: none;
+}
+.in-dungeon .dungeon-field .board-frame-heading {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid #e7b96e7a;
+  background: #102339de;
+  color: #ffe4b1;
+  min-height: unset;
+  width: auto;
+  pointer-events: none;
+}
+.in-dungeon .dungeon-field .board-frame-heading h2 {
+  padding: 0;
+  color: inherit;
+}
+.in-dungeon .dungeon-field .board-frame-heading button {
+  display: none;
+}
+.in-dungeon .dungeon-field .field-tools {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.in-dungeon .dungeon-field .field-tools button {
+  background: #102339e8;
+  border: 1px solid #dbbf89ad;
+  color: #ffe5b3;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.in-dungeon .dungeon-field .field-tools button:is(:hover, [aria-pressed='true']) {
+  color: #182e48;
+  background: #f8d28d;
+}
+.in-dungeon .campaign-lesson {
+  z-index: 6;
+}
+.in-dungeon .variant-main.expedition {
+  max-width: none;
+}
+.in-dungeon .field-surface > span {
+  left: 12px;
+  top: 60px;
+  max-width: min(88%, 370px);
+}
+@media (max-width: 780px) {
+  .in-dungeon .dungeon-field {
+    height: max(350px, var(--field-room, clamp(390px, calc(100dvh - 216px), 80dvh)));
+  }
+  .in-dungeon .dungeon-field .field-tools {
+    gap: 3px;
+    top: 6px;
+    right: 6px;
+  }
+  .in-dungeon .dungeon-field .field-tools button {
+    min-width: 34px;
+    min-height: 35px;
+    width: 34px;
+    padding: 4px;
+  }
+  .in-dungeon .dungeon-field .board-frame-heading {
+    top: 6px;
+    left: 6px;
+    padding: 8px 9px;
   }
 }

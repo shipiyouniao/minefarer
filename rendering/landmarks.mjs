@@ -12,6 +12,62 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'masonry':
+        for (let j = 0; j < 3; j++) {
+          const c = j === 2 ? '#afa699' : '#736776'
+          put(block, c, 0, 0.13 + j * 0.24, 0, 0.97, 0.23, 0.97)
+          put(block, '#bcb49f', j % 2 ? -0.18 : 0.18, 0.13 + j * 0.24, 0.483, 0.025, 0.23, 0.03)
+        }
+        break
+      case 'doorstep':
+        for (let j = 0; j < 4; j++)
+          put(block, slate, 0, 0.03 + 0.05 * j, 0.3 - 0.2 * j, 0.71, 0.1 + 0.075 * j, 0.188)
+        break
+      case 'arch':
+      case 'seal':
+        for (const k of [-1, 1]) {
+          put(timber, wood, k * 0.35, 0.42, 0, 0.14, 0.87, 0.14)
+          put(sphere, brass, k * 0.35, 0.86, 0, 0.18, 0.18, 0.18)
+        }
+        if (icon === 'seal') {
+          put(block, slate, 0, 0.43, 0, 0.66, 0.81, 0.14)
+          put(block, brass, 0, 0.77, 0, 0.82, 0.128, 0.17)
+          put(diamond, '#ff714e', 0, 0.45, 0, 0.31, 0.36, 0.28, 0, 0, true)
+        }
+        break
+      case 'relay':
+      case 'receiver':
+      case 'spent':
+      case 'switch': {
+        const on = icon !== 'spent' && t.lit
+        put(block, slate, 0, 0.11, 0, 0.63, 0.23, 0.63)
+        put(block, brass, 0, 0.24, 0, 0.55, 0.08, 0.55)
+        if (icon === 'switch') {
+          put(timber, wood, 0, 0.49, 0, 0.105, 0.68, 0.105, 0, -0.52)
+          put(sphere, on ? '#9affdf' : '#ff9836', 0.155, 0.77, 0, 0.23, 0.23, 0.23, 0, 0, true)
+        } else {
+          for (const k of [-1, 1]) put(timber, brass, k * 0.215, 0.418, 0, 0.077, 0.44, 0.072)
+          put(
+            diamond,
+            icon === 'spent' ? slate : on ? '#73f9fc' : '#fa914e',
+            0,
+            0.64,
+            0,
+            0.38,
+            0.68,
+            0.38,
+            0,
+            0,
+            icon !== 'spent',
+          )
+        }
+        break
+      }
+      case 'record':
+        put(block, wood, 0, 0.175, 0, 0.51, 0.29, 0.624)
+        put(block, '#faf2c4', 0, 0.335, 0, 0.5, 0.05, 0.63)
+        put(block, brass, 0, 0.364, 0, 0.059, 0.049, 0.63)
+        break
       case 'watch':
         for (const s of [-1, 1]) {
           const a = s * 0.285
