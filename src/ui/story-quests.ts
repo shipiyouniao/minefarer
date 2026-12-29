@@ -53,6 +53,19 @@ export function storyTaskScene(state: Pick<StoryViewState, 'progress'>, id: Stor
   return storyAtlasIndex(storyTaskLocation(state.progress, id))
 }
 
+/** Only the selected task shows rank guidance. The recommendation never gates a quest. */
+function rankSummary(state: StoryViewState, id: StoryTask): string {
+  const { language: lang, progress } = state
+  const { level, current, next } = character(progress)
+  const xp = message(lang, 'field.xp')
+  return `<div class="quest-levels">
+    <b>${message(lang, 'field.suggest', { n: recommendation[id] })}</b>
+    <span>${message(lang, 'field.yourRank', { n: level })}</span>
+    <span>${message(lang, 'field.gained', { n: questXP(id) })}</span>
+    <label>${xp} <progress max="${next}" value="${current}"></progress> ${current} / ${next}</label>
+  </div>`
+}
+
 /** Present one accepted task with its current objective, location and optional pin action. */
 function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
   const lang = state.language
@@ -106,7 +119,7 @@ function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
   const detail = `<div class="story-quest-bubble"><p>${description}</p>${mechanism ? `<p data-task-mechanism>${mechanism}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.inspected && !state.run.practicedFlag ? `<p data-story-flag-guidance>${state.touchInput ? message(lang, 'story.flag-touch') : message(lang, 'story.flag-mouse')}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.practicedFlag && !state.run.practicedReveal ? `<p data-story-chord-guidance>${state.touchInput ? message(lang, 'story.chord-touch') : message(lang, 'story.chord-mouse')}</p>` : ''}${id === 'lost-satchel' && !done && state.run?.collected ? `<p>${message(lang, 'story.satchel-found')}</p>` : ''}<p class="story-quest-place"><button class="story-quest-location" data-story-action="quest-map" data-task="${id}">${message(lang, 'story.quest-location', { place })}<span aria-hidden="true"> ↗</span></button></p>${done ? '' : `<button data-story-action="pin" data-task="${id}" aria-pressed="${!!pinned}">${pinned ? message(lang, 'story.unpin') : message(lang, 'story.pin')}</button>`}</div>`
 
   return expanded
-    ? `<article class="story-quest-detail"><h3>${storyTaskName(lang, id)}</h3><div class="quest-levels"><b>${message(lang, 'field.suggest', { n: recommendation[id] })}</b><span>${message(lang, 'field.rank', { n: character(state.progress).level })}</span><span>${message(lang, 'field.gained', { n: questXP(id) })}</span></div><span class="story-task-status">${done ? message(lang, 'story.done') : message(lang, 'story.pending')}</span>${detail}</article>`
+    ? `<article class="story-quest-detail"><h3>${storyTaskName(lang, id)}</h3>${rankSummary(state, id)}<span class="story-task-status">${done ? message(lang, 'story.done') : message(lang, 'story.pending')}</span>${detail}</article>`
     : `<details class="story-quest" data-task="${id}"><summary><strong>${storyTaskName(lang, id)}</strong><small>${done ? message(lang, 'story.done') : message(lang, 'story.pending')}</small></summary>${detail}</details>`
 }
 

@@ -13,8 +13,12 @@ import { message } from '../../.native/tests/src/i18n.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
 const base = process.env.GAME_URL ?? 'http://127.0.0.1:4826/minefarer/'
-const key = 'minesweeper.variants.v1.expedition'
-const browser = await chromium.launch({ channel: 'msedge' })
+const key = (base.endsWith('/dev/') ? 'minefarer.dev:' : '') + 'minefarer.adventure.v1',
+  repositoryKey = 'minesweeper.variants.v1.expedition'
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL ?? 'msedge',
+  args: ['--enable-unsafe-swiftshader'],
+})
 const errors = []
 mkdirSync('.native/recollection-screenshots', { recursive: true })
 
@@ -26,7 +30,7 @@ function fixture() {
   const old = new ExpeditionSession(repository, new FakeRuntime())
   assert.ok(old.dispatch({ type: 'retreat' }))
   assert.ok(old.returnToCamp())
-  return storage.getItem(key)
+  return storage.getItem(repositoryKey)
 }
 
 /** Prepare a configuration without changing the shared progression fixture. */
@@ -54,7 +58,7 @@ function bossFixture() {
     if (floor < 3) assert.ok(session.dispatch({ type: 'relic', relic: session.run.offers[0] }))
   }
   assert.equal(session.run.phase, 'boss')
-  return storage.getItem(key)
+  return storage.getItem(repositoryKey)
 }
 
 /** Keep snapshots before and after the original campaign's three-floor title range. */
@@ -62,7 +66,8 @@ function deepFloorFixtures(kind) {
   const { storage, session } = configuredSession(kind, 'abyss')
   const snapshots = []
   for (let floor = 1; floor <= 4; floor++) {
-    if (floor === 2 || floor === 4) snapshots.push({ kind, floor, value: storage.getItem(key) })
+    if (floor === 2 || floor === 4)
+      snapshots.push({ kind, floor, value: storage.getItem(repositoryKey) })
     if (floor === 4) break
     finishRecollectionFloor(session)
     assert.equal(session.run.phase, 'reward')
@@ -104,9 +109,11 @@ try {
   ]) {
     const context = await browser.newContext({
       viewport: { width, height },
+      reducedMotion: 'reduce',
       hasTouch: width === 390,
     })
     const page = await context.newPage()
+    page.setDefaultTimeout(9000)
     page.on('pageerror', (error) => errors.push(error.message))
     await page.addInitScript(
       ({ key, value }) => {
@@ -116,7 +123,8 @@ try {
     )
     await page.goto(`${base}?page=story&lang=${language}`)
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
-    await page.locator('[data-story-cell="16"]').click()
+    await page.locator('.field-surface').waitFor()
+    await page.locator('[data-story-cell="16"]').press('Enter')
     await page.locator('[data-story-scene="reed-camp"]').waitFor()
     await page.locator('[data-signal-scene="reed-arrival"]').waitFor()
     await geometry(page, `arrival-${width}`)
@@ -127,7 +135,14 @@ try {
         Promise.all(element.getAnimations().map((animation) => animation.finished)),
       )
     await dialogue(page)
-    await page.locator('[data-story-cell="49"]').click()
+    await page.locator('.story-all-tasks').click()
+    const rank = page.locator('.story-quest-detail .quest-levels')
+    assert.match(await rank.locator('b').innerText(), /[0-9]/)
+    assert.ok(await rank.locator('progress').evaluate((el) => el.max > 0 && el.value <= el.max))
+    assert.ok(await rank.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+    await geometry(page, `quest-rank-${width}`)
+    await page.locator('.story-journal [data-story-action="close-panel"]').click()
+    await page.locator('[data-story-cell="49"]').press('Enter')
     await page.waitForFunction(
       () => !document.querySelector('.story-player')?.getAnimations().length,
     )
@@ -153,7 +168,15 @@ try {
     await page.locator('[data-floor="routing"]').uncheck()
     await page.locator('[data-recollection-section="back"]').click()
     await page.locator('[data-recollection-section="bosses"]').click()
-    assert.equal(await page.locator('[data-boss]:enabled').count(), 1)
+    assert.equal(await page.locator('[data-boss]:enabled').count(), 8)
+    assert.equal(await page.locator('[data-boss="keelcrab"]').isDisabled(), true)
+    await page.locator('[data-solo="echo"]').click()
+    assert.equal(await page.locator('[data-boss]:checked').count(), 1)
+    assert.ok(await page.locator('[data-boss="echo"]').isChecked())
+    await page.locator('[data-solo="all"]').click()
+    assert.equal(await page.locator('[data-boss]:checked').count(), 8)
+    await geometry(page, `boss-pool-${width}`)
+    await page.locator('[data-solo="bastion"]').click()
     await page.locator('[data-boss="bastion"]').uncheck()
     assert.equal(await page.locator('[data-recollection-start]').isDisabled(), true)
     await page.locator('[data-boss="bastion"]').check()
@@ -183,42 +206,42 @@ try {
     await page.locator('dialog[open] [data-control="camp"]').click()
     await page.locator('.recollection-settings').waitFor()
     await page.locator('[data-recollection-close]').click()
-    for (const [index, service] of [
+    for (const [, service] of [
       [15, 'shop'],
       [45, 'achievements'],
       [69, 'missions'],
       [41, 'professions'],
       [19, 'equipment'],
     ]) {
-      await page.locator(`[data-story-cell="${index}"]`).click()
+      await page.locator('[data-district="reed-camp"]').click()
+      await page.locator(`[data-trade="${service}"]`).click()
+      await page.locator(`[data-talk="${service}"]`).click()
       await page.locator(`dialog[open] [data-camp-page="${service}"]`).waitFor()
       assert.equal(await page.locator('.story-board').count(), 1)
       assert.equal(await page.locator('dialog[open] [data-control^="camp-page:"]').count(), 0)
       await geometry(page, `${service}-${width}`)
       await page.locator('dialog[open] [data-story-action="back"]').click()
       assert.equal(await page.locator('.camp-facility[open]').count(), 0)
+      await page.locator('.city-actions [data-talk]+button').click()
+      await page.locator('[data-district="reed-camp"]').waitFor()
     }
     await page.locator('[data-story-scene="reed-camp"]').waitFor()
     assert.equal(await page.locator('.story-temporary').count(), 0)
     assert.equal(await page.locator('.signal-dialogue[open]').count(), 0)
-    await page.locator('[data-story-action="map"]').click()
-    await page.locator('.story-atlas').waitFor()
-    assert.equal(await page.locator('.atlas-local-grid .atlas-position').count(), 1)
-    await page.locator('[data-story-action="map-level"][data-level="region"]').click()
-    assert.equal(await page.locator('.atlas-river-region').count(), 1)
-    await page.locator('[data-level="world"]').click()
-    assert.equal(await page.locator('.atlas-region-node').count(), 2)
-    await page.locator('.atlas-region-node[data-scene="11"]').click()
-    assert.equal(await page.locator('.atlas-river-region').count(), 1)
-    await page.locator('.atlas-node[data-story-action="map-region"]').click()
-    assert.equal(await page.locator('.story-map').getAttribute('data-map-region'), 'woodland')
+    await page.locator('.world-mini').click()
+    await page.locator('.world-sheet[open]').waitFor()
+    assert.equal(await page.locator('.world-sheet [data-point="reed-camp"]').count(), 1)
+    assert.equal(await page.locator('.world-sheet [data-point="blockade-pass"]').count(), 1)
     await geometry(page, `map-${width}`)
-    await page.locator('[data-story-action="close-panel"]').click()
-    await page.locator('[data-story-cell="102"]').click()
+    await page.locator('.world-back').click()
+    await page.locator('[data-story-cell="102"]').press('Enter')
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
     await context.close()
   }
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+  })
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(
@@ -236,7 +259,10 @@ try {
   await context.close()
 
   for (const snapshot of [...deepFloorFixtures('relay'), ...deepFloorFixtures('routing')]) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    })
     const page = await context.newPage()
     page.on('pageerror', (error) => errors.push(error.message))
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
@@ -247,6 +273,7 @@ try {
       await page.goto(`${base}?ruleset=expedition&lang=${language}`)
       const objective = page.locator('.signal-objective')
       await objective.waitFor()
+      await page.locator('.dungeon-field .field-surface').waitFor()
       assert.equal(
         await objective.locator('strong').innerText(),
         message(

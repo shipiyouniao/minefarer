@@ -570,3 +570,77 @@
   background: #f6f1d4;
   padding: 0.2rem 0.8rem;
 }
+
+.lantern-roster p {
+  line-height: 1.55;
+  margin: 0 0 0.8rem;
+  color: var(--muted);
+}
+.lantern-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 3px;
+}
+.lantern-card:has(:checked) {
+  background: var(--accent-soft);
+  border-color: var(--blue);
+}
+.lantern-card.is-locked {
+  opacity: 0.72;
+}
+.lantern-card.is-locked label {
+  cursor: default;
+}
+.lantern-roster .lantern-card .recollection-choice {
+  border: 0;
+  background: transparent;
+  flex: 1;
+  gap: 0.7rem;
+}
+.lantern-card .recollection-choice input {
+  accent-color: var(--blue);
+}
+.lantern-card .recollection-choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lantern-card .recollection-choice > img {
+  width: clamp(42px, 4vw, 60px);
+  height: clamp(42px, 4vw, 60px);
+}
+.lantern-card > div,
+.lantern-pool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.lantern-card > div {
+  border-top: 1px solid var(--line);
+  margin: 0 0.7rem;
+  padding: 0.3rem 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.lantern-pool {
+  margin-bottom: 0.8rem;
+  font-weight: 650;
+}
+.lantern-pool button,
+.lantern-card button {
+  padding: 0.46rem 0.73rem;
+  background: var(--surface);
+  color: var(--blue);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lantern-pool button:hover,
+.lantern-card button:hover {
+  border-color: var(--blue);
+}

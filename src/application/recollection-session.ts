@@ -87,6 +87,21 @@ export class RecollectionSession {
     return true
   }
 
+  /** A single-opponent practice run and restoring all eligible opponents are atomic edits. */
+  chooseBosses(only: EncounterKind | null): boolean {
+    const pool = this.unlocked.bosses
+    if (!this.available || this.expedition.run || (only && !pool.includes(only))) return false
+    const bosses = only ? [only] : pool
+    if (
+      bosses.length === this.selection.bosses.length &&
+      bosses.every((b) => this.selection.bosses.includes(b))
+    )
+      return false
+    this.selection = { floors: this.selection.floors, bosses, remainingBosses: bosses }
+    this.persistSelection()
+    return true
+  }
+
   /** Keep valid preparation choices when the facility closes without starting a run. */
   private persistSelection(): void {
     if (validRecollection(this.selection, this.unlocked))

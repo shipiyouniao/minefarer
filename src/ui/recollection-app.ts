@@ -2,6 +2,7 @@ import { RecollectionSession } from '../application/recollection-session.js'
 import {
   RECOLLECTION_BOSSES,
   RECOLLECTION_FLOORS,
+  recollectionBossDefeated,
   validRecollection,
 } from '../game/recollection.js'
 import { parseVariantDifficulty, variantTier } from '../game/variant-difficulty.js'
@@ -14,6 +15,7 @@ import type { GameRepository } from '../types/storage.js'
 import { difficultyTemplate } from './variant-templates.js'
 import { tacticalCopy } from './tactical-copy.js'
 import {
+  guardianNote,
   recollectionBossSprite,
   recollectionFloorCopy,
   recollectionLantern,
@@ -100,9 +102,25 @@ export class RecollectionApp implements MountedGame {
       const locked = !unlocked.floors.includes(kind)
       return `<label class="recollection-choice ${locked ? 'is-locked' : ''}"><input type="checkbox" data-recollection-choice="floor-${kind}" data-floor="${kind}" ${selected.floors.includes(kind) ? 'checked' : ''} ${locked ? 'disabled' : ''}>${spriteImage(kind === 'causeway' ? 'river-dock' : kind === 'river' ? 'river-boat' : kind === 'tidal' ? 'tide-core' : kind === 'ordinary' ? 'exit' : kind === 'relay' ? 'bastion-pylon' : 'workshop')}<span><strong>${copy.name}</strong><small>${locked ? (kind === 'tidal' ? message(language, 'recollection.tidal-locked') : kind === 'river' ? message(language, 'recollection.river-locked') : message(language, 'recollection.floor-locked')) : copy.note}</small></span></label>`
     }).join('')
+    const save = session.save
+    const offset = this.root.querySelector('.camp-content')?.scrollTop ?? 0
+    const solo =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.dataset['solo']
+        : undefined
     const bosses = RECOLLECTION_BOSSES.map((kind) => {
       const locked = !unlocked.bosses.includes(kind)
-      return `<label class="recollection-choice ${locked ? 'is-locked' : ''}"><input type="checkbox" data-recollection-choice="boss-${kind}" data-boss="${kind}" ${selected.bosses.includes(kind) ? 'checked' : ''} ${locked ? 'disabled' : ''}>${spriteImage(recollectionBossSprite(kind))}<span><strong>${tacticalCopy(language, kind).name}</strong>${locked ? `<small>${message(language, 'recollection.boss-locked')}</small>` : ''}</span></label>`
+      const won = recollectionBossDefeated(save, kind)
+      return `<div class="lantern-card ${locked ? 'is-locked' : ''}">
+      <label class="recollection-choice"><input type="checkbox" data-recollection-choice="boss-${kind}" data-boss="${kind}" ${selected.bosses.includes(kind) ? 'checked' : ''} ${locked ? 'disabled' : ''}>
+      ${spriteImage(recollectionBossSprite(kind))}<span><strong>${tacticalCopy(language, kind).name}</strong>
+      <small>${locked ? message(language, 'field.lanternPier') : guardianNote(language, kind)}</small></span></label>
+      ${
+        locked
+          ? ''
+          : `<div><span>${won ? '✓ ' + message(language, 'field.lanternSeen') : message(language, 'field.lanternRumor')}</span>
+      <button type="button" data-solo="${kind}" aria-label="${message(language, 'field.lanternFocus')} · ${tacticalCopy(language, kind).name}">${message(language, 'field.lanternFocus')}</button></div>`
+      }</div>`
     }).join('')
 
     const detail =
@@ -110,10 +128,17 @@ export class RecollectionApp implements MountedGame {
         ? `<section class="recollection-difficulty">${difficultyTemplate(language, session.expedition.difficulty, true)}<p>${tier.size} × ${tier.size} · ${message(language, 'camp-copy.count-floors', { count: tier.floors })} · ${t.rewardRate} ×${difficultyRewardPercent(session.expedition.difficulty) / 100}</p></section>`
         : this.section === 'floors'
           ? `<div class="recollection-choices">${floors}</div>`
-          : `<div class="recollection-choices recollection-bosses">${bosses}</div>`
+          : `<section class="lantern-roster"><p>${message(language, 'field.lanternDeck')}</p>
+          <div class="lantern-pool"><span role="status">${message(language, 'field.lanternIncluded', { n: selected.bosses.length })}</span>
+          <button type="button" data-solo="all">${message(language, 'field.lanternAll')}</button></div>
+          <div class="recollection-choices recollection-bosses">${bosses}</div></section>`
     this.root.innerHTML = `<button class="facility-close" data-recollection-close aria-label="${translations[language].close}">×</button><main class="recollection-main">${session.storageAvailable ? '' : `<p role="alert">${message(language, 'story.storage')}</p>`}<header class="recollection-heading">${recollectionLantern()}<div><p class="eyebrow">${message(language, 'recollection.camp')}</p><h1>${message(language, 'recollection.title')}</h1></div></header><div class="camp-content">
       ${allowed ? `${active && !departure?.recollection ? `<p>${message(language, 'recollection.existing')}</p>` : ''}<fieldset class="recollection-settings" ${active ? 'disabled' : ''}><legend class="sr-only">${message(language, 'recollection.title')}</legend>${this.section ? `<button class="recollection-back" data-recollection-section="back">← ${message(language, 'recollection.back-settings')}</button><h2>${this.section === 'difficulty' ? t.difficulty : this.section === 'floors' ? message(language, 'recollection.floors') : message(language, 'recollection.bosses')}</h2>${detail}` : `<div class="recollection-summary"><button data-recollection-section="difficulty"><span>${t.difficulty}</span><strong>${tier.size} × ${tier.size} · ${message(language, 'camp-copy.count-floors', { count: tier.floors })}</strong><span>›</span></button><button data-recollection-section="floors"><span>${message(language, 'recollection.floors')}</span><strong>${selected.floors.length} / ${unlocked.floors.length}</strong><span>›</span></button><button data-recollection-section="bosses"><span>${message(language, 'recollection.bosses')}</span><strong>${selected.bosses.length} / ${unlocked.bosses.length}</strong><span>›</span></button></div>`}</fieldset><section class="recollection-loadout">${spriteImage(professionSprite(loadout.profession))}<div><h2>${message(language, 'recollection.loadout')}</h2><strong>${professionCopy(language, loadout.profession).name}</strong><p>${escapeHtml(loadout.equipment.map((item) => equipmentCopy(language, item).name).join(' · '))}</p></div></section>` : `<p>${message(language, 'recollection.locked')}</p>`}
       <footer class="recollection-actions"><p role="status">${allowed && !active && !validRecollection(selected, unlocked) ? message(language, 'recollection.choose') : ''}</p>${allowed ? `<button class="story-primary" data-recollection-start ${!active && !validRecollection(selected, unlocked) ? 'disabled' : ''}>${active ? (departure?.recollection ? message(language, 'recollection.resume') : message(language, 'recollection.resume-expedition')) : message(language, 'recollection.begin')}</button>` : ''}</footer></div></main><a hidden data-route data-recollection-play href="${routeHref({ page: 'game', mode: 'expedition' }, language)}"></a>`
+    const content = this.root.querySelector('.camp-content')
+    if (content && (focus || solo || control)) content.scrollTop = offset
+    if (solo)
+      this.root.querySelector<HTMLElement>(`[data-solo="${solo}"]`)?.focus({ preventScroll: true })
     if (control)
       this.root
         .querySelector<HTMLElement>(`[data-control="${control}"]`)
@@ -192,6 +217,15 @@ export class RecollectionApp implements MountedGame {
     }
     if (button.hasAttribute('data-recollection-close')) {
       this.close()
+      return
+    }
+    const solo = button.dataset['solo']
+    if (solo) {
+      const kind = RECOLLECTION_BOSSES.find((b) => b === solo)
+      if (solo === 'all' || kind) {
+        if (this.session.chooseBosses(kind ?? null)) this.sounds.play('tap')
+        this.render()
+      }
       return
     }
     const section = button.dataset['recollectionSection']

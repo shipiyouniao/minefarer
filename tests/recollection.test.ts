@@ -7,7 +7,9 @@ import { ExpeditionSession } from '../src/application/expedition-session.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { decodeRecollection } from '../src/persistence/recollection-decoder.js'
 import { generateRecollectionFloor } from '../src/game/recollection-layout.js'
+import { campaignProgress, updateCampaign } from '../src/game/campaign-catalog.js'
 import {
+  recollectionBossDefeated,
   recollectionDraw,
   snapshotRecollection,
   recollectionUnlocks,
@@ -25,6 +27,7 @@ import { adjacentSteps } from '../src/game/variant-board.js'
 import { neighbors } from '../src/game/engine.js'
 import { storyAtlasIndex, storyAtlasUnlocked } from '../src/game/story-atlas.js'
 import { CURRENT_DEPARTURE, FakeRuntime, MemoryStorage } from './helpers.js'
+import { readyWreck } from './wreck-helpers.js'
 import {
   readyChapterTwo,
   finishRecollectionFloor,
@@ -186,6 +189,68 @@ test('recollection unlocks retain veteran bosses but reject unearned, empty and 
   assert.equal(expedition.start('explorer', [], 'relaxed', selection), false)
 })
 
+test('the lantern recognizes campaign victories even when a restored boss list is missing', () => {
+  const repository = new VariantRepository(new MemoryStorage())
+  readyWreck(repository)
+  const save = repository.expedition()!
+  assert.ok(recollectionBossDefeated(save, 'bastion'))
+  assert.ok(!recollectionBossDefeated(save, 'echo'))
+  assert.ok(!recollectionBossDefeated(save, 'keelcrab'))
+  assert.ok(!recollectionUnlocks(save).bosses.includes('keelcrab'))
+
+  const rescued = {
+    ...save,
+    campaign: updateCampaign(save.campaign, {
+      ...campaignProgress(save.campaign, 'wreck-harbor'),
+      cleared: true,
+    }),
+  }
+  assert.ok(recollectionBossDefeated(rescued, 'keelcrab'))
+  assert.deepEqual(recollectionUnlocks(rescued).bosses, RECOLLECTION_BOSSES)
+  assert.deepEqual(milestoneProgress(rescued.camp).bossKinds, [])
+})
+
+test('a newly lit lantern reaches each initial guardian without a prior victory', () => {
+  const storage = new MemoryStorage()
+  const repository = new VariantRepository(storage)
+  const story = new StorySession(readyChapterTwo(repository))
+  assert.ok(story.travelNorthwest())
+  assert.ok(story.completeRegionalScene('reed-arrival'))
+  assert.ok(story.moveCamp(49))
+  assert.ok(story.completeRegionalScene('recollection-light'))
+  const previous = new ExpeditionSession(repository, new FakeRuntime())
+  assert.ok(previous.dispatch({ type: 'retreat' }))
+  assert.ok(previous.returnToCamp())
+  const victories = milestoneProgress(repository.expedition()!.camp).bossKinds
+  const initial = RECOLLECTION_BOSSES.filter((kind) => kind !== 'keelcrab')
+  for (const guardian of initial) {
+    const lamp = new RecollectionSession(repository, new FakeRuntime())
+    assert.deepEqual(lamp.unlocked.bosses, initial)
+    for (const kind of lamp.selected.floors)
+      if (kind !== 'ordinary') assert.ok(lamp.toggleFloor(kind))
+    assert.ok(lamp.chooseBosses(guardian))
+    assert.ok(lamp.selectDifficulty('relaxed'))
+    assert.ok(lamp.start())
+    for (let floor = 1; floor <= 3; floor++) {
+      finishRecollectionFloor(lamp.expedition)
+      if (floor < 3)
+        assert.ok(
+          lamp.expedition.dispatch({ type: 'relic', relic: lamp.expedition.run!.offers[0]! }),
+        )
+    }
+    assert.equal(lamp.expedition.run!.encounter!.kind, guardian)
+    const resumed = new RecollectionSession(new VariantRepository(storage), new FakeRuntime())
+    assert.equal(resumed.expedition.run!.encounter!.kind, guardian)
+    assert.ok(resumed.expedition.dispatch({ type: 'retreat' }))
+    assert.ok(resumed.expedition.returnToCamp())
+    const again = new RecollectionSession(repository, new FakeRuntime())
+    assert.equal(again.chooseBosses(guardian), false)
+    assert.deepEqual(again.selected.remainingBosses, [])
+    assert.equal(again.selected.lastBoss, guardian)
+    assert.deepEqual(milestoneProgress(repository.expedition()!.camp).bossKinds, victories)
+  }
+})
+
 test('configured departures replay their exact pools and cannot be edited during an active memory', () => {
   const repository = new VariantRepository(new MemoryStorage())
   const camp = readyChapterTwo(repository),
@@ -198,6 +263,13 @@ test('configured departures replay their exact pools and cannot be edited during
   assert.ok(old.dispatch({ type: 'retreat' }))
   assert.ok(old.returnToCamp())
   const session = new RecollectionSession(repository, new FakeRuntime())
+  assert.equal(session.unlocked.bosses.length, 8)
+  assert.ok(!session.chooseBosses('keelcrab'))
+  assert.ok(session.chooseBosses('matrix'))
+  assert.deepEqual(session.selected.bosses, ['matrix'])
+  assert.ok(session.chooseBosses(null))
+  assert.equal(session.selected.bosses.length, 8)
+  assert.ok(session.chooseBosses('bastion'))
   assert.ok(session.toggleFloor('ordinary'))
   assert.ok(session.toggleFloor('routing'))
   assert.ok(session.selectDifficulty('advanced'))
@@ -209,6 +281,7 @@ test('configured departures replay their exact pools and cannot be edited during
   })
   assert.equal(session.toggleFloor('routing'), false)
   assert.equal(session.toggleBoss('matrix'), false)
+  assert.equal(session.chooseBosses(null), false)
   const before = session.expedition.run!
   const safe = [...frontierCells(before)].find((index) => !before.game.cells[index]!.mine)!
   assert.ok(session.expedition.dispatch({ type: 'reveal', index: safe }))

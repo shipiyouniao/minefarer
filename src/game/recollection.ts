@@ -29,9 +29,18 @@ export const RECOLLECTION_BOSSES: readonly EncounterKind[] = [
   'keelcrab',
 ]
 
-/** Existing boss victories remain eligible when a veteran reaches the western camp. */
+/** Story clears prove a victory even if a recovered save lost its list of defeated bosses. */
+export function recollectionBossDefeated(save: ExpeditionSave, kind: EncounterKind): boolean {
+  return (
+    milestoneProgress(save.camp).bossKinds.includes(kind) ||
+    (kind === 'keelcrab' && campaignProgress(save.campaign, 'wreck-harbor').cleared) ||
+    (kind === 'bastion' && !!save.story?.facts?.includes('chapter-one-cleared'))
+  )
+}
+
+/** The lantern opens first challenges for the seven guardians without a story arena. */
 export function recollectionUnlocks(save: ExpeditionSave): RecollectionSelection {
-  const defeated = milestoneProgress(save.camp).bossKinds
+  const lit = recollectionAvailable(save)
   return {
     floors: RECOLLECTION_FLOORS.filter(
       (kind) =>
@@ -50,9 +59,7 @@ export function recollectionUnlocks(save: ExpeditionSave): RecollectionSelection
         ).cleared,
     ),
     bosses: RECOLLECTION_BOSSES.filter(
-      (kind) =>
-        defeated.includes(kind) ||
-        (kind === 'bastion' && !!save.story?.facts?.includes('chapter-one-cleared')),
+      (kind) => (lit && kind !== 'keelcrab') || recollectionBossDefeated(save, kind),
     ),
   }
 }
@@ -62,7 +69,7 @@ export function recollectionAvailable(save: ExpeditionSave): boolean {
   return !!save.story?.facts?.includes('recollection-awakened')
 }
 
-/** Validate both pools as finite, nonempty sets of content actually experienced by this party. */
+/** Validate both pools as finite, nonempty sets of unlocked content. */
 export function validRecollection(
   selection: RecollectionSelection,
   unlocked: RecollectionSelection,
