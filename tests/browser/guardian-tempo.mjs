@@ -66,7 +66,9 @@ try {
       await page.clock.runFor((seconds + 1) * 1000)
       assert.deepEqual(await actions(), [...before, { type: 'end-turn' }])
     } else {
-      assert.equal(await meter.count(), 0)
+      await meter.waitFor()
+      const span = Number(await meter.getAttribute('data-seconds'))
+      assert.ok(span > 0 && span <= 45)
       assert.deepEqual(await page.evaluate(() => window.loopStarts), [])
       assert.deepEqual(
         await page.evaluate(() =>
@@ -77,11 +79,11 @@ try {
         ),
         [],
       )
-      await page.clock.fastForward(60000)
-      assert.deepEqual(await actions(), before)
+      await page.clock.runFor((span + 1) * 1000)
+      assert.deepEqual(await actions(), [...before, { type: 'end-turn' }])
     }
     assert.deepEqual(errors, [])
-    console.log(fixture.run.encounter.kind, seconds, 'OK')
+    console.log(fixture.run.encounter.kind, seconds || 'muted', 'OK')
     await page.close()
   }
 } finally {

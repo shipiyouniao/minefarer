@@ -1,3 +1,4 @@
+import { readyForValley } from '../game/northwest-world.js'
 import { message } from '../i18n.js'
 import { icon } from '../icons.js'
 import { storyAtlasIndex, STORY_ATLAS_SCENES } from '../game/story-atlas.js'
@@ -56,7 +57,7 @@ export function storyMap(state: StoryViewState): string {
   const camp = region === 'woodland' ? 'camp' : 'reed-camp'
   const unlocked =
     camp === 'reed-camp'
-      ? state.progress.facts?.includes('chapter-one-cleared')
+      ? readyForValley(state.progress)
       : state.progress.completed.includes('reach-camp') ||
         state.progress.facts?.includes('camp-reached')
   const campCard =

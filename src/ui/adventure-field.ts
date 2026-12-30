@@ -68,7 +68,10 @@ export class AdventureField {
     this.preferences = new FieldPreferences(
       root,
       sounds,
-      translate,
+      (l) => {
+        this.language = l
+        translate(l)
+      },
       () => this.view?.configure(this.preferences.settings),
       () =>
         root
@@ -84,7 +87,7 @@ export class AdventureField {
           e.target instanceof Element
             ? e.target.closest<HTMLElement>('[data-field-action]')?.dataset['fieldAction']
             : null
-        if (!action || (this.locked() && (!this.hunt || action === 'settings'))) return
+        if (!action || (this.locked() && !this.hunt)) return
         if (action === 'settings') this.preferences.show(this.language)
         if (action === 'follow' || action === 'top' || action === 'in' || action === 'out')
           this.view?.face(action)
@@ -160,7 +163,8 @@ export class AdventureField {
         this.view = module.createField(
           {
             activate: (i, alt) => (this.hunt ? this.hunt(i, alt) : activate(i, alt)),
-            blocked: () => !this.hunt && locked(),
+            blocked: () =>
+              this.hunt ? !!root.querySelector('dialog[open]:not(.wild-battle)') : locked(),
             projected: this.project,
             changed: this.sync,
           },

@@ -1,7 +1,9 @@
+import { species } from './species.js'
 import type { StoryProgress, StoryTask } from '../types/story.js'
 import type { Gear, GearId, Adventurer, CharacterSheet } from '../types/adventurer.js'
 
 export const GEAR: readonly Gear[] = [
+  { id: 'paring', slot: 'weapon', cost: 0, bonus: 1 },
   { id: 'knife', slot: 'weapon', cost: 35, bonus: 2 },
   { id: 'coat', slot: 'armor', cost: 45, bonus: 1 },
   { id: 'shoes', slot: 'boots', cost: 30, bonus: 1 },
@@ -32,7 +34,9 @@ export const recommendation: Record<StoryTask, number> = {
 
 /** Quest XP is derived from unique recorded outcomes and cannot be farmed through repeat visits. */
 export function questXP(task: StoryTask): number {
-  return 28 + recommendation[task] * 9
+  if (task === 'reach-camp' || task === 'meet-guide') return 45
+  if (task === 'lost-satchel') return 25
+  return 56 + recommendation[task] * 11
 }
 
 /** Level differences matter in both directions, with no reward for trivial opponents. */
@@ -56,10 +60,19 @@ export function fit(hero: Adventurer, id: GearId): Adventurer {
   return { ...hero, worn }
 }
 
+export const surveyXP = 24
+/** Individual records belonging to the same species share one discovery bonus. */
+export function catalogued(a: Adventurer): number {
+  return new Set(species.filter((s) => a.bestiary?.includes(s.id)).map((s) => s.beast)).size
+}
 /** Compute the sheet from permanent XP and the currently worn pieces. */
 export function character(p: Pick<StoryProgress, 'completed' | 'hero'>): CharacterSheet {
   const a = p.hero ?? STARTER
-  const xp = [...new Set(p.completed)].reduce((sum, id) => sum + questXP(id), a.combatXP)
+  const records = catalogued(a)
+  const xp = [...new Set(p.completed)].reduce(
+    (sum, id) => sum + questXP(id),
+    a.combatXP + records * surveyXP,
+  )
   let current = xp,
     level = 1,
     next = 90
@@ -69,12 +82,12 @@ export function character(p: Pick<StoryProgress, 'completed' | 'hero'>): Charact
     next = 78 + level * 12
   }
   if (level === 50) current = next
-  let attack = 4 + Math.floor((level - 1) * 0.75),
-    armor = Math.floor(level / 4),
+  let attack = 0,
+    armor = Math.floor(level / 4) + Math.floor(records / 4),
     speed = 2 + Math.floor(level / 6)
   for (const item of a.worn) {
     const piece = gear(item)
-    if (piece.slot === 'weapon') attack += piece.bonus
+    if (piece.slot === 'weapon') attack = 4 + Math.floor((level - 1) * 0.75) + piece.bonus
     if (piece.slot === 'armor') armor += piece.bonus
     if (piece.slot === 'boots') speed += piece.bonus
   }

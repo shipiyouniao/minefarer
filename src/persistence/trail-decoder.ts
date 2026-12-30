@@ -77,7 +77,11 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
       continue
     members.push([id, cell, hp, rest, heading])
   }
+  const stamina = raw.number('stamina') ?? 0
+  const flaggedByHero = wildlife?.array('hostile') ?? []
+  const hostile = members.filter(([id, , hp]) => hp && flaggedByHero.includes(id)).map(([id]) => id)
   return {
+    ...(Number.isInteger(stamina) && stamina > 0 && stamina < 120 ? { stamina } : {}),
     position,
     revealed,
     flagged,
@@ -86,6 +90,14 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
     lights,
     winches,
     health,
-    ...(wildlife ? { wildlife: { clock: valid(clock) ? clock : 0, members } } : {}),
+    ...(wildlife
+      ? {
+          wildlife: {
+            clock: valid(clock) ? clock : 0,
+            members,
+            ...(hostile.length ? { hostile } : {}),
+          },
+        }
+      : {}),
   }
 }

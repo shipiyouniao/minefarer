@@ -37,6 +37,7 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
   const tiles = original.tiles.slice()
   const changed: FieldTile[] = []
   const live = !!b.life && !!b.hp
+  const route = !b.stats.attack && live ? b.retreat() : []
   const warning = new Set(b.targets),
     ordinary = new Set(b.alive.filter((f) => f.animal.beast !== 'ray').flatMap((f) => f.forecast)),
     waves = new Set(b.alive.filter((f) => f.animal.beast === 'ray').flatMap((f) => f.forecast))
@@ -78,6 +79,7 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
       overlap: live && waves.has(i) && ordinary.has(i),
       tip,
       footing: legal && kind === 'open',
+      ...(route.includes(i) && i !== b.player ? { tint: '#80dec9' } : {}),
       ...(lamp ? { label: '★', tint: '#ffc54a' } : {}),
       ...(trail.triggered.has(i) ? { mark: 'triggered' } : {}),
       frontier: kind === 'closed' && legal,
@@ -106,13 +108,15 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
     player: b.player,
     lesson: null,
     tiles,
-    world: { ...original.world!, animals, hunt, changed, targets: [] },
+    world: { ...original.world!, animals, hunt, changed, targets: [], guidePath: route },
   }
 }
 
 /** Only an unsuccessful action needs a short status. */
 function blocked(l: Language, problem: WildBlock): string {
   switch (problem) {
+    case 'unarmed':
+      return message(l, 'field.unarmed')
     case 'points':
       return message(l, 'field.wildAP')
     case 'range':
@@ -143,7 +147,7 @@ export function fightWild(
   sounds: SoundEffects,
   signal: AbortSignal,
   done: () => void,
-): void {
+): (language: Language) => void {
   const d = c.animal,
     stats = character(session.camp.story),
     terrain = world.terrain,
@@ -171,8 +175,7 @@ export function fightWild(
   let ticker: ReturnType<typeof setInterval> | undefined
   let last = performance.now()
   let notice: ReturnType<typeof setTimeout> | undefined
-  let active = false,
-    closed = false,
+  let closed = false,
     busy = false,
     flags = false,
     focus = b.player
@@ -196,7 +199,7 @@ export function fightWild(
     clearTimeout(notice)
     signal.removeEventListener('abort', dismiss)
     window.removeEventListener('keydown', escape, true)
-    if (!signal.aborted && active && live) {
+    if (!signal.aborted && live) {
       field.clash(null)
       field.fighting({
         ...terrain,
@@ -207,15 +210,16 @@ export function fightWild(
     dlg.close()
     dlg.remove()
     if (signal.aborted) return
-    if (!active || !live) field.clash(null)
+    if (!live) field.clash(null)
     done()
   }
   /** A nonmodal combat HUD must also respond to Escape when the canvas has focus. */
   const escape = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape') return
+    if (e.key !== 'Escape' || root.querySelector('dialog[open]:not(.wild-battle)')) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if (!busy) dismiss()
+    if (!busy && (!b.life || !b.hp)) dismiss()
+    else if (live) root.querySelector<HTMLButtonElement>('[data-field-action="settings"]')?.click()
   }
   /** Show the same accessible cell controls under the projected board and in the flat fallback. */
   const display = (): void => {
@@ -246,39 +250,51 @@ export function fightWild(
           '</div>'
         : ''
     header.innerHTML = `<div>${beastLabel(l, target)} <b>${target.hp}/${beastHealth(target)}</b><progress max="${beastHealth(target)}" value="${target.hp}"></progress></div><div>${message(l, 'field.wildLife')} · ${message(l, 'field.rank', { n: rank })} <b>${b.life}/${b.maxLife}</b><progress max="${b.maxLife}" value="${b.life}"></progress></div>`
-    if (active && !finished) {
+    if (!finished) {
       header.insertAdjacentHTML(
         'beforeend',
         `<div class="wild-points">${message(l, 'battle-presentation.turn')} ${b.turn}<br>${message(l, 'battle-presentation.action-points')} <b>${b.points}/${b.budget}</b></div>`,
       )
-    }
-    if (!finished && active) {
       header.insertAdjacentHTML('beforeend', roster)
-      if (active && b.alive.some((f) => f.animal.beast === 'ray'))
-        header.insertAdjacentHTML(
-          'beforeend',
-          '<div class="wave-clock"><span>≈</span><progress max="' +
-            b.clock.interval +
-            '" value="' +
-            b.clock.remaining +
-            '"></progress><b>' +
-            Math.ceil(b.clock.remaining / 1000) +
-            '</b></div>',
-        )
+      header.insertAdjacentHTML(
+        'beforeend',
+        '<div class="turn-clock" role="timer"><span>◴</span><progress max="' +
+          b.clock.interval +
+          '" value="' +
+          b.clock.remaining +
+          '"></progress><b>' +
+          Math.ceil(b.clock.remaining / 1000) +
+          '</b></div>',
+      )
     }
-    if (!active || finished) {
-      status.innerHTML = `<span>${!active ? '' : b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${active && rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
-      bar.innerHTML = `${active ? '' : '<button data-move="begin">' + message(l, 'field.readyFoe') + '</button>'}<button data-move="leave">${active ? message(l, 'field.closeFoe') : message(l, 'field.leaveFoe')}</button>`
-      if (!active) {
-        status.hidden = true
-        return
-      }
+    if (finished) {
+      status.innerHTML = `<span>${b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
+      bar.replaceChildren()
+      clearInterval(ticker)
+      notice = setTimeout(dismiss, 1350)
     } else {
       status.innerHTML = '<span></span>'
       status.hidden = true
-      bar.innerHTML = `<button data-move="end">${message(l, 'battle-presentation.end-turn')}</button><button data-move="attack" ${typeof b.plan(b.enemy) === 'string' ? 'disabled' : ''}>${message(l, 'battle-presentation.attack')} · 2</button><button data-move="flag" aria-pressed="${flags}">${message(l, 'story.flag')}</button><button data-move="leave">${message(l, 'field.wildRetreat')}</button>`
+      const attack = stats.attack
+        ? `<button data-move="attack" ${typeof b.plan(b.enemy) === 'string' ? 'disabled' : ''}>${message(l, 'battle-presentation.attack')} · 2</button>`
+        : ''
+      bar.innerHTML = `<button data-move="end">${message(l, 'battle-presentation.end-turn')}</button>${attack}<button data-move="flag" aria-pressed="${flags}">${message(l, 'story.flag')}</button>`
+      if (!stats.attack) {
+        const hint = document.createElement('strong')
+        hint.className = 'guide-flight'
+        hint.textContent = message(l, 'field.retreatLine')
+        bar.prepend(hint)
+      }
     }
     const frame = projection(b, l, terrain)
+    dlg.dataset['turn'] = String(b.turn)
+    dlg.dataset['life'] = String(b.life)
+    dlg.dataset['hp'] = String(b.hp)
+    dlg.dataset['position'] = String(b.player)
+    if (!stats.attack && frame.world?.guidePath?.length) {
+      const route = frame.world.guidePath
+      dlg.dataset['escape'] = String(route[Math.min(route.length - 1, b.points)])
+    } else delete dlg.dataset['escape']
     if (live) field.fighting(frame)
     for (const [j, i] of footprint.entries()) {
       let el = grid.children[j] as HTMLButtonElement | undefined
@@ -308,11 +324,14 @@ export function fightWild(
         (i === b.player ? '♟' : b.alive.some((f) => f.square === i) ? '◆' : (t.label ?? '')) +
         (t.kind === 'flag' ? '⚑' : String(t.number || ''))
     }
-    if (finished) bar.querySelector('button')?.focus({ preventScroll: true })
   }
   /** Validate again after walking. No input may land on the underlying world. */
   const act = async (i: number, secondary = false): Promise<void> => {
-    if (!active || closed || busy || !b.hp || !b.life) return
+    if (closed || busy) return
+    if (!b.hp || !b.life) {
+      dismiss()
+      return
+    }
     if (!secondary && b.enemy !== i && b.alive.some((f) => f.square === i)) {
       b.select(i)
       display()
@@ -338,6 +357,12 @@ export function fightWild(
     b.act(i, secondary)
     session.settleFight(b)
     busy = false
+    // Repeated flag toggles must not steal time from the enemy clock.
+    if (plan.action === 'end' || plan.path.length > 1) last = performance.now()
+    if (b.escaped) {
+      dismiss()
+      return
+    }
     sounds.play(
       !b.life
         ? 'loss'
@@ -363,24 +388,27 @@ export function fightWild(
   }
   /** The existing renderer switches input routing without moving its camera. */
   const begin = (): void => {
-    active = true
     dlg.classList.add('fighting')
     board.hidden = false
     if (live) {
-      dlg.close()
       dlg.classList.add('on-trail')
       dlg.show()
       field.clash(c, (i, alt) => {
         void act(i, alt || flags)
       })
+    } else dlg.showModal()
+    if (c.opening) {
+      session.settleFight(b)
+      sounds.play(b.hp ? 'confirm' : 'win')
     }
     display()
+    if (!b.hp || !b.life) return
     last = performance.now()
     ticker = setInterval(() => {
       const now = performance.now()
       const dt = now - last
       last = now
-      if (!b.hp || !b.life || closed || !active) return
+      if (!b.hp || !b.life || closed) return
       if (
         b.surge(
           dt,
@@ -394,30 +422,29 @@ export function fightWild(
         sounds.play(!b.life ? 'loss' : b.taken ? 'damage' : 'shield')
         display()
       }
-      const meter = header.querySelector('.wave-clock progress')
+      const meter = header.querySelector('.turn-clock progress')
       if (meter instanceof HTMLProgressElement) {
+        meter.max = b.clock.interval
         meter.value = b.clock.remaining
-        header.querySelector('.wave-clock b')!.textContent = String(
+        header.querySelector('.turn-clock b')!.textContent = String(
           Math.ceil(b.clock.remaining / 1000),
         )
       }
     }, 100)
-    bar.querySelector('button')?.focus({ preventScroll: true })
+    if (!live) bar.querySelector('button')?.focus({ preventScroll: true })
   }
   dlg.oncancel = (e) => {
     e.preventDefault()
-    if (!busy) dismiss()
+    if (!busy && (!b.life || !b.hp)) dismiss()
   }
   dlg.onclick = (e) => {
     if (!(e.target instanceof HTMLButtonElement)) return
     const { move, wildCell } = e.target.dataset
-    if (move === 'leave' && !busy) return dismiss()
     if (busy || closed || !b.hp || !b.life) return
     if (e.target.dataset['enemy'] !== undefined) {
       b.select(Number(e.target.dataset['enemy']))
       display()
-    } else if (move === 'begin' && !active) void begin()
-    else if (move === 'flag') {
+    } else if (move === 'flag') {
       flags = !flags
       e.target.setAttribute('aria-pressed', String(flags))
     } else if (move === 'attack') void act(b.enemy)
@@ -458,7 +485,11 @@ export function fightWild(
   window.addEventListener('keydown', escape, true)
   signal.addEventListener('abort', dismiss, { once: true })
   root.append(dlg)
-  field.clash(c)
-  display()
-  dlg.showModal()
+  begin()
+  // The renderer, movement promise and combat clock remain bound to this encounter.
+  return (language) => {
+    l = language
+    dlg.setAttribute('aria-label', beastLabel(l, d))
+    if (!busy && !closed) display()
+  }
 }

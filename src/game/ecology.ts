@@ -1,67 +1,12 @@
 import { ladders } from './escarpments.js'
 import { hike, steps } from './countryside.js'
 import type { Countryside } from './countryside.js'
-import { width, layout, hash, valley } from './wild-country.js'
+import { width, index, layout, hash, valley } from './wild-country.js'
 import type { Animal, Species, PopulationMemory, Beast } from '../types/wildlife.js'
 import type { PlaceId } from '../types/countryside.js'
 
-/** IDs identify field records, never coordinates. The land supplies all feeding grounds. */
-export const species: readonly Species[] = [
-  { id: 1, area: 'trail', beast: 'stag', level: 1 },
-  { id: 2, area: 'approach', beast: 'fox', level: 2 },
-  { id: 3, area: 'north-road', beast: 'fox', level: 3 },
-  { id: 4, area: 'quarry-yard', beast: 'stag', level: 4 },
-  { id: 5, area: 'quarry-passage', beast: 'fox', level: 5 },
-  { id: 6, area: 'quarry-machine', beast: 'stag', level: 5 },
-  { id: 7, area: 'tower-landing', beast: 'stag', level: 4 },
-  { id: 8, area: 'northwest-bridge', beast: 'fox', level: 7 },
-  { id: 9, area: 'blockade-pass', beast: 'stag', level: 8 },
-  { id: 10, area: 'old-ferry', beast: 'ray', level: 9 },
-  { id: 11, area: 'driftwood-bank', beast: 'moth', level: 10 },
-  { id: 12, area: 'split-bank', beast: 'ray', level: 11 },
-  { id: 13, area: 'upstream-steps', beast: 'moth', level: 12 },
-  { id: 14, area: 'approach', beast: 'stag', level: 2 },
-  { id: 15, area: 'north-road', beast: 'stag', level: 3 },
-  { id: 16, area: 'quarry-yard', beast: 'fox', level: 4 },
-  { id: 17, area: 'quarry-passage', beast: 'stag', level: 5 },
-  { id: 18, area: 'quarry-machine', beast: 'fox', level: 5 },
-  { id: 19, area: 'tower-landing', beast: 'fox', level: 4 },
-  { id: 20, area: 'northwest-bridge', beast: 'stag', level: 7 },
-  { id: 21, area: 'blockade-pass', beast: 'fox', level: 8 },
-  { id: 22, area: 'old-ferry', beast: 'moth', level: 9 },
-  { id: 23, area: 'driftwood-bank', beast: 'ray', level: 10 },
-  { id: 24, area: 'split-bank', beast: 'moth', level: 11 },
-  { id: 25, area: 'upstream-steps', beast: 'ray', level: 12 },
-  { id: 26, area: 'approach', beast: 'fox', level: 2 },
-  { id: 27, area: 'quarry-passage', beast: 'fox', level: 5 },
-  { id: 28, area: 'split-bank', beast: 'ray', level: 11 },
-  { id: 29, area: 'driftwood-bank', beast: 'ray', level: 10 },
-  { id: 30, area: 'north-road', beast: 'stag', level: 3 },
-  { id: 31, area: 'approach', beast: 'hare', level: 2 },
-  { id: 32, area: 'north-road', beast: 'owl', level: 3 },
-  { id: 33, area: 'quarry-yard', beast: 'hare', level: 4 },
-  { id: 34, area: 'quarry-passage', beast: 'owl', level: 5 },
-  { id: 35, area: 'quarry-machine', beast: 'owl', level: 5 },
-  { id: 36, area: 'tower-landing', beast: 'hare', level: 4 },
-  { id: 37, area: 'northwest-bridge', beast: 'owl', level: 7 },
-  { id: 38, area: 'blockade-pass', beast: 'hare', level: 8 },
-  { id: 39, area: 'old-ferry', beast: 'crab', level: 9 },
-  { id: 40, area: 'driftwood-bank', beast: 'heron', level: 10 },
-  { id: 41, area: 'split-bank', beast: 'crab', level: 11 },
-  { id: 42, area: 'upstream-steps', beast: 'heron', level: 12 },
-  { id: 43, area: 'approach', beast: 'hare', level: 2 },
-  { id: 44, area: 'north-road', beast: 'hare', level: 3 },
-  { id: 45, area: 'quarry-yard', beast: 'owl', level: 4 },
-  { id: 46, area: 'quarry-passage', beast: 'hare', level: 5 },
-  { id: 47, area: 'quarry-machine', beast: 'hare', level: 5 },
-  { id: 48, area: 'tower-landing', beast: 'owl', level: 4 },
-  { id: 49, area: 'northwest-bridge', beast: 'hare', level: 7 },
-  { id: 50, area: 'blockade-pass', beast: 'owl', level: 8 },
-  { id: 51, area: 'old-ferry', beast: 'heron', level: 9 },
-  { id: 52, area: 'driftwood-bank', beast: 'crab', level: 10 },
-  { id: 53, area: 'split-bank', beast: 'heron', level: 11 },
-  { id: 54, area: 'upstream-steps', beast: 'crab', level: 12 },
-]
+import { species } from './species.js'
+export { species } from './species.js'
 /** The journal and field use the same life total. */
 export function beastHealth(d: Species): number {
   return 10 + d.level * 3
@@ -104,6 +49,7 @@ export class Ecology {
         ...family,
         position: hp ? position : -1,
         hp: Math.min(hp, beastHealth(family)),
+        ...(hp && memory?.hostile?.includes(id) ? { hostile: true } : {}),
         heading,
         rest,
         activity: rest ? 'feed' : 'wander',
@@ -179,6 +125,9 @@ export class Ecology {
   /** Store only individual state, never terrain or derived stats. */
   save(): PopulationMemory {
     return {
+      ...(this.members.some((a) => a.hostile && a.hp)
+        ? { hostile: this.members.filter((a) => a.hostile && a.hp).map((a) => a.id) }
+        : {}),
       clock: this.clock,
       members: this.members.map((a) => [a.id, a.position, a.hp, a.rest, a.heading]),
     }
@@ -187,8 +136,19 @@ export class Ecology {
   at(i: number): Animal | undefined {
     return this.members.find((a) => a.hp > 0 && a.position === i)
   }
+  /** Recycle a provoked individual only when the traveler actually leaves its range.
+   * Changing the camera, closing a window or returning from a fight cannot erase a grudge. */
+  releaseDistant(player: number): void {
+    for (const a of this.members) {
+      if (a.hp && a.hostile && span(player, a.position) > 26) {
+        this.retire(a)
+        a.rest = 3
+      }
+    }
+  }
   /** Discover populations by walking into the district. Offscreen replacements come from the margins. */
   enter(known: ReadonlySet<PlaceId>, player: number, allowed: (i: number) => boolean): void {
+    this.releaseDistant(player)
     for (const s of species) {
       if (!known.has(s.area) || this.members.some((a) => a.id === s.id)) continue
       const a: Animal = {
@@ -206,6 +166,20 @@ export class Ecology {
   /** Select an unoccupied meadow with a route out. Never replace a vanishing creature in view. */
   private arrive(a: Animal, player: number, allowed: (i: number) => boolean, first = false): void {
     const group = this.range(a.area)
+    const ambush = index(90, 120)
+    if (
+      first &&
+      a.id === 55 &&
+      group.has(ambush) &&
+      allowed(ambush) &&
+      !this.at(ambush) &&
+      player !== ambush
+    ) {
+      a.position = ambush
+      a.hp = beastHealth(a)
+      a.rest = 0
+      return
+    }
     const others = this.members.filter((b) => b.hp && b.area === a.area)
     let best = -1,
       score = -Infinity
@@ -236,6 +210,7 @@ export class Ecology {
   }
   /** Defeats and natural deaths share a cooldown, with no reward for the latter. */
   retire(a: Animal): void {
+    delete a.hostile
     a.hp = 0
     a.position = -1
     a.rest = 38 + Math.floor(hash(a.id, this.clock, 19) * 25)
@@ -249,6 +224,7 @@ export class Ecology {
     nearbyOnly = false,
   ): void {
     this.clock = (this.clock + 1) % 29400
+    if (!nearbyOnly) this.releaseDistant(player)
     const creatures = this.members.filter((a) => a.hp > 0)
     for (const a of this.members) {
       if (engaged.has(a.id)) continue
@@ -259,6 +235,17 @@ export class Ecology {
         continue
       }
       if (!allowed(a.position) || (nearbyOnly && span(player, a.position) > 10)) continue
+      // Reading the opening dialogue or solving the board must not time out the ambush.
+      // After a successful escape the fox has a cooldown and resumes roaming.
+      if (
+        a.id === 55 &&
+        !a.hostile &&
+        !a.rest &&
+        player % width < a.position % width &&
+        span(player, a.position) > 3 &&
+        a.position === index(90, 120)
+      )
+        continue
       const habitat = this.range(a.area)
       const from = a.position
       /** Look for food or danger only within a short reachable distance. */
@@ -272,6 +259,20 @@ export class Ecology {
             allowed(b.position),
         )
         .sort((b, c) => span(b.position, from) - span(c.position, from))
+      if (!a.rest && a.hostile && span(player, from) <= 4) {
+        const path = hike(
+          from,
+          player,
+          (n) => habitat.has(n) && allowed(n) && !this.at(n) && span(n, player) <= 6,
+          true,
+        )
+        if (path && path.length <= 6) {
+          if (path.length > 1) a.position = path[1]!
+          a.activity = 'stalk'
+          a.rest = 0
+          continue
+        }
+      }
       const threat = nearby.find(
         (b) => hunts(b.beast, a.beast) && !b.rest && span(from, b.position) <= 4,
       )
@@ -362,7 +363,7 @@ export class Ecology {
       a.position = next
       a.activity = ['owl', 'ray', 'moth'].includes(a.beast) ? 'glide' : 'wander'
       if (a.beast === 'stag' || (a.beast === 'moth' && this.flowers.has(next))) a.rest = 1
-      if (a.hp < beastHealth(a) && this.clock % 3 === 0) a.hp++
+      if (!a.hostile && a.hp < beastHealth(a) && this.clock % 3 === 0) a.hp++
     }
   }
 }

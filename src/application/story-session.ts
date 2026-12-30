@@ -11,7 +11,7 @@ import {
   campResidents,
   RECOLLECTION_LANTERN_CELL,
 } from '../game/regional-camps.js'
-import { northwestPortals } from '../game/northwest-world.js'
+import { northwestPortals, readyForValley } from '../game/northwest-world.js'
 import {
   canEnterNorthRoad,
   canEnterQuarry,
@@ -196,6 +196,7 @@ export class StorySession {
     const progress = this.camp.story,
       hero = progress.hero ?? STARTER
     if (!progress.trail || progress.trail.position === null || battle.lossRecorded) return false
+    battle.trail.stamina = battle.hp && battle.life ? battle.life : undefined
     battle.trail.wildlife = battle.population.save()
     const kills = battle.claim()
     if (kills.length) {
@@ -357,7 +358,7 @@ export class StorySession {
       return false
     const unlocked =
       destination === 'reed-camp'
-        ? progress.facts?.includes('chapter-one-cleared')
+        ? readyForValley(progress)
         : progress.completed.includes('reach-camp') || progress.facts?.includes('camp-reached')
     if (!unlocked) return false
     const world = this.current ? checkpointStory(this.current) : progress.world
@@ -537,9 +538,23 @@ export class StorySession {
     if (progress.dialogue?.completed.includes(id)) return null
 
     const accept = storyTaskIntroduced(id, progress)
+    const hero = progress.hero ?? STARTER
+    const gift =
+      id === 'guide' && progress.completed.includes('meet-guide') && !hero.forged.includes('paring')
 
     this.camp.saveStory({
       ...progress,
+      ...(gift
+        ? {
+            hero: {
+              ...hero,
+              forged: [...hero.forged, 'paring'],
+              worn: hero.worn.some((i) => i === 'knife' || i === 'sabre')
+                ? hero.worn
+                : [...hero.worn, 'paring'],
+            },
+          }
+        : {}),
       accepted: accept ? [...(progress.accepted ?? []), accept] : (progress.accepted ?? []),
       pinned: accept ? [...(progress.pinned ?? []), accept] : (progress.pinned ?? []),
       mapOwned: progress.mapOwned || (id === 'guide' && progress.completed.includes('meet-guide')),

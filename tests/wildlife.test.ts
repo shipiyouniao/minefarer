@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { character } from '../src/game/adventurer.js'
-import { Skirmish, WaveClock, pursue } from '../src/game/wildlife.js'
+import { Skirmish, FieldClock, pursue } from '../src/game/wildlife.js'
 import { Countryside, steps } from '../src/game/countryside.js'
 import { Trail } from '../src/game/trail.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
@@ -14,7 +14,8 @@ import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import { Ecology, species, beastHealth, span } from '../src/game/ecology.js'
 import type { Animal } from '../src/types/wildlife.js'
 
-const base = character({ completed: [] })
+const weapon = { forged: ['paring' as const], worn: ['paring' as const] }
+const base = character({ completed: [], hero: { ...weapon, combatXP: 0 } })
 
 const land = new Countryside()
 /** Use ordinary measured outdoor fixtures for deterministic combat interactions. */
@@ -122,7 +123,7 @@ function win(d: Animal, at = d.position - width): Skirmish {
     d,
     character({
       completed: [],
-      hero: { combatXP: (d.level - 1) * (78 + 6 * d.level), forged: [], worn: [] },
+      hero: { combatXP: (d.level - 1) * (78 + 6 * d.level), ...weapon },
     }),
     at,
   )
@@ -145,7 +146,7 @@ function win(d: Animal, at = d.position - width): Skirmish {
       )
       if (next !== undefined) b.act(next)
     }
-    assert.ok(b.act(-1))
+    assert.ok(b.act(-1), d.id + ' turn ' + b.turn + ' at ' + b.player + ' against ' + b.enemy)
   }
   assert.equal(b.hp, 0, d.area)
   assert.ok(!b.act(-1))
@@ -279,18 +280,18 @@ test('legacy clear records migrate once even when the save predates the bestiary
     current,
   )
 })
-test('the independent wave clock never advances the player turn or hits while paused', () => {
-  const clock = new WaveClock()
+test('every species advances on the same turn clock, including a faster ray', () => {
+  const clock = new FieldClock()
   for (let k = 0; k < 100; k++) assert.ok(!clock.elapse(500, true))
-  assert.equal(clock.remaining, 8500)
+  assert.equal(clock.remaining, 14000)
   const wave = encounter(animalAt(10, 25452))
   const start = wave.life
   assert.ok(wave.act(-1))
-  assert.equal(wave.life, start)
+  assert.ok(wave.life < start)
   for (let k = 0; k < 16; k++) assert.ok(!wave.surge(500, false))
   assert.ok(wave.surge(500, false))
   assert.equal(wave.points, wave.budget)
-  assert.equal(wave.turn, 2)
+  assert.equal(wave.turn, 3)
   assert.ok(wave.life < start)
 })
 
@@ -302,7 +303,7 @@ test('a patrolling predator joins at the turn boundary and attacks the prey only
   const pop = flock(moth, ray)
   const b = new Skirmish(
     { animal: moth, route: [moth.position] },
-    character({ completed: [], hero: { combatXP: 2000, forged: [], worn: [] } }),
+    character({ completed: [], hero: { combatXP: 2000, ...weapon } }),
     t,
     () => true,
     pop,
@@ -315,7 +316,7 @@ test('a patrolling predator joins at the turn boundary and attacks the prey only
   assert.equal(b.focus.animal.hp, before)
   const oldTurn = b.turn
   for (let j = 0; j < 17; j++) b.surge(500, false)
-  assert.equal(b.turn, oldTurn)
+  assert.equal(b.turn, oldTurn + 1)
   assert.equal(b.focus.animal.hp, before - 4 - ray.level)
   assert.equal(b.claim().length, 0)
   assert.ok(b.alive[1]?.animal.hp)
@@ -340,4 +341,161 @@ test('a mid-fight kill grants a single journal entry and reward before retreat',
   assert.ok(!session.settleFight(b))
   assert.equal(total, session.camp.camp.supplies)
   assert.deepEqual(session.camp.story.hero?.bestiary, [beetle.id])
+})
+
+test('taking time on the first board still leaves the guide a way past the fox', () => {
+  const pop = new Ecology(land)
+  const start = index(84, 121)
+  pop.enter(new Set(['trail']), start, () => true)
+  for (let turn = 0; turn < 65; turn++)
+    pop.tick(
+      start,
+      () => true,
+      () => false,
+    )
+  const fox = pop.at(index(90, 120))!
+  assert.equal(fox.id, 55)
+  const trail = new Trail(land)
+  const p = index(90, 121)
+  trail.position = p
+  const contact = pursue(fox, p, 2, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, pop)
+  assert.ok(fight.act(fight.retreat().at(-1)!))
+  assert.ok(fight.escaped)
+  assert.ok(fox.rest)
+  pop.tick(
+    fight.player,
+    () => true,
+    () => false,
+  )
+  assert.ok(fox.rest < 2)
+})
+test('a distant escape click saves exactly the last animated square within budget', () => {
+  const trail = new Trail(land)
+  const fox = animalAt(55, index(90, 120))
+  trail.position = index(90, 121)
+  const contact = pursue(fox, trail.position, 2, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, flock(fox))
+  const beyond = index(95, 121)
+  const plan = fight.plan(beyond)
+  assert.ok(typeof plan !== 'string')
+  assert.equal(plan.target, index(94, 121))
+  assert.equal(plan.path.at(-1), plan.target)
+  assert.equal(plan.cost, fight.points)
+  assert.ok(fight.act(beyond))
+  assert.equal(fight.points, 0)
+  assert.ok(fight.escaped)
+  assert.equal(fight.player, plan.target)
+  assert.equal(new Trail(land, trail.checkpoint()).position, plan.target)
+})
+test('the unarmed guide takes an available side exit instead of doubling back for the eastern trail', () => {
+  const trail = new Trail(land)
+  const fox = animalAt(55, index(95, 109))
+  trail.position = index(98, 109)
+  const contact = pursue(fox, trail.position, 4, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, flock(fox))
+  const route = fight.retreat()
+  assert.ok(fight.act(route.at(-1)!))
+  assert.ok(fight.escaped)
+})
+test('guide gives the starter weapon once and bare hands cannot strike or provoke', () => {
+  const repo = new VariantRepository(new MemoryStorage()),
+    camp = new CampSession(repo),
+    session = new StorySession(camp)
+  const empty = character({ completed: [] })
+  assert.equal(empty.attack, 0)
+  const animal = animals[0]!,
+    unarmed = encounter(animal, empty)
+  assert.equal(unarmed.plan(unarmed.enemy), 'unarmed')
+  assert.ok(!unarmed.act(unarmed.enemy))
+  assert.equal(unarmed.focus.animal.hostile, undefined)
+  const path = unarmed.retreat()
+  assert.ok(path.length > 1)
+  assert.ok(unarmed.act(path.at(-1)!))
+  assert.ok(unarmed.escaped)
+  camp.saveStory({ ...camp.story, completed: ['reach-camp', 'meet-guide'] })
+  session.completeDialogue('guide')
+  assert.deepEqual(camp.story.hero?.worn, ['paring'])
+  assert.ok(character(camp.story).attack > 0)
+  camp.wear('paring')
+  session.completeDialogue('guide')
+  assert.equal(character(camp.story).attack, 0)
+  assert.equal(camp.forge('paring'), false)
+})
+test('hostility survives nearby retreat and reload until the animal is replaced', () => {
+  const pop = new Ecology(land)
+  const trail = new Trail(land)
+  pop.enter(new Set(['trail']), index(83, 119), () => true)
+  const a = pop.members.find((m) => m.id === 1)!
+  const beside = steps(a.position).find((i) => trail.safe(i) && !pop.at(i))!
+  trail.position = beside
+  const fight = new Skirmish(
+    { animal: a, route: [a.position], opening: true },
+    base,
+    trail,
+    () => true,
+    pop,
+  )
+  assert.ok(a.hostile)
+  assert.equal(a.hp, beastHealth(a) - base.attack)
+  assert.equal(fight.points, fight.budget - 2)
+  const recovered = new Ecology(land, pop.save())
+  assert.ok(recovered.at(a.position)?.hostile)
+  const foe = recovered.at(a.position)!
+  recovered.releaseDistant(beside)
+  assert.ok(pursue(foe, beside, 0, (n) => trail.safe(n)))
+  recovered.releaseDistant(index(180, 110))
+  assert.equal(foe.hp, 0)
+  assert.ok(!foe.hostile)
+  for (let k = 0; k < 4; k++)
+    recovered.tick(
+      index(180, 110),
+      () => true,
+      () => false,
+    )
+  assert.ok(foe.hp > 0 && !foe.hostile)
+  assert.ok(!recovered.save().hostile?.includes(a.id))
+})
+test('idle wild turns refill the player once, menus do not spend time', () => {
+  const b = encounter(animals[0]!)
+  for (let t = 0; t < 60; t++) assert.ok(!b.surge(500, true))
+  assert.equal(b.turn, 1)
+  for (let t = 0; t < 28; t++) b.surge(500, false)
+  assert.equal(b.turn, 2)
+  assert.ok(b.life < b.maxLife)
+  assert.equal(b.points, b.budget)
+  assert.equal(b.clock.remaining, b.clock.interval)
+})
+test('catalogue bonuses count species only once and never grant unarmed attack', () => {
+  const stats = (bestiary: number[]) =>
+    character({ completed: [], hero: { combatXP: 0, forged: [], worn: [], bestiary } })
+  assert.equal(stats([1, 4, 6]).xp, 24)
+  assert.equal(stats([1, 2, 10, 11]).armor, 1)
+  assert.equal(stats([1, 2, 10, 11]).attack, 0)
+})
+
+test('a chapter of mandatory quests and one ordinary local discovery pays for the crossing', async () => {
+  const { readyForValley } = await import('../src/game/northwest-world.js')
+  const { EMPTY_STORY } = await import('../src/application/camp-session.js')
+  const story = {
+    ...EMPTY_STORY,
+    completed: [
+      'reach-camp',
+      'meet-guide',
+      'survey-road',
+      'repair-lift',
+      'reach-tower',
+      'survey-ridge',
+      'find-beacon',
+      'restore-west-line',
+      'open-blockade',
+    ] as const,
+    facts: ['chapter-one-cleared'] as const,
+  }
+  assert.equal(character(story).xp, 845)
+  assert.equal(readyForValley(story), false)
+  const first = { ...story, hero: { ...weapon, combatXP: 42 + 7 * 3, bestiary: [8] } }
+  assert.equal(character(first).level, 8)
+  assert.ok(readyForValley(first))
+  assert.ok(readyForValley({ ...story, completed: [...story.completed, 'rescue-toma'] }))
 })

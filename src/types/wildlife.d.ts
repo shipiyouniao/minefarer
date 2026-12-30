@@ -9,6 +9,7 @@ export interface Species {
 export type Specimen = Beast | 'hatchling' | import('./tactical.js').EncounterKind
 export type Behavior = 'wander' | 'graze' | 'escape' | 'stalk' | 'feed' | 'glide' | 'fight'
 export interface Animal extends Species {
+  hostile?: boolean
   readonly name?: string
   position: number
   hp: number
@@ -17,10 +18,12 @@ export interface Animal extends Species {
   activity: Behavior
 }
 export interface Contact {
+  readonly opening?: boolean
   readonly animal: Animal
   readonly route: readonly number[]
 }
 export interface PopulationMemory {
+  readonly hostile?: readonly number[]
   readonly clock: number
   readonly members: readonly (readonly [number, number, number, number, number])[]
 }
@@ -38,7 +41,7 @@ export interface WildPlan {
   readonly path: readonly number[]
 }
 export type WildBlock =
-  'points' | 'approach' | 'range' | 'shell' | 'glow' | 'flags' | 'spent' | 'over'
+  'unarmed' | 'points' | 'approach' | 'range' | 'shell' | 'glow' | 'flags' | 'spent' | 'over'
 export interface WildProjection {
   readonly maxLife: number
   readonly opponents: readonly { square: number; exposed: boolean; aim: number }[]

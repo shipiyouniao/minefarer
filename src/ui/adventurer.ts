@@ -15,6 +15,8 @@ import { variantCopy } from './variant-copy.js'
 /** Read each name from the same catalog as the task journal. */
 function label(l: Language, id: GearId): string {
   switch (id) {
+    case 'paring':
+      return message(l, 'field.paring')
     case 'knife':
       return message(l, 'field.knife')
     case 'sabre':
@@ -147,6 +149,12 @@ export function gearSheet(
       }
     }
     for (const item of GEAR) {
+      if (
+        forge &&
+        (item.id === 'paring' ||
+          (item.slot === 'weapon' && !story.completed.includes('meet-guide')))
+      )
+        continue
       const made = hero.forged.includes(item.id),
         worn = hero.worn.includes(item.id)
       if (!forge && !made) continue

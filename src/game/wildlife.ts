@@ -14,10 +14,21 @@ export function pursue(
   clear: (i: number) => boolean,
 ): Contact | null {
   const { position, beast } = animal
-  if ((beast !== 'fox' && beast !== 'ray') || !clear(player) || position === player) return null
+  if (
+    (!animal.hostile && beast !== 'fox' && beast !== 'ray') ||
+    !clear(player) ||
+    position === player
+  )
+    return null
   const dx = Math.abs((position % width) - (player % width)),
     dz = Math.abs(Math.floor(position / width) - Math.floor(player / width))
-  if (beast === 'fox' ? walked < 3 || dx + dz > 3 : (dx !== 0 && dz !== 0) || dx + dz > 4)
+  if (
+    animal.hostile
+      ? dx + dz > 3
+      : beast === 'fox'
+        ? (walked > 0 && walked < 3 && dx + dz > 1) || dx + dz > 3
+        : (dx !== 0 && dz !== 0) || dx + dz > 4
+  )
     return null
   const path = hike(
     position,
@@ -29,8 +40,8 @@ export function pursue(
         4,
     true,
   )
-  if (!path || path.length > (beast === 'fox' ? 3 : dx + dz)) return null
-  if (beast === 'fox') {
+  if (!path || path.length > (animal.hostile || beast === 'fox' ? 3 : dx + dz)) return null
+  if (beast === 'fox' && !animal.hostile) {
     const enemy = path.at(-1)
     /** Only two open steps away from the traveler can clear the cross of a pounce. */
     const free = (n: number) => n !== position && n !== enemy && n !== player && clear(n)
@@ -39,10 +50,14 @@ export function pursue(
   return { animal, route: path }
 }
 
-/** The ray keeps its own rhythm. No elapsed time is banked while suspended. */
-export class WaveClock {
-  readonly interval = 8500
+/** One deadline for the entire fight, reset after either manual or timed resolution. */
+export class FieldClock {
+  interval = 14000
   remaining = this.interval
+  /** A readied ray quickens the encounter, never retroactively shortening a visible warning. */
+  reset(foes: readonly Opponent[]): void {
+    this.remaining = this.interval = foes.some((f) => f.animal.beast === 'ray') ? 8500 : 14000
+  }
   /** Return one wave at most, even after a suspended or throttled frame. */
   elapse(ms: number, paused: boolean): boolean {
     if (paused || ms <= 0 || ms > 1000) return false
@@ -59,13 +74,14 @@ export class Skirmish {
   readonly maxLife: number
   readonly budget: number
   readonly anchor: number
-  readonly radius = 5
+  readonly radius = 6
   readonly ground = new Set<number>()
   readonly trail: Trail
   readonly population: Ecology
   private readonly visible: (i: number) => boolean
   readonly foes: Opponent[] = []
-  readonly clock = new WaveClock()
+  readonly clock = new FieldClock()
+  escaped = false
   private readonly credit: Animal[] = []
   player: number
   life: number
@@ -78,7 +94,7 @@ export class Skirmish {
   struck = false
   lossRecorded = false
   lamp = -1
-  private wave = 1
+
   private chosen: number
   flash: readonly number[] = []
   /** Lock the boundaries, not the positions of creatures still outside the fight. */
@@ -96,7 +112,8 @@ export class Skirmish {
     this.trail = trail
     this.player = trail.position
     this.anchor = this.chosen = contact.route.at(-1)!
-    this.maxLife = this.life = 13 + stats.level * 2
+    this.maxLife = 13 + stats.level * 2
+    this.life = Math.min(this.maxLife, trail.stamina ?? this.maxLife)
     this.budget = this.points = Math.min(6, 2 + stats.speed)
     const first = population.members.find((a) => a.id === contact.animal.id && a.hp)
     if (!first) throw Error('Encounter no longer present')
@@ -129,7 +146,13 @@ export class Skirmish {
         this.player
       this.foes[0]!.exposed = this.lamp === this.player
     }
-    this.recruit()
+    if (contact.opening && stats.attack > 0 && steps(this.player).includes(this.enemy)) {
+      // The first strike catches a neutral animal before it raises its defenses.
+      this.strike(this.focus)
+      this.points -= 2
+    }
+    if (this.hp && this.stats.attack) this.recruit()
+    this.clock.reset(this.alive)
   }
   /** A surviving participant remains in the same encounter after another falls. */
   get alive(): Opponent[] {
@@ -182,7 +205,7 @@ export class Skirmish {
         a.rest ||
         !this.ground.has(a.position) ||
         this.foes.some((f) => f.animal === a) ||
-        !['ray', 'fox', 'heron', 'owl'].includes(a.beast) ||
+        (!a.hostile && !['ray', 'fox', 'heron', 'owl'].includes(a.beast)) ||
         span(a.position, this.player) > 4
       )
         continue
@@ -202,7 +225,7 @@ export class Skirmish {
       ) {
         this.foes.pop()
         a.activity = 'wander'
-      } else if (a.beast === 'ray') this.clock.remaining = this.clock.interval
+      }
     }
   }
   /** Aim only at visible occupants. A hunting predator can hit prey and traveler together. */
@@ -242,7 +265,7 @@ export class Skirmish {
         : kind === 'fox'
           ? Math.abs(x) + Math.abs(z) <= 1
           : kind === 'ray'
-            ? Math.abs(this.wave % 2 ? x : z) <= 1
+            ? Math.abs(this.turn % 2 ? x : z) <= 1
             : Math.abs(x) === Math.abs(z)
     })
   }
@@ -269,18 +292,62 @@ export class Skirmish {
       }
     }
   }
-  /** Real-time attacks never end the player turn or advance waiting enemies. */
-  surge(ms: number, paused: boolean): boolean {
-    const rays = this.alive.filter((f) => f.animal.beast === 'ray')
-    if (!this.life || !rays.length || !this.clock.elapse(ms, paused)) return false
-    this.resolve(rays)
-    this.wave++
-    for (const f of rays) this.forecast(f)
-    return true
+  /** Aggro belongs to each living opponent, including late arrivals. */
+  outsideReach(i: number): boolean {
+    return this.alive.every(
+      (f) => this.distanceFrom(f.square, i) >= 4 && this.distanceFrom(f.animal.position, i) >= 4,
+    )
   }
-  /** Freeze targets in between turns. Reserve the pursuit square against moving wildlife. */
+  /** Distance to the outside of the four-ring pursuit area, independent of camera rotation. */
+  private distanceFrom(a: number, b: number): number {
+    return Math.max(
+      Math.abs((a % width) - (b % width)),
+      Math.abs(Math.floor(a / width) - Math.floor(b / width)),
+    )
+  }
+  /** Stop at the first legal step beyond all enemies. No unexplored tile is opened by retreat. */
+  private escapeStep(path: readonly number[]): number | undefined {
+    for (const i of path.slice(1, this.points + 1)) {
+      if (!this.free(i) || !this.trail.safe(i)) break
+      if (this.outsideReach(i)) return i
+    }
+    return
+  }
+  /** The guide takes a short, safe path while the unarmed traveler runs. */
+  retreat(): number[] {
+    if (!this.points) return []
+    const parent = new Map<number, number>([[this.player, this.player]])
+    const trail = this.focus.animal.area === 'trail'
+    let best: number[] = []
+    for (const i of parent.keys()) {
+      if (this.outsideReach(i)) {
+        const route = [i]
+        while (route[0] !== this.player) route.unshift(parent.get(route[0]!)!)
+        // Prefer east toward Lantern Camp only when that exit is reachable this turn.
+        // Otherwise follow the shortest escape so recalculating cannot send Lumi back.
+        if (route.length > this.points + 1)
+          return best.length ? best : route.slice(0, this.points + 1)
+        if (!trail || i % width > this.player % width) return route
+        if (!best.length) best = route
+        continue
+      }
+      const near = steps(i)
+      if (trail) near.sort((a, b) => (b % width) - (a % width))
+      for (const n of near) {
+        if (!parent.has(n) && this.free(n) && this.trail.safe(n)) parent.set(n, i)
+      }
+    }
+    return best
+  }
+  /** A timeout resolves the same telegraphed turn as an explicit end-turn input. */
+  surge(ms: number, paused: boolean): boolean {
+    return (
+      !!this.hp && !!this.life && !this.escaped && this.clock.elapse(ms, paused) && this.act(-1)
+    )
+  }
+  /** Resolve every announced threat once before the next patrol can join. */
   private advance(): void {
-    this.resolve(this.alive.filter((f) => f.animal.beast !== 'ray'))
+    this.resolve(this.alive)
     this.turn++
     this.struck = false
     this.points = this.budget
@@ -293,8 +360,9 @@ export class Skirmish {
       new Set(this.alive.map((f) => f.animal.id)),
       true,
     )
-    for (const f of this.alive) if (f.animal.beast !== 'ray') this.forecast(f)
-    this.recruit()
+    for (const f of this.alive) this.forecast(f)
+    if (this.stats.attack) this.recruit()
+    this.clock.reset(this.alive)
   }
   /** A selected animal remains the shortcut target even when blocked or out of reach. */
   select(i: number): void {
@@ -309,11 +377,12 @@ export class Skirmish {
   }
   /** Clicking a creature attacks that creature, independent of the previously selected target. */
   plan(i: number, secondary = false): WildPlan | WildBlock {
-    if (!this.life || !this.hp) return 'over'
+    if (!this.life || !this.hp || this.escaped) return 'over'
     const base = { target: i, cost: 0, path: [this.player] }
     if (i === -1) return { ...base, action: 'end' }
     const foe = this.alive.find((f) => f.square === i)
     if (foe && !secondary) {
+      if (!this.stats.attack) return 'unarmed'
       if (!steps(this.player).includes(i)) return 'range'
       if (foe.animal.beast === 'moth' && !foe.exposed) return 'glow'
       if (foe.animal.beast === 'stag' && !foe.exposed) return 'shell'
@@ -321,6 +390,21 @@ export class Skirmish {
       return this.points < 2 ? 'points' : { ...base, action: 'attack', cost: 2 }
     }
     const { trail } = this
+    if (!secondary && !this.ground.has(i) && trail.safe(i)) {
+      const path = hike(
+        this.player,
+        i,
+        (n) =>
+          this.visible(n) &&
+          trail.safe(n) &&
+          !this.population.at(n) &&
+          !this.alive.some((f) => f.square === n),
+      )
+      if (path) {
+        const goal = this.escapeStep(path)
+        if (goal !== undefined) return this.plan(goal)
+      }
+    }
     if (!this.free(i) || trail.triggered.has(i)) return 'approach'
     if (secondary) {
       if (!trail.safe(i)) return { ...base, action: 'flag' }
@@ -329,7 +413,11 @@ export class Skirmish {
     if (trail.flags.has(i) || i === this.player) return 'approach'
     const path = hike(this.player, i, (n) => this.free(n) && (n === i || trail.safe(n)))
     if (!path) return 'approach'
-    if (path.length - 1 > this.points) return 'points'
+    if (path.length - 1 > this.points) {
+      const goal = trail.safe(i) ? this.escapeStep(path) : undefined
+      if (goal !== undefined) return this.plan(goal)
+      return 'points'
+    }
     return { ...base, path, cost: path.length - 1, action: trail.safe(i) ? 'step' : 'open' }
   }
   /** The trail records the triggered flag. Combat stamina absorbs the explosion once. */
@@ -341,6 +429,22 @@ export class Skirmish {
         break
       }
   }
+  /** Remember aggression per individual. First contact and later blows share one reward path. */
+  private strike(foe: Opponent): void {
+    foe.animal.hostile = true
+    foe.animal.rest = 0
+    const bonus = foe.exposed && foe.animal.beast !== 'moth'
+    this.dealt = Math.min(foe.animal.hp, this.stats.attack * (bonus ? 2 : 1))
+    foe.animal.hp -= this.dealt
+    this.struck = true
+    if (!foe.animal.hp) {
+      const a = foe.animal
+      this.xp += monsterXP(42 + a.level * 3, a.level, this.stats.level)
+      this.supplies += 9 + a.level * 3
+      this.credit.push(a)
+      this.population.retire(a)
+    }
+  }
   /** Commit only after arrival. A missed fox pounce doubles the next strike. */
   act(i: number, secondary = false): boolean {
     const order = this.plan(i, secondary)
@@ -351,27 +455,29 @@ export class Skirmish {
     if (order.action === 'end') this.advance()
     else if (order.action === 'attack') {
       this.select(i)
-      const foe = this.focus
-      const bonus = foe.exposed && foe.animal.beast !== 'moth'
-      this.dealt = Math.min(foe.animal.hp, this.stats.attack * (bonus ? 2 : 1))
-      foe.animal.hp -= this.dealt
-      this.struck = true
-      if (!foe.animal.hp) {
-        const a = foe.animal
-        this.xp += monsterXP(42 + a.level * 3, a.level, this.stats.level)
-        this.supplies += 9 + a.level * 3
-        this.credit.push(a)
-        this.population.retire(a)
-      }
+      this.strike(this.focus)
     } else if (order.action === 'flag') {
       if (!this.trail.flags.delete(i)) this.trail.flags.add(i)
     } else if (order.action === 'chord') this.dig(this.chord(i))
     else {
-      if (order.action === 'open') this.dig([i])
-      this.player = this.trail.position = this.trail.safe(i) ? i : order.path.at(-2)!
+      // A distant click can end at an earlier escape square. Save the same destination we animated.
+      if (order.action === 'open') this.dig([order.target])
+      this.player = this.trail.position = this.trail.safe(order.target)
+        ? order.target
+        : order.path.at(-2)!
       if (order.path.includes(this.lamp))
         for (const f of this.alive) if (f.animal.beast === 'moth') f.exposed = true
     }
+    this.escaped =
+      (order.action === 'step' || order.action === 'open') &&
+      !!this.life &&
+      !!this.hp &&
+      this.outsideReach(this.player)
+    if (this.escaped)
+      for (const f of this.alive) {
+        f.animal.rest = 2
+        f.animal.activity = 'wander'
+      }
     return true
   }
 }

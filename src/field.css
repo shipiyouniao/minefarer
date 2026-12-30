@@ -1532,9 +1532,6 @@ dialog.wild-battle.fighting {
 .in-field:has(.wild-battle[open]:not(.on-trail)) .field-tools {
   visibility: hidden;
 }
-.in-field:has(dialog.on-trail) .field-tools [data-field-action='settings'] {
-  display: none;
-}
 @media (max-width: 540px) {
   .on-trail header {
     font-size: 12px;
@@ -1578,6 +1575,10 @@ dialog.wild-battle.fighting {
     padding: 0.2em 0.8em;
   }
   .in-field:has(dialog.on-trail) .field-tools {
+    top: 42%;
+    right: 4px;
+  }
+  .in-field:has(dialog.on-trail) .field-tools :not([data-field-action='settings']):is(button) {
     display: none;
   }
 }
@@ -2031,12 +2032,12 @@ dialog.wild-battle.fighting {
   outline: 1px solid #ffd882;
   outline-offset: 7px;
 }
-.wild-battle header:has(.foes, .wave-clock) {
+.wild-battle header:has(.foes, .turn-clock) {
   flex-wrap: wrap;
   row-gap: 7px;
 }
 .wild-battle header .foes,
-.wild-battle header .wave-clock {
+.wild-battle header .turn-clock {
   display: flex;
   align-items: center;
   flex: 1 1 100%;
@@ -2051,32 +2052,32 @@ dialog.wild-battle.fighting {
   border-color: #ffd180;
   color: #ffe2a9;
 }
-.wild-battle .wave-clock {
+.wild-battle .turn-clock {
   color: #79dcff;
   font-size: 14px;
 }
-.wild-battle .wave-clock span {
+.wild-battle .turn-clock span {
   font: 700 22px/1 Georgia;
 }
-.wild-battle .wave-clock progress {
+.wild-battle .turn-clock progress {
   flex: 1;
   margin: 0;
   accent-color: #3abffb;
 }
-.wild-battle header .wave-clock progress::-webkit-progress-value {
+.wild-battle header .turn-clock progress::-webkit-progress-value {
   background: #3abffb;
 }
-.wild-battle .wave-clock b {
+.wild-battle .turn-clock b {
   min-width: 1.5em;
   text-align: center;
 }
 @media (max-height: 480px) {
-  .wild-battle header:has(.foes, .wave-clock) {
+  .wild-battle header:has(.foes, .turn-clock) {
     padding: 0.25em 0.5em;
     row-gap: 3px;
   }
   .wild-battle header .foes,
-  .wild-battle header .wave-clock {
+  .wild-battle header .turn-clock {
     grid-column: 1/-1;
   }
 }
@@ -2270,4 +2271,28 @@ dialog.wild-battle.fighting {
 .guardian-window.imminent {
   color: #fff;
   background: #8e2822;
+}
+
+.wild-battle .guide-flight {
+  color: #94f5d9;
+  line-height: 1.4;
+  align-self: center;
+  text-wrap: balance;
+}
+.wild-battle footer:empty {
+  display: none;
+}
+.wild-battle.on-trail .turn-clock:has(progress[value='0']) {
+  color: #ffb781;
+}
+@media (max-width: 560px) {
+  .wild-battle footer:has(.guide-flight) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .wild-battle .guide-flight {
+    width: 100%;
+    text-align: center;
+  }
 }

@@ -278,16 +278,17 @@ export class WorldField {
       .filter((a) => a.hp && this.seen.has(a.area) && this.available(a.position))
       .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
   }
-  /** Only chase after an ordinary outdoor walk. Stay on surveyed, passable ground. */
-  hunt(walked: number): Contact | null {
-    const p = this.trail.position
-    if (p === null || !walked) return null
+  /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
+  hunt(walked: number, p = this.trail.position): Contact | null {
+    if (p === null) return null
     for (const d of this.frame?.world?.animals ?? []) {
       if (
         d.rest ||
-        this.wildlife.members.some(
-          (b) => b.hp && hunts(d.beast, b.beast) && span(d.position, b.position) < 4,
-        )
+        (d.id !== 55 &&
+          !d.hostile &&
+          this.wildlife.members.some(
+            (b) => b.hp && hunts(d.beast, b.beast) && span(d.position, b.position) < 4,
+          ))
       )
         continue
       const contact = pursue(d, p, walked, (n) => {
@@ -304,6 +305,19 @@ export class WorldField {
         )
       })
       if (contact) return contact
+    }
+    return null
+  }
+  /** Intercept the movement part of any operation before granting its remote effect.
+   * A targeted strike takes priority only once its actual attack square is reached. */
+  intercept(
+    path: readonly number[],
+    target?: Animal,
+  ): { path: readonly number[]; contact: Contact } | null {
+    const end = path.length - (target ? 1 : 0)
+    for (let step = 1; step < end; step++) {
+      const contact = this.hunt(step, path[step]!)
+      if (contact) return { path: path.slice(0, step + 1), contact }
     }
     return null
   }

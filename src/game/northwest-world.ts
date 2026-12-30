@@ -1,3 +1,4 @@
+import { character } from './adventurer.js'
 import { REED_CAMP_GATE } from './regional-camps.js'
 import type { StoryScene, StoryProgress } from '../types/story.js'
 import type { WorldPortal } from '../types/world-route.js'
@@ -251,12 +252,23 @@ export const NORTHWEST_PORTALS: readonly WorldPortal[] = [
 ]
 
 /** Rendering and movement share the same unlock condition and never consult covered mine truth. */
+export function readyForValley(p: StoryProgress): boolean {
+  return (
+    !!p.facts?.includes('chapter-one-cleared') &&
+    (!!p.facts.includes('reed-camp-reached') || character(p).level >= 8)
+  )
+}
+
+/** Portals, the on-foot trail and fast travel use the same first-crossing requirements. */
 export function northwestPortals(
   scene: StoryScene['id'],
   progress: StoryProgress,
 ): readonly WorldPortal[] {
   return NORTHWEST_PORTALS.filter(
-    (portal) => portal.scene === scene && progress.facts?.includes(portal.requires),
+    (portal) =>
+      portal.scene === scene &&
+      progress.facts?.includes(portal.requires) &&
+      (scene !== 'blockade-pass' || portal.destination !== 'reed-camp' || readyForValley(progress)),
   )
 }
 

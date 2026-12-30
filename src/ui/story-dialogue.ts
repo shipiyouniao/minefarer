@@ -82,6 +82,7 @@ export function storyDialogue(state: StoryViewState): readonly StoryDialogueBeat
         { speaker: 'player', line: message(language, 'story.home-question'), gesture: 'nod' },
         { speaker: 'lumi', line: message(language, 'story.guide-line'), gesture: 'steady' },
         { speaker: 'player', line: message(language, 'story.go-together'), gesture: 'offer' },
+        { speaker: 'lumi', line: message(language, 'field.bladeGift'), gesture: 'offer' },
       ]
 
     return [

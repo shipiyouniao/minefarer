@@ -113,6 +113,12 @@ export interface MessageCatalog {
   readonly 'field.patternCrab': string
   readonly 'field.beastHeron': string
   readonly 'field.patternHeron': string
+  readonly 'field.paring': string
+  readonly 'field.bladeGift': string
+  readonly 'field.unarmed': string
+  readonly 'field.retreatLine': string
+  readonly 'field.entryBonus': string
+  readonly 'field.valleyRank': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string
@@ -201,16 +207,12 @@ export interface MessageCatalog {
   readonly 'field.stag': string
   readonly 'field.ray': string
   readonly 'field.moth': string
-  readonly 'field.leaveFoe': string
-  readonly 'field.closeFoe': string
   readonly 'field.foeDown': string
   readonly 'field.heroDown': string
   readonly 'field.foeXP': string
   readonly 'field.wildLife': string
   readonly 'field.track': string
-  readonly 'field.readyFoe': string
   readonly 'field.wildLamp': string
-  readonly 'field.wildRetreat': string
   readonly 'field.wildCovered': string
   readonly 'field.wildTile': string
   readonly 'field.wildHere': string

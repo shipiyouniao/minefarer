@@ -82,6 +82,7 @@ export function readyChapterTwo(repository: VariantRepository): CampSession {
       {
         ...camp.story,
         campId: 'camp',
+        hero: { combatXP: 46, forged: ['paring'], worn: ['paring'], bestiary: [1] },
         world: checkpointStory({ ...createStoryRun(9), player: 16 }),
       },
       ['west-line-restored', 'west-shortcut', 'chapter-one-cleared'],
