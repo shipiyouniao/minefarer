@@ -156,6 +156,62 @@ class ChunkSlot {
           if (!t.bridge) this.add(cube, '#9e7856', x, -0.33, z, 1, 0.36, 1)
           tileGeometry(this, t, terrainHeight(t))
           this.owner = i
+          if (t.footing) {
+            for (const side of [-1, 1]) {
+              this.add(
+                cube,
+                '#fff4ba',
+                t.x + 0.348 * side,
+                terrainHeight(t) + 0.043,
+                t.z - 0.35,
+                0.12,
+                0.024,
+                0.049,
+                0,
+                0,
+                0,
+                glass,
+              )
+              this.add(
+                cube,
+                '#fff4ba',
+                t.x + 0.381 * side,
+                terrainHeight(t) + 0.044,
+                t.z - 0.307,
+                0.05,
+                0.024,
+                0.123,
+                0,
+                0,
+                0,
+                glass,
+              )
+            }
+          }
+          if (t.danger) {
+            const y = terrainHeight(t)
+            for (let k = -2; k <= 2; k++)
+              this.add(
+                block,
+                t.kind === 'open' ? '#ee6a51' : '#bd3648',
+                t.x + k * 0.173,
+                y + 0.028,
+                t.z,
+                0.111,
+                0.016,
+                0.88,
+                0,
+                0,
+                0,
+                glass,
+              )
+            for (const side of [-1, 1])
+              this.add(block, '#e63f34', t.x, y + 0.032, t.z + side * 0.414, 0.91, 0.026, 0.05)
+          }
+          if (t.label === '★' && land.world?.hunt) {
+            this.add(diamond, '#ffbe39', t.x, 0.58, t.z, 0.46, 0.78, 0.46)
+            this.add(timber, '#784530', t.x, 0.2, t.z, 0.17, 0.36, 0.17)
+          }
           if (t.site || t.chute) landmark(this.add, t)
           if (t.plot) district(this, t, land.world.interior)
           this.owner = null

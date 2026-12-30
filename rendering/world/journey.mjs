@@ -43,6 +43,7 @@ export class Journey extends WorldView {
     const world = frame.world
     this.equip(world.worn)
     this.combat.sync(world.animals)
+    this.combat.update(world.hunt, old.world.hunt)
     if (old.world.discovery !== world.discovery) {
       for (const slot of this.stream.cache.values()) slot.stale = true
       this.stream.dirty = true
@@ -97,11 +98,8 @@ export class Journey extends WorldView {
     }
   }
   paintClues(now) {
-    if (this.combat.current) {
-      this.ctx.clearRect(0, 0, this.w, this.h)
-      return
-    }
     Valley.prototype.paintClues.call(this, now, this.visibleTiles)
+    this.combat.paint(now)
     if (!this.motion) return
     const path = this.motion.path
     const start = Math.floor(((path.length - 1) * this.motion.elapsed) / this.motion.duration) + 1
@@ -126,7 +124,6 @@ export class Journey extends WorldView {
   }
   updateCamera(dt) {
     if (this.portrait) return super.updateCamera(dt)
-    if (this.combat?.current) return this.combat.frame()
     super.updateCamera(dt)
     if (!this.follow) return
     // A straight return from a distant map pin can cut across an unvisited region.

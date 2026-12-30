@@ -143,20 +143,22 @@ export class Trail {
   }
 
   /** Reveal a connected zero basin, stopping at all scene boundaries and player flags. */
-  private uncover(i: number): void {
-    if (!this.land.covered.has(i) || this.flags.has(i) || this.revealed.has(i)) return
+  excavate(i: number, allowed: (n: number) => boolean = () => true): boolean {
+    if (!allowed(i) || !this.land.covered.has(i) || this.flags.has(i) || this.revealed.has(i))
+      return false
     if (this.land.mines.has(i)) {
       this.flags.add(i)
       this.triggered.add(i)
-      this.health--
-      return
+      return true
     }
     const queue = new Set([i])
     for (const n of queue) {
-      if (this.flags.has(n) || this.revealed.has(n) || !this.land.covered.has(n)) continue
+      if (!allowed(n) || this.flags.has(n) || this.revealed.has(n) || !this.land.covered.has(n))
+        continue
       this.revealed.add(n)
       if (!this.land.nearby.get(n)) for (const k of this.land.around(n)) queue.add(k)
     }
+    return false
   }
 
   /** Apply a planned action once the avatar reaches it. A chest pays only on arrival. */
@@ -177,13 +179,13 @@ export class Trail {
       if (t.site?.id === 'ferry') this.winches |= 1 << j
     }
     if (a.action === 'reveal' && steps(i).includes(standing)) {
-      this.uncover(i)
+      if (this.excavate(i)) this.health--
       if (this.safe(i)) this.position = i
     }
     if (a.action === 'chord' && i === standing) {
       const around = this.land.around(i)
       if (around.filter((n) => this.flags.has(n)).length === this.land.nearby.get(i))
-        for (const n of around) if (this.health > 0) this.uncover(n)
+        for (const n of around) if (this.health > 0 && this.excavate(n)) this.health--
     }
     if (this.health === 0) {
       this.position = null

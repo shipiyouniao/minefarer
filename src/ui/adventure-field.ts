@@ -1,7 +1,7 @@
 import { WorldChart } from './world-chart.js'
 import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
-import type { Field, FieldFrame, FieldSettings } from '../types/field.js'
+import type { Field, FieldFrame } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
 import { FieldPreferences } from './field-settings.js'
 
@@ -11,6 +11,7 @@ export class AdventureField {
   private readonly root: HTMLElement
   private readonly preferences: FieldPreferences
   private readonly events = new AbortController()
+  private hunt: ((i: number, secondary: boolean) => void) | null = null
   private readonly locked: () => boolean
   private view: Field | null = null
   private language: Language
@@ -52,7 +53,7 @@ export class AdventureField {
           e.target instanceof Element
             ? e.target.closest<HTMLElement>('[data-field-action]')?.dataset['fieldAction']
             : null
-        if (!action || this.locked()) return
+        if (!action || (this.locked() && (!this.hunt || action === 'settings'))) return
         if (action === 'settings') this.preferences.show(this.language)
         if (action === 'follow' || action === 'top' || action === 'in' || action === 'out')
           this.view?.face(action)
@@ -62,6 +63,11 @@ export class AdventureField {
     root.addEventListener(
       'focusin',
       (e) => {
+        if (this.hunt) {
+          const key = e.target instanceof HTMLElement ? e.target.dataset['wildCell'] : undefined
+          this.view?.focus(key === undefined ? null : Number(key))
+          return
+        }
         const id =
           e.target instanceof HTMLElement
             ? this.frame?.world
@@ -87,7 +93,7 @@ export class AdventureField {
         if (
           !this.view ||
           event.defaultPrevented ||
-          this.locked() ||
+          (this.locked() && !this.hunt) ||
           event.altKey ||
           event.metaKey ||
           event.ctrlKey ||
@@ -100,7 +106,7 @@ export class AdventureField {
         if (['KeyA', 'KeyS', 'KeyD', 'KeyW'].includes(key)) this.view.pan(key, true)
         else if (!event.repeat && (key === 'KeyF' || key === 'KeyV'))
           this.view.face(key === 'KeyF' ? 'follow' : 'top')
-        else if (!event.repeat && key === 'KeyM')
+        else if (!this.hunt && !event.repeat && key === 'KeyM')
           this.root.querySelector<HTMLButtonElement>('[data-story-action="map"]')?.click()
         else return
         event.preventDefault()
@@ -120,8 +126,8 @@ export class AdventureField {
         if (!this.frame) return
         this.view = module.createField(
           {
-            activate,
-            blocked: locked,
+            activate: (i, alt) => (this.hunt ? this.hunt(i, alt) : activate(i, alt)),
+            blocked: () => !this.hunt && locked(),
             projected: this.project,
             changed: this.sync,
           },
@@ -215,7 +221,7 @@ export class AdventureField {
   /** Keep toggle states independent of the active keyboard layout. */
   private readonly sync = (): void => {
     if (!this.view) return
-    if (this.frame?.world) this.chart.paint(this.view)
+    if (this.frame?.world && !this.hunt) this.chart.paint(this.view)
     for (const action of ['top', 'follow'] as const) {
       const b = this.stage?.querySelector(`[data-field-action="${action}"]`)
       const v = String(this.view[action])
@@ -302,34 +308,31 @@ export class AdventureField {
   }
 
   /** Lend the field canvas to the traveler sheet without changing the exploration camera. */
-  portrait(slot: HTMLElement | null, worn: readonly string[]): void {
-    if (this.active && !this.events.signal.aborted) this.view?.portrait(slot, worn)
+  portrait(
+    slot: HTMLElement | null,
+    worn: readonly string[],
+    beast?: import('../types/wildlife.js').Beast,
+  ): void {
+    if (this.active && !this.events.signal.aborted) this.view?.portrait(slot, worn, beast)
   }
   /** Give keyboard and touch players the same turntable as a drag. */
   turnPortrait(direction: number): void {
     this.view?.turnPortrait(direction)
   }
 
-  /** Reuse the campaign renderer, controls and public tile projection for a short hunt. */
-  async huntingGround(
-    hooks: import('../types/field.js').FieldHooks,
-    frame: FieldFrame,
-  ): Promise<Field | null> {
-    if (!this.active) return null
-    const { createField } = await import('@minefarer/field')
-    if (this.events.signal.aborted) return null
-    return createField(hooks, frame)
-  }
-  /** Keep camera gestures consistent with the player's current choices. */
-  get controls(): FieldSettings {
-    return this.preferences.settings
-  }
-
-  /** Temp battle framing never mutates the exploration camera preferences. */
-  clash(state: import('../types/wildlife.js').Contact | null): void {
+  /** Keep the same WebGL surface, camera and input listeners throughout a hunt. */
+  clash(
+    state: import('../types/wildlife.js').Contact | null,
+    activate: ((i: number, alt: boolean) => void) | null = null,
+  ): void {
+    this.hunt = activate
     this.view?.clash(state)
   }
-
+  /** Change only the combat tiles on the live world. */
+  fighting(frame: FieldFrame): void {
+    this.frame = frame
+    this.view?.draw(frame, this.preferences.settings)
+  }
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {
     return this.view?.walk(path)

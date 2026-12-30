@@ -12,6 +12,7 @@ export interface FieldTile {
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
+  readonly footing?: boolean
   readonly danger?: boolean
   readonly loose?: number
   readonly track?: readonly number[]
@@ -47,6 +48,7 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly hunt?: import('./wildlife.js').WildProjection
   readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
   readonly interior: number | null
   readonly animals: readonly import('./wildlife.js').Den[]
@@ -102,7 +104,6 @@ export interface BattleProjection {
   readonly orders?: readonly (readonly [number, number])[]
 }
 export interface FieldFrame {
-  readonly wild?: import('./wildlife.js').WildProjection
   readonly battle?: BattleProjection
   readonly collision?: number
   readonly convoy?: boolean
@@ -140,7 +141,11 @@ export interface Field {
   readonly follow: boolean
   draw(frame: FieldFrame, settings: FieldSettings): void
   walk(path: readonly number[]): Promise<void>
-  portrait(slot: HTMLElement | null, worn: readonly string[]): void
+  portrait(
+    slot: HTMLElement | null,
+    worn: readonly string[],
+    beast?: import('./wildlife.js').Beast,
+  ): void
   turnPortrait(direction: number): void
   clash(state: import('./wildlife.js').Contact | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void

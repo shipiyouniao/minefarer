@@ -51,11 +51,13 @@
   width: 22px;
   height: 22px;
 }
-:not(.in-field) > .story-main .field-tools button:not(:first-child),
+:not(.in-field) > .story-main .field-tools [data-field-action]:not([data-field-action='settings']),
 .variant-board-panel:not(.dungeon-field) .field-tools button:not(:first-child) {
   display: none;
 }
 .in-field {
+  /* Reserve the seven utility buttons, their gaps and the dock below them. */
+  --tool-clearance: calc(436px + env(safe-area-inset-bottom));
   --field-ink: #fff5dc;
   --ifoil: #edca85;
   --itab: #162d44ec;
@@ -184,7 +186,7 @@
   width: clamp(218px, 20vw, 330px);
   padding: 10px 14px;
   z-index: 4;
-  max-height: 46dvh;
+  max-height: min(46dvh, 100dvh - var(--ispace) - var(--tool-clearance));
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -435,18 +437,26 @@
 @media (max-width: 740px), (max-height: 500px) {
   .in-field {
     --ispace: 9px;
+    --task-width: 118px;
+    --tool-clearance: calc(378px + env(safe-area-inset-bottom));
   }
   .in-field .story-banner {
-    max-width: calc(100vw - 162px);
+    max-width: calc(100vw - 52px - var(--task-width) - var(--ispace) - 6px);
     left: 52px;
     min-height: 37px;
-    padding: 5px 10px;
+    padding: 5px 8px;
+  }
+  .in-field .story-banner > div {
+    min-width: 0;
   }
   .in-field .story-banner h1 {
-    font-size: 14px;
+    font-size: clamp(12px, 3.6vw, 14px);
+    letter-spacing: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
   .in-field .story-sidebar {
-    max-width: 118px;
+    max-width: var(--task-width);
     width: auto;
     padding: 3px 8px;
   }
@@ -560,7 +570,7 @@
   display: flex;
   flex-flow: row wrap;
 }
-.in-field .story-sidebar:has(.title-cabinet) {
+.in-field .story-sidebar:has(.title-trigger[aria-expanded='true']) {
   overflow: visible;
 }
 @media (max-width: 740px) {
@@ -568,12 +578,6 @@
     font-size: 11px;
     line-height: 1.2;
     white-space: nowrap;
-  }
-  .in-field .story-banner h1 {
-    max-width: 46vw;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
   }
   .in-field .story-lesson p {
     font-size: 13px;
@@ -903,23 +907,39 @@
   }
 }
 
-.traveler-sheet {
+/* The two handbooks share the utility rail with camera tools. */
+.in-field .field-tools .bestiary-control {
+  margin-bottom: 6px;
+}
+.in-field:has(.wild-battle[open]) .field-tools :is(.traveler-sheet, .bestiary-control) {
   display: none;
 }
-.in-field .traveler-sheet {
-  position: absolute;
-  top: calc(var(--ispace) + 57px + clamp(112px, 12vw, 222px));
-  left: var(--ispace);
-  border: var(--iborder);
-  background: var(--ipanel);
-  color: #ffedbd;
-  box-shadow: var(--ishadow);
-  border-radius: 12px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 9px 14px;
-  font-size: 14px;
+@media (max-height: 620px) and (min-height: 421px) {
+  .in-field {
+    --tool-clearance: 334px;
+  }
+  .in-field .field-tools {
+    bottom: 62px;
+    gap: 3px;
+  }
+  .in-field .field-tools button {
+    min-height: 33px;
+    min-width: 33px;
+    width: 34px;
+    height: 34px;
+    padding: 5px;
+  }
+}
+@media (max-height: 420px) {
+  .in-field {
+    --tool-clearance: 108px;
+  }
+  .in-field .field-tools {
+    gap: 4px;
+  }
+  .in-field .field-tools .bestiary-control {
+    margin: 0 4px 0 0;
+  }
 }
 .quest-levels,
 .gear-attrs,
@@ -1163,12 +1183,6 @@
   background: #764524;
 }
 @media (max-width: 740px) {
-  .in-field .traveler-sheet {
-    top: 143px;
-    padding: 7px;
-    font-size: 11px;
-    gap: 4px;
-  }
   .gear-attrs span {
     padding: 6px 5px;
     font-size: 12px;
@@ -1197,6 +1211,9 @@
   }
 }
 
+.in-field:has(.wild-battle[open]) .region-arrival {
+  visibility: hidden;
+}
 .in-field:has(.wild-battle[open])
   :is(
     .site-header,
@@ -1204,7 +1221,7 @@
     .story-banner,
     .story-quest-reveal,
     .story-dock,
-    .story-stage > :not(.field-surface)
+    .story-stage > :not(.field-surface):not(.field-tools)
   ) {
   visibility: hidden;
 }
@@ -1366,7 +1383,7 @@ dialog.wild-battle.fighting {
   height: min(960px, 97dvh);
   max-height: 97dvh;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
   padding: clamp(8px, 1.7vmin, 18px);
   overflow: hidden;
@@ -1389,18 +1406,6 @@ dialog.wild-battle.fighting {
 .wild-battle.fighting .wild-points b {
   float: none;
   display: inline;
-}
-.wild-battle details {
-  font-size: 0.92em;
-  color: #abcde5;
-}
-.wild-battle summary {
-  cursor: pointer;
-  width: max-content;
-}
-.wild-battle details p {
-  margin: 0.15em 0;
-  color: #fff2cf;
 }
 .wild-battle.fighting footer {
   display: flex;
@@ -1438,11 +1443,8 @@ dialog.wild-battle.fighting {
   aspect-ratio: 1;
   gap: 2px;
 }
-.wild-ground.rendered .wild-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
+.wild-battle .wild-grid button.rock {
+  opacity: 0.23;
 }
 .wild-battle .wild-grid button {
   border-radius: 4px;
@@ -1472,7 +1474,7 @@ dialog.wild-battle.fighting {
 }
 @media (max-height: 510px) and (min-width: 540px) {
   dialog.wild-battle.fighting {
-    grid-template: auto auto 1fr auto / 1.7fr 1fr;
+    grid-template: auto 1fr auto / 1.7fr 1fr;
     gap: 6px;
     font-size: 12px;
   }
@@ -1499,6 +1501,121 @@ dialog.wild-battle.fighting {
   .wild-battle.fighting section {
     overflow: auto;
     align-content: start;
+  }
+}
+
+/* The live world keeps pointer ownership outside the two narrow strips. */
+.in-field dialog.wild-battle.on-trail {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 50;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  pointer-events: none;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  border: none;
+  gap: 0;
+  font-size: clamp(13px, 1.08vw, 19px);
+}
+.on-trail .wild-ground:not([hidden]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.on-trail :is(header, footer, section) {
+  box-sizing: border-box;
+  width: min(44rem, 96vw);
+  align-self: center;
+  background: linear-gradient(120deg, #142338f5, #172f48f2);
+  pointer-events: auto;
+}
+.on-trail header {
+  position: absolute;
+  top: max(0.7rem, env(safe-area-inset-top));
+  border-radius: 14px;
+  border: 1px solid #948063;
+  box-shadow: 0 4px 14px #0c122644;
+  padding: 0.75em 1em;
+}
+.wild-battle section[hidden] {
+  display: none;
+}
+.wild-battle.on-trail section {
+  width: fit-content;
+  margin-bottom: 0.55rem;
+  padding: 0.45em 1em;
+  border-radius: 2em;
+  color: #ffdf9a;
+  text-align: center;
+  pointer-events: none;
+}
+.on-trail footer {
+  padding: 0.55em 0.68em;
+  border-radius: 14px;
+  border: 1px solid #948063;
+  margin-bottom: max(0.7rem, env(safe-area-inset-bottom));
+}
+.in-field:has(.wild-battle[open]:not(.on-trail)) .field-tools {
+  visibility: hidden;
+}
+.in-field:has(dialog.on-trail) .field-tools [data-field-action='settings'] {
+  display: none;
+}
+@media (max-width: 540px) {
+  .on-trail header {
+    font-size: 12px;
+    padding: 0.6em;
+  }
+  .on-trail header b {
+    float: none;
+    display: block;
+  }
+  .on-trail .wild-points {
+    max-width: 26%;
+  }
+  .on-trail footer {
+    padding-inline: 0.5em;
+  }
+  .in-field:has(dialog.on-trail) .field-tools {
+    right: 4px;
+    top: 42%;
+  }
+}
+@media (max-height: 510px) and (min-width: 540px) {
+  .in-field dialog.wild-battle.on-trail {
+    font-size: 12px;
+  }
+  .on-trail:is(.fighting) header {
+    display: flex;
+    top: 0.2rem;
+    width: min(92vw, 36rem);
+    padding: 0.4em 0.8em;
+  }
+  .on-trail.fighting header .wild-points {
+    display: block;
+  }
+  .on-trail.fighting footer {
+    display: flex;
+    margin-bottom: 0.15rem;
+    padding: 0.3em 0.5em;
+  }
+
+  .on-trail.fighting section {
+    padding: 0.2em 0.8em;
+  }
+  .in-field:has(dialog.on-trail) .field-tools {
+    display: none;
   }
 }
 /* A level fills the board panel. Its DOM grid remains the keyboard and screen reader surface. */
@@ -1915,4 +2032,99 @@ dialog.wild-battle.fighting {
 .in-field .story-quest-reveal.during-arrival {
   inset: auto auto 18% 50%;
   pointer-events: none;
+}
+.field-bestiary {
+  width: min(760px, 95vw);
+}
+.field-bestiary form > p {
+  padding: 2.2em 1em;
+  text-align: center;
+}
+.field-bestiary nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field-bestiary nav button {
+  font-size: 14px;
+  padding: 0.5em 0.85em;
+  border-radius: 22px;
+  background: #33516b;
+  color: #fff5df;
+}
+.field-bestiary nav button[aria-pressed='true'] {
+  color: #142237;
+  background: #ffdb97;
+}
+.specimen-body {
+  display: grid;
+  min-height: 0;
+  height: min(390px, 54dvh);
+  grid-template-columns: 40% 1fr;
+  gap: 18px;
+}
+.specimen-body section {
+  align-content: start;
+  gap: 10px;
+  overscroll-behavior: contain;
+}
+.specimen-body section:only-child {
+  grid-area: 1 / 1 / -1 / -1;
+}
+.specimen-body section h2 {
+  color: #f6ce86;
+}
+.specimen-body ul {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.specimen-body li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: #d9e7f5;
+  background: #fff1;
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.specimen-body li b {
+  color: #ffbe9e;
+  margin-left: auto;
+}
+.specimen-body .gear-portrait canvas {
+  height: 100%;
+}
+@media (max-width: 540px) and (min-height: 520px) {
+  .specimen-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 44% minmax(0, 1fr);
+    gap: 10px;
+    height: 60dvh;
+  }
+  .field-bestiary form {
+    padding: 14px;
+  }
+  .field-bestiary nav button {
+    font-size: 13px;
+    padding: 0.45em 0.62em;
+  }
+}
+@media (max-height: 519px) {
+  .field-bestiary form {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+  .field-bestiary nav {
+    flex-wrap: nowrap;
+    overflow: auto;
+    flex-shrink: 0;
+  }
+  .field-bestiary nav button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
 }

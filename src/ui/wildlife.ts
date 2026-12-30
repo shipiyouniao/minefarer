@@ -4,124 +4,115 @@ import { message } from '../i18n.js'
 import type { StorySession } from '../application/story-session.js'
 import type { Language } from '../types/localization.js'
 import type { SoundEffects } from '../types/audio.js'
-import type { Field, FieldFrame } from '../types/field.js'
+import type { WorldField } from './world-field.js'
+import { index, width } from '../game/wild-country.js'
+import type { FieldFrame, FieldTile } from '../types/field.js'
 import type { Beast, Contact, Den, WildBlock } from '../types/wildlife.js'
 import type { AdventureField } from './adventure-field.js'
 import { variantCopy } from './variant-copy.js'
 
-/** A nameplate gives level and disposition before approaching. */
+/** Field and journal use one name per species. */
+export function speciesName(l: Language, beast: Beast): string {
+  return beast === 'fox'
+    ? message(l, 'field.fox')
+    : beast === 'stag'
+      ? message(l, 'field.stag')
+      : beast === 'ray'
+        ? message(l, 'field.ray')
+        : message(l, 'field.moth')
+}
+/** Opponent name and level, without disclosing tactics. */
 export function beastLabel(l: Language, d: Den): string {
-  const name =
-    d.beast === 'fox'
-      ? message(l, 'field.fox')
-      : d.beast === 'stag'
-        ? message(l, 'field.stag')
-        : d.beast === 'ray'
-          ? message(l, 'field.ray')
-          : message(l, 'field.moth')
-  return name + ' · ' + message(l, 'field.rank', { n: d.level })
+  return speciesName(l, d.beast) + ' · ' + message(l, 'field.rank', { n: d.level })
 }
 
-/** Field guides also describe how to avoid the encounter. */
-function habits(l: Language, b: Beast): string {
-  return b === 'fox'
-    ? message(l, 'field.hunter')
-    : b === 'stag'
-      ? message(l, 'field.shyStag')
-      : b === 'ray'
-        ? message(l, 'field.currentRay')
-        : message(l, 'field.shyMoth')
-}
-
-/** Show only revealed clues, forecast cells and affordable approaches to the renderer. */
-function layout(b: Skirmish, l: Language, gear: readonly string[]): FieldFrame {
-  const w = b.game.config.width
+/** Project changes into the existing terrain. Keep the pre-fight frame for clearing overlays. */
+function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame {
+  const { trail } = b
+  const tiles = original.tiles.slice()
+  const changed: FieldTile[] = []
+  const live = !!b.life && !!b.hp
+  for (const i of [...b.ground, b.enemy]) {
+    const old = tiles[i]!
+    const enemy = i === b.enemy,
+      lamp = i === b.lamp && !b.exposed && live
+    const kind = trail.flags.has(i)
+      ? 'flag'
+      : trail.safe(i)
+        ? old.bridge
+          ? 'bridge'
+          : 'open'
+        : 'closed'
+    const number = trail.safe(i) ? (trail.land.nearby.get(i) ?? 0) : 0
+    const danger = live && b.targets.includes(i)
+    const tip = [
+      message(l, 'field.wildTile', { row: old.z + 1, col: old.x + 1 }),
+      enemy
+        ? beastLabel(l, b.den)
+        : kind === 'flag'
+          ? message(l, 'story.flag')
+          : kind === 'closed'
+            ? message(l, 'field.wildCovered')
+            : number || '',
+      i === b.player ? message(l, 'field.wildHere') : '',
+      lamp ? message(l, 'field.wildLamp') : '',
+      danger ? message(l, 'field.wildDanger') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const legal = live && !enemy && typeof b.plan(i) !== 'string'
+    const tile: FieldTile = {
+      ...old,
+      kind,
+      number,
+      danger,
+      tip,
+      footing: legal && kind === 'open',
+      ...(lamp ? { label: '★', tint: '#ffc54a' } : {}),
+      ...(trail.triggered.has(i) ? { mark: 'triggered' } : {}),
+      frontier: kind === 'closed' && legal,
+    }
+    tiles[i] = tile
+    changed.push(tile)
+  }
+  const hunt = { enemy: b.enemy, exposed: b.exposed, hp: b.hp, life: b.life, flash: b.flash }
   return {
-    id: 'wild-' + b.den.home,
-    width: w,
-    height: w,
+    ...original,
     player: b.player,
     lesson: null,
-    dungeon: true,
-    wild: {
-      actor: b.enemy,
-      kind: b.den.beast,
-      turn: b.turn,
-      life: b.life,
-      health: b.hp,
-      gear,
-      exposed: b.exposed,
-      flash: b.flash,
-    },
-    tiles: b.game.cells.map((c, i) => {
-      const x = i % w,
-        z = Math.floor(i / w),
-        enemy = i === b.enemy,
-        lamp = b.lamp === i && !b.exposed
-      const kind = enemy
-        ? 'open'
-        : b.walls.includes(i)
-          ? 'rock'
-          : c.visibility === 'revealed'
-            ? 'open'
-            : c.visibility === 'hidden'
-              ? 'closed'
-              : 'flag'
-      const number = c.visibility === 'revealed' ? c.adjacent : 0
-      const danger = b.targets.includes(i)
-      const tip = [
-        message(l, 'field.wildTile', { row: z + 1, col: x + 1 }),
-        enemy
-          ? beastLabel(l, b.den)
-          : kind === 'flag'
-            ? message(l, 'story.flag')
-            : kind === 'closed'
-              ? message(l, 'field.wildCovered')
-              : number || '',
-        i === b.player ? message(l, 'field.wildHere') : '',
-        lamp ? message(l, 'field.wildLamp') : '',
-        danger ? message(l, 'field.wildDanger') : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-      return {
-        i,
-        x,
-        z,
-        kind,
-        number,
-        tip,
-        danger,
-        frontier: kind === 'closed' && typeof b.plan(i) !== 'string',
-        ...(lamp ? { label: '★', tint: '#f4ac41' } : {}),
-        ...(enemy ? { tint: b.exposed ? '#7ddcc9' : '#ee9a72' } : {}),
-        ...(b.scorched.has(i) ? { mark: 'triggered' } : {}),
-        ...(kind === 'rock' ? { icon: 'masonry' } : {}),
-      }
-    }),
+    tiles,
+    world: { ...original.world!, hunt, changed, targets: [] },
   }
 }
 
-/** A missed attack and lighting the moth lamp create distinct openings. */
-function counsel(l: Language, b: Skirmish, problem?: WildBlock): string {
-  if (problem === 'points')
-    return message(l, 'profession-skill-template.not-enough-action-points-end-your-turn')
-  if (problem === 'range') return message(l, 'field.wildRange')
-  if (problem === 'approach') return message(l, 'field.wildPath')
-  if (problem === 'spent') return message(l, 'field.wildSpent')
-  if (problem === 'flags') return message(l, 'field.wildFlag')
-  if (b.den.beast === 'moth')
-    return b.exposed ? message(l, 'field.wildLit') : message(l, 'field.wildMoth')
-  if (b.exposed && !b.struck) return message(l, 'field.wildBreak')
-  if (b.den.beast === 'fox') return message(l, 'field.wildFox')
-  return b.den.beast === 'stag' ? message(l, 'field.wildStag') : message(l, 'field.wildRay')
+/** Only an unsuccessful action needs a short status. */
+function blocked(l: Language, problem: WildBlock): string {
+  switch (problem) {
+    case 'points':
+      return message(l, 'field.wildAP')
+    case 'range':
+      return message(l, 'field.wildRange')
+    case 'approach':
+      return message(l, 'field.wildPath')
+    case 'spent':
+      return message(l, 'field.wildSpent')
+    case 'flags':
+      return message(l, 'field.wildFlag')
+    case 'glow':
+      return message(l, 'field.wildMoth')
+    case 'shell':
+      return message(l, 'field.wildStag')
+    case 'over':
+      return ''
+  }
 }
 
-/** Keep the approach camera until the player chooses to enter the tactical field. */
+/** The field owns all visuals and pointer gestures. The HUD only owns combat actions. */
 export function fightWild(
   root: HTMLElement,
   l: Language,
   c: Contact,
+  world: WorldField,
   session: StorySession,
   field: AdventureField,
   sounds: SoundEffects,
@@ -130,15 +121,28 @@ export function fightWild(
 ): void {
   const d = c.den,
     stats = character(session.camp.story),
-    b = new Skirmish(d, stats)
+    terrain = world.terrain,
+    b = new Skirmish(
+      c,
+      stats,
+      world.exploration,
+      (n) => world.outsideAt(n) && !!world.tile(n) && !world.tile(n)?.icon,
+    )
+  const side = b.radius * 2 + 1
+  const footprint = Array.from({ length: side * side }, (_, j) =>
+    index(
+      (b.enemy % width) + (j % side) - b.radius,
+      Math.floor(b.enemy / width) + Math.floor(j / side) - b.radius,
+    ),
+  )
+  const live = field.active
   const dlg = document.createElement('dialog')
   dlg.className = 'wild-battle'
   dlg.setAttribute('aria-label', beastLabel(l, d))
   const loot =
     message(l, 'field.foeXP', { n: b.xp }) + ' · ' + variantCopy(l).supplies + ' +' + b.supplies
-  const gear = session.camp.story.hero?.worn ?? []
-  let view: Field | null = null,
-    active = false,
+  let notice: ReturnType<typeof setTimeout> | undefined
+  let active = false,
     closed = false,
     busy = false,
     flags = false,
@@ -150,25 +154,43 @@ export function fightWild(
     bar = document.createElement('footer')
   board.className = 'wild-ground'
   grid.className = 'wild-grid'
-  grid.style.setProperty('--side', String(b.game.config.width))
+  grid.style.setProperty('--side', String(side))
   board.append(grid)
   board.hidden = true
   status.setAttribute('aria-live', 'polite')
   dlg.append(header, board, status, bar)
-  /** Release the short-lived dungeon renderer on exit, even while a walk is pending. */
+  /** Restore ordinary field picking, clear colored tiles, and keep the final position. */
   const dismiss = (): void => {
     if (closed) return
     closed = true
+    clearTimeout(notice)
     signal.removeEventListener('abort', dismiss)
-    view?.dispose()
+    window.removeEventListener('keydown', escape, true)
+    if (!signal.aborted && active && live) {
+      field.clash(null)
+      field.fighting({
+        ...terrain,
+        player: b.player,
+        world: { ...terrain.world!, changed: [...b.ground, b.enemy].map((i) => terrain.tiles[i]!) },
+      })
+    }
     dlg.close()
     dlg.remove()
     if (signal.aborted) return
-    field.clash(null)
+    if (!active || !live) field.clash(null)
     done()
   }
+  /** A nonmodal combat HUD must also respond to Escape when the canvas has focus. */
+  const escape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape') return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (!busy) dismiss()
+  }
   /** Show the same accessible cell controls under the projected board and in the flat fallback. */
-  const display = (problem?: WildBlock, note = ''): void => {
+  const display = (): void => {
+    clearTimeout(notice)
+    status.hidden = false
     const finished = !b.life || !b.hp
     const rank = character(session.camp.story).level
     header.innerHTML = `<div>${beastLabel(l, d)} <b>${b.hp}/${b.maxFoe}</b><progress max="${b.maxFoe}" value="${b.hp}"></progress></div><div>${message(l, 'field.wildLife')} · ${message(l, 'field.rank', { n: rank })} <b>${b.life}/${b.maxLife}</b><progress max="${b.maxLife}" value="${b.life}"></progress></div>`
@@ -179,41 +201,43 @@ export function fightWild(
       )
     }
     if (!active || finished) {
-      status.innerHTML = `<span>${!active ? habits(l, d.beast) : b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${!active ? loot : rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
+      status.innerHTML = `<span>${!active ? loot : b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${active && rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
       bar.innerHTML = `${active ? '' : '<button data-move="begin">' + message(l, 'field.readyFoe') + '</button>'}<button data-move="leave">${active ? message(l, 'field.closeFoe') : message(l, 'field.leaveFoe')}</button>`
       if (!active) return
     } else {
-      status.innerHTML = `<span>${counsel(l, b, problem)}</span><small>${note || message(l, 'field.wildDanger')}</small>`
+      status.innerHTML = '<span></span>'
+      status.hidden = true
       bar.innerHTML = `<button data-move="end">${message(l, 'battle-presentation.end-turn')}</button><button data-move="attack" ${typeof b.plan(b.enemy) === 'string' ? 'disabled' : ''}>${message(l, 'battle-presentation.attack')} · 2</button><button data-move="flag" aria-pressed="${flags}">${message(l, 'story.flag')}</button><button data-move="leave">${message(l, 'field.wildRetreat')}</button>`
     }
-    const frame = layout(b, l, gear)
-    view?.draw(frame, field.controls)
-    for (const tile of frame.tiles) {
-      let el = grid.children[tile.i] as HTMLButtonElement | undefined
+    const frame = projection(b, l, terrain)
+    if (live) field.fighting(frame)
+    for (const [j, i] of footprint.entries()) {
+      let el = grid.children[j] as HTMLButtonElement | undefined
       if (!el) {
         el = document.createElement('button')
-        el.dataset['wildCell'] = String(tile.i)
+        el.dataset['wildCell'] = String(i)
         el.onfocus = () => {
-          focus = tile.i
-          if (view)
-            requestAnimationFrame(() => {
-              if (!closed && document.activeElement === el) view?.focus(focus)
-            })
+          focus = i
         }
-        el.onblur = () => view?.focus(null)
         el.oncontextmenu = (e) => {
           e.preventDefault()
-          void act(tile.i, true)
+          void act(i, true)
         }
         grid.append(el)
       }
-      el.className = tile.kind + (tile.danger ? ' danger' : '') + (tile.frontier ? ' edge' : '')
-      el.setAttribute('aria-label', tile.tip!)
-      el.disabled = finished || tile.kind === 'rock'
-      el.tabIndex = tile.i === focus ? 0 : -1
-      // Keep a revealed clue readable even under the traveler or the moth lamp.
-      const piece = tile.i === b.player ? '♟' : tile.i === b.enemy ? '◆' : (tile.label ?? '')
-      el.textContent = piece + (tile.kind === 'flag' ? '⚑' : String(tile.number || ''))
+      const t = frame.tiles[i]
+      const ground = b.ground.has(i) || i === b.enemy
+      el.disabled = finished || !ground
+      el.tabIndex = i === focus ? 0 : -1
+      if (!t || !ground) {
+        el.className = 'rock'
+        continue
+      }
+      el.className = t.kind + (t.danger ? ' danger' : '') + (t.frontier ? ' edge' : '')
+      el.setAttribute('aria-label', t.tip!)
+      el.textContent =
+        (i === b.player ? '♟' : i === b.enemy ? '◆' : (t.label ?? '')) +
+        (t.kind === 'flag' ? '⚑' : String(t.number || ''))
     }
     if (finished) bar.querySelector('button')?.focus({ preventScroll: true })
   }
@@ -223,7 +247,12 @@ export function fightWild(
     const plan = b.plan(i, secondary)
     if (typeof plan === 'string') {
       sounds.play('blocked')
-      status.querySelector('span')!.textContent = counsel(l, b, plan)
+      status.querySelector('span')!.textContent = blocked(l, plan)
+      status.hidden = false
+      clearTimeout(notice)
+      notice = setTimeout(() => {
+        status.hidden = true
+      }, 1100)
       return
     }
     busy = true
@@ -231,10 +260,12 @@ export function fightWild(
       document.activeElement instanceof HTMLElement
         ? document.activeElement.dataset['move']
         : undefined
-    if (view && plan.path.length > 1) await view.walk(plan.path)
+    if (plan.path.length > 1) await field.walk(plan.path)
     if (closed) return
     b.act(i, secondary)
     if (!b.hp || !b.life) session.settleFight(b)
+    else if (plan.action !== 'end' && plan.action !== 'attack')
+      session.saveTrail(b.trail.checkpoint())
     busy = false
     sounds.play(
       !b.life
@@ -253,65 +284,36 @@ export function fightWild(
                     ? 'confirm'
                     : 'reveal',
     )
-    const note =
-      plan.action === 'end' && !b.taken
-        ? message(l, 'field.wildSafe')
-        : b.taken && plan.action !== 'end'
-          ? message(l, 'field.wildMine', { n: b.taken })
-          : b.taken || b.dealt
-            ? message(l, 'field.foeStats', { a: b.dealt, b: b.taken })
-            : ''
-    display(undefined, note)
+    display()
     if (old && b.hp && b.life)
       bar
         .querySelector<HTMLButtonElement>('[data-move="' + old + '"]:enabled')
         ?.focus({ preventScroll: true })
   }
-  /** An isolated camera allows the player to resume exploration at exactly the same angle. */
-  const begin = async (): Promise<void> => {
+  /** The existing renderer switches input routing without moving its camera. */
+  const begin = (): void => {
     active = true
-    busy = true
     dlg.classList.add('fighting')
     board.hidden = false
-    const help = document.createElement('details')
-    help.innerHTML = `<summary>${message(l, 'field.wildLearn')}</summary><p>${message(l, 'field.wildStep')}</p>`
-    header.after(help)
-    field.clash(null)
-    try {
-      view = await field.huntingGround(
-        {
-          activate: (i, alt) => {
-            void act(i, alt || flags)
-          },
-          projected: () => {},
-          changed: () => {},
-          blocked: () => busy || closed || !b.hp || !b.life,
-        },
-        layout(b, l, gear),
-      )
-    } catch {
-      view = null
+    if (live) {
+      dlg.close()
+      dlg.classList.add('on-trail')
+      dlg.show()
+      field.clash(c, (i, alt) => {
+        void act(i, alt || flags)
+      })
     }
-    if (closed) {
-      view?.dispose()
-      return
-    }
-    if (view) {
-      board.prepend(view.element)
-      board.classList.add('rendered')
-    }
-    busy = false
     display()
     bar.querySelector('button')?.focus({ preventScroll: true })
   }
   dlg.oncancel = (e) => {
     e.preventDefault()
-    dismiss()
+    if (!busy) dismiss()
   }
   dlg.onclick = (e) => {
     if (!(e.target instanceof HTMLButtonElement)) return
     const { move, wildCell } = e.target.dataset
-    if (move === 'leave') return dismiss()
+    if (move === 'leave' && !busy) return dismiss()
     if (busy || closed || !b.hp || !b.life) return
     if (move === 'begin' && !active) void begin()
     else if (move === 'flag') {
@@ -327,7 +329,7 @@ export function fightWild(
       void act(focus, true)
       return
     }
-    const w = b.game.config.width
+    const w = width
     const delta =
       e.key === 'ArrowUp'
         ? -w
@@ -343,15 +345,16 @@ export function fightWild(
     let n = focus
     do {
       n += delta
-    } while (b.walls.includes(n) && n !== b.enemy)
+    } while (footprint.includes(n) && !b.ground.has(n) && n !== b.enemy)
     if (Math.abs(delta) === 1 && Math.floor(n / w) !== Math.floor(focus / w)) return
-    const next = grid.children[n] as HTMLButtonElement | undefined
+    const next = grid.children[footprint.indexOf(n)] as HTMLButtonElement | undefined
     if (next) {
-      ;(grid.children[focus] as HTMLButtonElement).tabIndex = -1
+      ;(grid.children[footprint.indexOf(focus)] as HTMLButtonElement).tabIndex = -1
       next.tabIndex = 0
       next.focus({ preventScroll: true })
     }
   }
+  window.addEventListener('keydown', escape, true)
   signal.addEventListener('abort', dismiss, { once: true })
   root.append(dlg)
   field.clash(c)

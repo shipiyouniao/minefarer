@@ -7,6 +7,7 @@ export interface Gear {
   readonly cost: number
 }
 export interface Adventurer {
+  readonly bestiary?: readonly number[]
   readonly clearedDens?: readonly number[]
   readonly combatXP: number
   readonly forged: readonly GearId[]

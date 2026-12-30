@@ -41,7 +41,7 @@ export function createField(hooks, initial) {
     area = [],
     route = []
   function redraw() {
-    if (scene.combat?.current) return
+    if (scene.combat?.current) return hooks.changed()
     const t = scene.view.tiles[scene.view.lesson]
     if (t) {
       const p = scene.tileAnchor(t.i)
@@ -51,6 +51,16 @@ export function createField(hooks, initial) {
     const names = (scene.visibleTiles ?? scene.view.tiles).filter(
       (t) => t.title && t.station == null,
     )
+    // The world fills the viewport. Skip both drawing and picking labels behind its controls.
+    const hud =
+      scene.view.world && names.length
+        ? Array.from(
+            element
+              .closest('.story-main')
+              ?.querySelectorAll('.story-banner, .story-sidebar, .field-tools') ?? [],
+            (el) => el.getBoundingClientRect(),
+          )
+        : []
     const size = clamp(scene.h * 0.017, 12, 22)
     ctx.font = 'bold ' + size + 'px system-ui,sans-serif'
     ctx.textAlign = 'center'
@@ -92,6 +102,16 @@ export function createField(hooks, initial) {
         y - h / 2 < 4 ||
         x + w / 2 > scene.w - 4 ||
         y + h / 2 > scene.h - 4
+      )
+        continue
+      if (
+        hud.some(
+          (r) =>
+            x + w / 2 > r.left - 4 &&
+            x - w / 2 < r.right + 4 &&
+            y + h / 2 > r.top - 4 &&
+            y - h / 2 < r.bottom + 4,
+        )
       )
         continue
       if (
@@ -271,14 +291,10 @@ export function createField(hooks, initial) {
       if (same && scene.follow && frame.lesson !== null && scene.w < 700)
         scene.focus.copy(scene.followCenter())
       if (!same && !frame.world) {
-        scene.pitch = frame.wild ? 65 : 55
-        scene.yaw = frame.wild ? 0 : -0.12
+        scene.pitch = 55
+        scene.yaw = -0.12
         scene.offset =
-          !frame.wild && !frame.battle && frame.width < 14
-            ? scene.w > scene.h * 1.2
-              ? 0.07
-              : -0.12
-            : 0
+          !frame.battle && frame.width < 14 ? (scene.w > scene.h * 1.2 ? 0.07 : -0.12) : 0
         scene.focus.copy(scene.followCenter())
         if (frame.convoy) {
           scene.yaw = 0
@@ -298,16 +314,18 @@ export function createField(hooks, initial) {
         scene.walk(path, finish)
       })
     },
-    portrait(slot, worn) {
+    portrait(slot, worn, beast) {
       if (!scene.view.world) return
       reset()
       if (slot && !scene.portrait) {
         scene.previewIn(slot)
         for (const model of scene.combat.models.values()) model.root.visible = false
       } else if (!slot && scene.portrait) {
+        scene.combat.preview(null)
         scene.previewIn(null)
         scene.combat.sync(scene.view.world.animals)
       }
+      if (slot) scene.combat.preview(beast)
       scene.equip(worn)
       scene.dirty = true
     },

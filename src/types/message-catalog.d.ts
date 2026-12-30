@@ -93,37 +93,17 @@ export interface MessageCatalog {
   readonly 'field.moth': string
   readonly 'field.leaveFoe': string
   readonly 'field.closeFoe': string
-  readonly 'field.hunter': string
-  readonly 'field.shyStag': string
-  readonly 'field.currentRay': string
   readonly 'field.foeDown': string
   readonly 'field.heroDown': string
-  readonly 'field.foeStats': string
   readonly 'field.foeXP': string
   readonly 'field.wildLife': string
   readonly 'field.track': string
   readonly 'field.readyFoe': string
-  readonly 'field.wildStep': string
-  readonly 'field.wildStag': string
-  readonly 'field.wildFox': string
-  readonly 'field.wildRay': string
-  readonly 'field.wildMoth': string
-  readonly 'field.wildLit': string
-  readonly 'field.wildRange': string
-  readonly 'field.wildSpent': string
-  readonly 'field.wildPath': string
-  readonly 'field.wildDanger': string
   readonly 'field.wildLamp': string
-  readonly 'field.wildFlag': string
   readonly 'field.wildRetreat': string
   readonly 'field.wildCovered': string
   readonly 'field.wildTile': string
   readonly 'field.wildHere': string
-  readonly 'field.wildLearn': string
-  readonly 'field.wildBreak': string
-  readonly 'field.wildMine': string
-  readonly 'field.wildSafe': string
-  readonly 'field.shyMoth': string
   readonly 'field.footstep': string
   readonly 'field.lanternRegion': string
   readonly 'field.reedRegion': string
@@ -150,6 +130,26 @@ export interface MessageCatalog {
   readonly 'field.sight-cart': string
   readonly 'field.sight-tent': string
   readonly 'field.sight-obelisk': string
+  readonly 'field.wildRange': string
+  readonly 'field.wildPath': string
+  readonly 'field.wildSpent': string
+  readonly 'field.wildFlag': string
+  readonly 'field.wildStag': string
+  readonly 'field.wildMoth': string
+  readonly 'field.wildDanger': string
+  readonly 'field.wildAP': string
+  readonly 'field.bestiary': string
+  readonly 'field.unrecorded': string
+  readonly 'field.beastHp': string
+  readonly 'field.attackStyle': string
+  readonly 'field.beastStag': string
+  readonly 'field.beastFox': string
+  readonly 'field.beastRay': string
+  readonly 'field.beastMoth': string
+  readonly 'field.patternStag': string
+  readonly 'field.patternFox': string
+  readonly 'field.patternRay': string
+  readonly 'field.patternMoth': string
   readonly 'field.loading': string
   readonly 'field.quickSpan': string
   readonly 'field.spanHelp': string

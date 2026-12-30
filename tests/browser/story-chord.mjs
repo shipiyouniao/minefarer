@@ -26,7 +26,14 @@ try {
     await page.goto(base + '?page=story&lang=zh')
     await page.locator('.field-tools small').waitFor()
     assert.equal(await page.locator('.field-surface canvas').count(), 0)
-    assert.equal(await page.locator('.field-tools button:visible').count(), 1)
+    assert.deepEqual(
+      await page
+        .locator('.field-tools button:visible')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => button.dataset.fieldAction || button.className),
+        ),
+      ['traveler-sheet', 'bestiary-control', 'settings'],
+    )
     const finish = async () => {
       for (let i = 0; i < 10 && (await page.locator('dialog.story-dialogue').count()); i++)
         if (touch) await page.locator('[data-story-action="dialogue"]').tap()

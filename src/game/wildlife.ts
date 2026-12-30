@@ -1,10 +1,7 @@
 import type { CharacterSheet } from '../types/adventurer.js'
-import { generateBattle } from './battle-arena.js'
-import { adjacentSteps } from './variant-board.js'
-import { act, chordTargets, neighbors } from './engine.js'
-import type { Game } from '../types/game.js'
+import type { Trail } from './trail.js'
 import type { Contact, Den, WildPlan, WildBlock } from '../types/wildlife.js'
-import { hike } from './countryside.js'
+import { hike, steps } from './countryside.js'
 import { index, width } from './wild-country.js'
 import { monsterXP } from './adventurer.js'
 
@@ -49,10 +46,21 @@ export function pursue(
     true,
   )
   if (!path || path.length > (beast === 'fox' ? 3 : dx + dz)) return null
+  if (beast === 'fox') {
+    const enemy = path.at(-1)
+    /** Only two open steps away from the traveler can clear the cross of a pounce. */
+    const free = (n: number) => n !== home && n !== enemy && n !== player && clear(n)
+    if (!steps(player).some((n) => free(n) && steps(n).some(free))) return null
+  }
   return { den, route: path }
 }
 
-/** Small arenas use the same generator and public-clue solver as the guardian battles. */
+/** The journal and the encounter use the same life total at every level. */
+export function beastHealth(den: Den): number {
+  return 10 + den.level * 3
+}
+
+/** Resolve combat on the connected wilderness around the actual interception point. */
 export class Skirmish {
   readonly maxLife: number
   readonly maxFoe: number
@@ -63,9 +71,9 @@ export class Skirmish {
   readonly stats: CharacterSheet
   readonly enemy: number
   readonly lamp: number
-  readonly walls: readonly number[]
-  readonly scorched = new Set<number>()
-  game: Game
+  readonly trail: Trail
+  readonly ground = new Set<number>()
+  readonly radius = 5
   player: number
   life: number
   hp: number
@@ -77,119 +85,127 @@ export class Skirmish {
   exposed = false
   targets: number[] = []
   flash: readonly number[] = []
-  /** Worn gear improves melee, incoming damage and the distance that can be covered per turn. */
-  constructor(den: Den, stats: CharacterSheet) {
+  /** Take the last step of a pursuit, not the animal's sleeping spot, as the attack origin. */
+  constructor(
+    contact: Contact,
+    stats: CharacterSheet,
+    trail: Trail,
+    visible: (i: number) => boolean,
+  ) {
+    if (trail.position === null) throw Error('Encounter requires outdoor footing')
+    const den = contact.den
+    this.trail = trail
+    this.player = trail.position
+    this.enemy = contact.route.at(-1)!
     this.den = den
     this.stats = stats
     this.maxLife = this.life = 13 + stats.level * 2
-    this.maxFoe = this.hp = 10 + den.level * 3
+    this.maxFoe = this.hp = beastHealth(den)
     this.budget = this.points = Math.min(6, 2 + stats.speed)
     this.xp = monsterXP(42 + den.level * 3, den.level, stats.level)
     this.supplies = 9 + den.level * 3
-    const width = den.level >= 9 ? 8 : 7
-    const board = generateBattle({ width, height: width, mines: width + 1 }, den.home, 1)
-    this.game = board.game
-    this.player = board.entrance
-    this.enemy = board.boss
-    this.lamp = den.beast === 'moth' ? board.objectives[0]! : -1
-    this.walls = board.walls
+
+    const land = trail.land
+    this.ground.add(this.player)
+    for (const i of this.ground)
+      for (const n of steps(i)) {
+        const t = land.cells[n]
+        if (
+          !t ||
+          !visible(n) ||
+          t.place ||
+          t.site ||
+          t.plot ||
+          t.bridge ||
+          land.caches.has(n) ||
+          n === this.enemy ||
+          n === den.home ||
+          this.distance(n) > this.radius
+        )
+          continue
+        this.ground.add(n)
+      }
+    // An accessible lamp works even in a narrow bend. Never place one behind a mine.
+    const safe = new Set([this.player])
+    for (const i of safe)
+      for (const n of steps(i)) if (this.ground.has(n) && trail.safe(n)) safe.add(n)
+    this.lamp =
+      den.beast === 'moth'
+        ? ([...safe]
+            .filter((n) => n !== this.player)
+            .sort((a, b) => Math.abs(this.distance(a) - 3) - Math.abs(this.distance(b) - 3))[0] ??
+          this.player)
+        : -1
+    this.exposed = this.lamp === this.player
     this.announce()
   }
-
-  /** Attack lanes stay frozen until the player ends the turn. */
+  /** A fixed local engagement range keeps town services and other encounters independent. */
+  private distance(i: number): number {
+    return Math.max(
+      Math.abs((i % width) - (this.enemy % width)),
+      Math.abs(Math.floor(i / width) - Math.floor(this.enemy / width)),
+    )
+  }
+  /** Freeze the preview before the player spends any action points. */
   private announce(): void {
-    const { player, turn, game, den } = this
-    const w = game.config.width
-    this.targets = game.cells.flatMap((_, i) => {
-      if (this.walls.includes(i)) return []
-      const dx = (i % w) - (player % w),
-        dz = Math.floor(i / w) - Math.floor(player / w)
-      const hit =
-        den.beast === 'stag'
-          ? turn % 2
-            ? dz === 0
-            : dx === 0
-          : den.beast === 'fox'
-            ? Math.abs(dx) + Math.abs(dz) <= 1
-            : den.beast === 'ray'
-              ? Math.abs(turn % 2 ? dx : dz) <= 1
-              : Math.abs(dx) === Math.abs(dz)
-      return hit ? [i] : []
+    const { player, den, turn } = this
+    this.targets = [...this.ground].filter((i) => {
+      const dx = (i % width) - (player % width),
+        dz = Math.floor(i / width) - Math.floor(player / width)
+      return den.beast === 'stag'
+        ? turn % 2
+          ? dz === 0
+          : dx === 0
+        : den.beast === 'fox'
+          ? Math.abs(dx) + Math.abs(dz) <= 1
+          : den.beast === 'ray'
+            ? Math.abs(turn % 2 ? dx : dz) <= 1
+            : Math.abs(dx) === Math.abs(dz)
     })
   }
-
-  /** Route to the last open tile before digging. No path or cost can inspect hidden mines. */
-  private path(target: number): number[] | null {
-    const queue = [this.player],
-      parents = new Map([[this.player, this.player]])
-    for (const i of queue) {
-      if (i === target) {
-        const route = [i]
-        while (route[0] !== this.player) route.unshift(parents.get(route[0]!)!)
-        return route
-      }
-      for (const j of adjacentSteps(this.game, i)) {
-        if (parents.has(j) || this.walls.includes(j)) continue
-        if (j !== target && this.game.cells[j]!.visibility !== 'revealed') continue
-        parents.set(j, i)
-        queue.push(j)
-      }
-    }
-    return null
+  /** Chords count the actual eight neighbors and only dig the outdoor cells inside reach. */
+  private chord(i: number): number[] {
+    const around = this.trail.land.around(i)
+    const clue = this.trail.land.nearby.get(i)
+    if (!clue || around.filter((n) => this.trail.flags.has(n)).length !== clue) return []
+    return around.filter(
+      (n) => this.ground.has(n) && !this.trail.safe(n) && !this.trail.flags.has(n),
+    )
   }
-
-  /** Direct clicks share one planning rule with the keyboard and the melee shortcut. */
+  /** Direct clicks, short steps, flagging and melee use global terrain indices. */
   plan(i: number, secondary = false): WildPlan | WildBlock {
     if (!this.life || !this.hp) return 'over'
-    const cell = this.game.cells[i]
     const base = { target: i, cost: 0, path: [this.player] }
     if (i === -1) return { ...base, action: 'end' }
     if (i === this.enemy && !secondary) {
-      if (!adjacentSteps(this.game, this.player).includes(i)) return 'range'
+      if (!steps(this.player).includes(i)) return 'range'
       if (this.den.beast === 'moth' && !this.exposed) return 'glow'
       if (this.den.beast === 'stag' && !this.exposed) return 'shell'
       if (this.struck) return 'spent'
       return this.points < 2 ? 'points' : { ...base, action: 'attack', cost: 2 }
     }
-    if (!cell || this.walls.includes(i) || this.scorched.has(i)) return 'approach'
-    if (secondary && cell.visibility !== 'revealed') return { ...base, action: 'flag' }
+
+    const { trail } = this
+    if (!this.ground.has(i) || trail.triggered.has(i)) return 'approach'
     if (secondary) {
-      return chordTargets(this.game, i).some((j) => !this.walls.includes(j))
-        ? { ...base, action: 'chord' }
-        : 'flags'
+      if (!trail.safe(i)) return { ...base, action: 'flag' }
+      return this.chord(i).length ? { ...base, action: 'chord' } : 'flags'
     }
-    if (cell.visibility === 'flagged' || i === this.player) return 'approach'
-    const path = this.path(i)
+    if (trail.flags.has(i) || i === this.player) return 'approach'
+    const path = hike(this.player, i, (n) => this.ground.has(n) && (n === i || trail.safe(n)))
     if (!path) return 'approach'
     if (path.length - 1 > this.points) return 'points'
-    return {
-      ...base,
-      path,
-      action: cell.visibility === 'hidden' ? 'open' : 'step',
-      cost: path.length - 1,
-    }
+    return { ...base, path, cost: path.length - 1, action: trail.safe(i) ? 'step' : 'open' }
   }
-
-  /** Resolve a mine once and leave its flag in place. Blank floods never pass through the foe. */
+  /** The trail records the triggered flag. Combat stamina absorbs the explosion once. */
   private dig(indices: readonly number[]): void {
-    const cells = [...this.game.cells]
-    const queue = [...indices]
-    for (const i of queue) {
-      const c = cells[i]!
-      if (this.walls.includes(i) || c.visibility !== 'hidden') continue
-      if (c.mine) {
-        this.scorched.add(i)
-        cells[i] = { ...c, visibility: 'flagged' }
+    for (const i of indices)
+      if (this.trail.excavate(i, (n) => this.ground.has(n))) {
         this.taken = Math.min(this.life, 5 + Math.floor(this.den.level / 2))
         this.life -= this.taken
         break
       }
-      cells[i] = { ...c, visibility: 'revealed' }
-      if (!c.adjacent) queue.push(...neighbors(this.game.config, i))
-    }
-    this.game = { ...this.game, cells }
   }
-
   /** Commit only after arrival. A missed fox pounce doubles the next strike. */
   act(i: number, secondary = false): boolean {
     const order = this.plan(i, secondary)
@@ -216,11 +232,12 @@ export class Skirmish {
       this.dealt = Math.min(this.hp, this.stats.attack * (bonus ? 2 : 1))
       this.hp -= this.dealt
       this.struck = true
-    } else if (order.action === 'flag') this.game = act(this.game, { type: 'flag', index: i })
-    else if (order.action === 'chord') this.dig(chordTargets(this.game, i))
+    } else if (order.action === 'flag') {
+      if (!this.trail.flags.delete(i)) this.trail.flags.add(i)
+    } else if (order.action === 'chord') this.dig(this.chord(i))
     else {
       if (order.action === 'open') this.dig([i])
-      this.player = this.scorched.has(i) ? order.path.at(-2)! : i
+      this.player = this.trail.position = this.trail.safe(i) ? i : order.path.at(-2)!
       if (order.path.includes(this.lamp)) this.exposed = true
     }
     return true
