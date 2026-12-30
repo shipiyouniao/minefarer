@@ -173,15 +173,17 @@ export class Overworld {
             !neighbors(this.game.config, i).some((k) => this.tiles[k]?.local != null)
         }
       }
-    // The quarry shelf undulates around a downhill-only ramp.
-    for (let z = 100; z <= 111; z++) for (let x = 145; x <= 153; x++) this.addTile(index(x, z))
+    // Keep the experimental one-way ramp between its two stops as the shared terrain expands.
+    const shelf = Math.round((layout['north-road'][1] + layout['quarry-machine'][1]) / 2)
+    for (let z = shelf - 5; z <= shelf + 6; z++)
+      for (let x = 145; x <= 153; x++) this.addTile(index(x, z))
     for (let x = 113; x <= 172; x++) {
       const offset = Math.round(Math.sin((x - 149) * 0.22) * 1.7 + Math.sin((x - 149) * 0.47))
-      for (let z = 103 + offset; z <= 107 + offset; z++) {
+      for (let z = shelf - 2 + offset; z <= shelf + 2 + offset; z++) {
         const i = index(x, z)
         if (x === 149 || x === 150) {
           this.addTile(i).chute = true
-          if (z === 104) this.blocked.add(i + '/' + (i + width))
+          if (z === shelf - 1) this.blocked.add(i + '/' + (i + width))
         } else {
           delete this.tiles[i]
           delete cells[i]
@@ -251,8 +253,8 @@ export class Overworld {
     }
     for (const { from, to, oneWay } of ATLAS_ROUTES) {
       if (oneWay) {
-        clear(this.places.get(from).anchor, index(149, 107))
-        clear(index(149, 103), this.places.get(to).anchor)
+        clear(this.places.get(from).anchor, index(149, shelf + 2))
+        clear(index(149, shelf - 2), this.places.get(to).anchor)
       } else clear(this.places.get(from).anchor, this.places.get(to).anchor)
     }
     for (const s of this.sites) clear(this.tiles[s.start].place.anchor, s.start)

@@ -171,7 +171,7 @@ export function maps(land, view, settings) {
   function show(panel, close, walk, stop) {
     panel(
       '世界地图',
-      '<div id="paper"><canvas id="atlas" width="1040" height="720" aria-label="点击定位镜头，拖动视野框预览"></canvas><div id="viewportFrame" aria-hidden="true"></div></div><div class="row" id="travel"><select id="place" aria-label="选择地点"></select><button id="look">查看</button><button class="primary" id="go">走过去</button></div>',
+      `<div id="paper"><canvas id="atlas" width="${fullWidth}" height="${fullHeight}" aria-label="点击定位镜头，拖动视野框预览"></canvas><div id="viewportFrame" aria-hidden="true"></div></div><div class="row" id="travel"><select id="place" aria-label="选择地点"></select><button id="look">查看</button><button class="primary" id="go">走过去</button></div>`,
       'map',
     )
     const canvas = document.getElementById('atlas'),

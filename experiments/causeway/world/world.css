@@ -63,7 +63,6 @@
   max-height: min(62dvh, calc(94dvh - 164px));
   width: auto;
   height: auto;
-  aspect-ratio: 13/9;
   border-radius: 9px;
   cursor: crosshair;
 }

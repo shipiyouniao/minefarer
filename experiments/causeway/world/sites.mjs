@@ -1,4 +1,4 @@
-import { index } from '../../../rendering/world/terrain.mjs'
+import { index, width } from '../../../rendering/world/terrain.mjs'
 
 // Each encounter occupies a real patch of the landscape. The player can enter
 // from either side and leave at any point without resetting a partial solution.
@@ -19,26 +19,26 @@ export function sites() {
     {
       id: 'lights',
       name: '林间夜灯',
-      start: index(122, 90),
-      center: index(122, 90),
-      reward: index(122, 91),
+      start: index(124, 153),
+      center: index(124, 153),
+      reward: index(124, 154),
       description:
         '点一盏灯，它和左右相邻的两盏灯会一起明灭。五盏灯围成一圈，全部点亮就能拿到宝箱。',
       stations: [
-        [122, 87],
-        [125, 89],
-        [124, 92],
-        [120, 92],
-        [119, 89],
+        [124, 150],
+        [127, 152],
+        [126, 155],
+        [122, 155],
+        [121, 152],
       ].map(([x, z]) => index(x, z)),
       active: new Set([0, 3, 4]),
     },
     {
       id: 'quarry',
       name: '矿工的记号',
-      start: index(172, 114),
-      center: index(172, 111),
-      reward: index(176, 111),
+      start: index(172, 151),
+      center: index(172, 148),
+      reward: index(176, 148),
       description:
         '铜钉标出的矿床里有五颗雷。根据周围的数字找出它们，右击插旗。插错了就再右击两次。五面旗都插对了，东侧的宝箱就归你。',
       stations: [],
@@ -48,6 +48,8 @@ export function sites() {
   ]
 }
 export function prepareSite(site, put, block) {
+  const cx = site.center % width,
+    cz = Math.floor(site.center / width)
   const area = (x, z, r, s, fn) => {
     for (let j = -s; j <= s; j++) for (let i = -r; i <= r; i++) fn(x + i, z + j, i, j)
   }
@@ -71,13 +73,13 @@ export function prepareSite(site, put, block) {
     }
   }
   if (site.id === 'lights') {
-    area(122, 90, 5, 4, (x, z, i, j) => {
+    area(cx, cz, 5, 4, (x, z, i, j) => {
       if (Math.abs(i) + Math.abs(j) <= 6) put(x, z, 'o')
     })
   }
   if (site.id === 'quarry') {
     const seam = ['o......', '..*..*.', '.*.....', '....*..', '..*....']
-    area(172, 111, 4, 3, (x, z, i, j) => {
+    area(cx, cz, 4, 3, (x, z, i, j) => {
       if (Math.abs(i) === 4 || Math.abs(j) === 3) {
         put(x, z, 'o')
         return
