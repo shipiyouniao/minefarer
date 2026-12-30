@@ -190,6 +190,14 @@ export interface MessageCatalog {
   readonly 'field.anglerClues': string
   readonly 'field.growClues': string
   readonly 'field.chefClues': string
+  readonly 'field.sunHint': string
+  readonly 'field.sunNote': string
+  readonly 'field.sunFork': string
+  readonly 'field.sunGift': string
+  readonly 'field.sunSupply': string
+  readonly 'field.sunWild': string
+  readonly 'field.sunTurn': string
+  readonly 'field.sunSpot': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

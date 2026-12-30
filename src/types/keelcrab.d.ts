@@ -1,6 +1,6 @@
 import type { TacticalState } from './tactical.js'
 
-/** A naval round advances only when the boat commits a complete voyage. */
+/** A naval round advances on a voyage or a timed strike at the berth. */
 export interface KeelcrabEncounter extends TacticalState {
   readonly kind: 'keelcrab'
   readonly charged: boolean

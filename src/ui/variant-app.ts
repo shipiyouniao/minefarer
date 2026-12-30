@@ -1,3 +1,4 @@
+import { sunGuide } from './sunlight.js'
 import { guardianWindow, TurnWindow } from '../game/guardian-tempo.js'
 import { AdventureField } from './adventure-field.js'
 import { dungeonField } from './dungeon-field.js'
@@ -196,6 +197,22 @@ export class VariantApp implements VariantInputActions {
       this.language,
     )
     this.updateBridgeHint(run)
+    if (run.phase === 'exploring' && run.prism) {
+      const p = run.prism
+      const found = [p.source, ...p.mirrors, ...p.sockets].some(
+        (i) => run.game.cells[i]?.visibility === 'revealed',
+      )
+      if (found) {
+        const b = document.createElement('button')
+        b.className = 'sun-guide'
+        b.textContent = run.aligned
+          ? message(this.language, 'field.sunGift')
+          : message(this.language, 'field.sunHint')
+        b.type = 'button'
+        b.onclick = () => sunGuide(this.root, this.language)
+        stage.append(b)
+      }
+    }
     if (run.encounter && run.phase === 'boss' && !shot) {
       const headsUp = document.createElement('div')
       headsUp.className = 'field-tactical'
@@ -217,7 +234,7 @@ export class VariantApp implements VariantInputActions {
       stage.append(headsUp)
     }
   }
-  /** Keep the timer on the end-turn button, shared by the field and keyboard view. */
+  /** The crab resolves a turn by sailing, so its timer belongs on the board itself. */
   private watchTurn(run: Expedition | null): void {
     window.clearInterval(this.countdown)
     this.countdown = undefined
@@ -229,7 +246,11 @@ export class VariantApp implements VariantInputActions {
     }
     const key = [run.departure.seed, run.floor, e.kind, e.turn].join('/')
     this.bossTimer.enter(key, duration)
-    const end = this.root.querySelector('button[data-control="end-turn"]')
+    const end =
+      e.kind === 'keelcrab'
+        ? (this.root.querySelector('[data-guardian=keelcrab]') ??
+          this.root.querySelector('.keelcrab-heading'))
+        : this.root.querySelector('button[data-control="end-turn"]')
     if (!end || this.paused) {
       this.bossTimer.advance(performance.now(), true)
       return
@@ -430,7 +451,12 @@ export class VariantApp implements VariantInputActions {
       if (
         !run ||
         !path ||
-        (index === run.player && index !== run.exit && !relay && !power && !rail)
+        (index === run.player &&
+          index !== run.exit &&
+          !relay &&
+          !power &&
+          !rail &&
+          !(run.prism?.mirrors.includes(index) && !run.aligned))
       ) {
         this.sounds.play('blocked')
         return
@@ -571,7 +597,10 @@ export class VariantApp implements VariantInputActions {
               ? 'flag'
               : move &&
                   previousRun &&
-                  (railControl(previousRun, index) ||
+                  ((previousRun.phase === 'exploring' &&
+                    !previousRun.aligned &&
+                    previousRun.prism?.mirrors.includes(index)) ||
+                    railControl(previousRun, index) ||
                     powerControl(previousRun, index) ||
                     previousRun.circuits?.relays.some(
                       (entry) => entry.index === index && entry.active,
@@ -619,6 +648,7 @@ export class VariantApp implements VariantInputActions {
       !!currentRun?.power &&
       previousRun.power !== currentRun.power &&
       previousRun.floor === currentRun.floor
+    const aligned = !!currentRun?.aligned && !previousRun?.aligned
     const switched =
       railChanged ||
       powerChanged ||
@@ -643,6 +673,7 @@ export class VariantApp implements VariantInputActions {
     }
 
     this.render()
+    if (aligned) this.sounds.play('win')
     if (switched) {
       const generation = this.walkGeneration
       void (

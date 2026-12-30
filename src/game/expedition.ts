@@ -5,6 +5,7 @@ import {
   riverSoundingCells,
   aboardRiverBoat,
 } from './pressure.js'
+import { placePrism, starlight } from './prism.js'
 import { advanceCurrent } from './floor-tide.js'
 import {
   layCausewayPlank,
@@ -189,9 +190,12 @@ function createFloor(departure: Departure, floor: number): Expedition {
     phase: 'exploring',
   }
 
-  return run.circuits || run.power || run.rail || run.pressure
-    ? { ...run, game: revealDungeon(run, run.entrance) }
-    : run
+  const prism = placePrism(run)
+  const initial =
+    run.circuits || run.power || run.rail || run.pressure
+      ? { ...run, game: revealDungeon(run, run.entrance) }
+      : run
+  return prism ? { ...initial, prism } : initial
 }
 
 /** Start a run with bounded career tools and the selected equipment allocation. */
@@ -474,6 +478,20 @@ function transitionExpedition(run: Expedition, action: ExpeditionAction): Expedi
     return path ? pickCausewayPlank(collectTreasures(run, path), action.board) : run
   }
 
+  if (action.type === 'interact' && run.prism?.mirrors.includes(action.index)) {
+    const p = run.prism,
+      path = walkingPath(run, action.index)
+    if (!path || run.aligned) return run
+    return collectTreasures(
+      {
+        ...run,
+        player: action.index,
+        steps: run.steps + 1,
+        mirrorMask: (run.mirrorMask ?? p.initial) ^ (1 << p.mirrors.indexOf(action.index)),
+      },
+      path,
+    )
+  }
   if (action.type === 'interact')
     return railControl(run, action.index)
       ? interactRail(run, action.index)
@@ -578,6 +596,20 @@ function applyExpedition(
     next = finishAtExit(next)
   }
 
+  if (
+    next !== run &&
+    next.phase === 'exploring' &&
+    next.prism &&
+    !next.aligned &&
+    starlight(next, next.prism).solved
+  )
+    next = {
+      ...next,
+      aligned: true,
+      health: healExpedition(next, 1).health,
+      probes: Math.min(4, next.probes + 1),
+      shields: Math.min(2, next.shields + 1),
+    }
   next = advanceCurrent(run, next)
 
   // Combat completion is the only way to collect the guarded floor's ordinary exit reward.

@@ -1,3 +1,4 @@
+import { sunlight, windShrines, windSite } from './prism.js'
 import { Countryside, steps, hike } from './countryside.js'
 import type { TrailMemory, StoryProgress } from '../types/story.js'
 import type { TrailAction, Site, Passage, PlaceId } from '../types/countryside.js'
@@ -58,6 +59,7 @@ export class Trail {
   readonly flags = new Set<number>()
   readonly triggered = new Set<number>()
   readonly opened = new Set<number>()
+  readonly mirrors = windShrines.map((p) => p.initial)
   lights = 25
   winches = 0
   position: number | null = null
@@ -72,6 +74,11 @@ export class Trail {
     this.stamina = m.stamina
     this.lights = m.lights
     this.winches = m.winches
+    windShrines.forEach((p, j) => {
+      const mask = m.mirrors?.[j]
+      if (mask !== undefined && Number.isInteger(mask) && mask >= 0 && mask < 1 << p.mirrors.length)
+        this.mirrors[j] = mask
+    })
     for (const i of m.revealed) if (land.covered.has(i) && !land.mines.has(i)) this.revealed.add(i)
     for (const i of m.flagged) if (land.covered.has(i)) this.flags.add(i)
     for (const i of m.triggered) if (this.flags.has(i) && land.mines.has(i)) this.triggered.add(i)
@@ -91,6 +98,9 @@ export class Trail {
       flagged: [...this.flags],
       triggered: [...this.triggered],
       opened: [...this.opened],
+      ...(this.mirrors.some((mask, i) => mask !== windShrines[i]!.initial)
+        ? { mirrors: [...this.mirrors] }
+        : {}),
       lights: this.lights,
       winches: this.winches,
       position: this.position,
@@ -194,6 +204,14 @@ export class Trail {
     }
     const standing = a.path.at(-1)!
     if (this.safe(standing)) this.position = standing
+    if (a.action === 'walk' && this.position === i && standing === i) {
+      const j = windSite(i),
+        p = windShrines[j]
+      if (p && !sunlight(p, this.mirrors[j]!).solved) {
+        this.mirrors[j] = this.mirrors[j]! ^ (1 << p.mirrors.indexOf(i))
+        if (sunlight(p, this.mirrors[j]!).solved) return 85
+      }
+    }
     if (a.action === 'operate' && t?.station !== undefined && steps(i).includes(standing)) {
       const j = t.station
       if (t.site?.id === 'lights' && this.lights !== 31)

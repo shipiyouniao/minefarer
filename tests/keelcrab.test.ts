@@ -139,7 +139,7 @@ test('the entire voyage takes damage even when its destination is outside the fo
   assert.ok(route.path.every((i) => sailed.travelled.includes(i)))
   for (const action of [
     { type: 'attack' },
-    { type: 'end-turn' },
+
     { type: 'move', index: route.destination },
     { type: 'skill' },
   ] as const)
@@ -200,4 +200,21 @@ test('naval victory advances shared boss and travel progress and unlocks the Rec
       'keelcrab',
     ),
   )
+})
+
+test('a missed tide hits the berth and advances the forecast without a free harpoon or trip', () => {
+  let run = enterKeelcrab({ ...createExpedition(DEPARTURE), floor: 5 })
+  const boat = run.player
+  for (let n = 0; n < 10 && run.phase === 'boss'; n++) {
+    const before = run
+    run = actExpedition(run, { type: 'end-turn' })
+    assert.equal(run.player, boat)
+    assert.equal(run.health, before.health - Math.min(before.health, 3))
+    assert.equal(run.encounter!.turn, before.encounter!.turn + 1)
+    assert.deepEqual(run.travelled, before.travelled)
+    assert.ok(run.encounter?.kind === 'keelcrab' && !run.encounter.charged)
+    assert.equal(run.encounter.resolution?.hit, boat)
+    assert.notDeepEqual(run.encounter.intent.targets, before.encounter!.intent.targets)
+  }
+  assert.equal(run.phase, 'lost')
 })

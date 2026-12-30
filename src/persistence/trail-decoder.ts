@@ -44,6 +44,7 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
     return null
   const flags = new Set(flagged)
   if (triggered.some((i) => !flags.has(i)) || revealed.some((i) => flags.has(i))) return null
+  const mirrors = raw.array('mirrors')
   const wildlife = raw.child('wildlife')
   const clock = wildlife?.number('clock') ?? 0
   const members: [number, number, number, number, number][] = []
@@ -82,6 +83,11 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
   const hostile = members.filter(([id, , hp]) => hp && flaggedByHero.includes(id)).map(([id]) => id)
   return {
     ...(Number.isInteger(stamina) && stamina > 0 && stamina < 120 ? { stamina } : {}),
+    ...(mirrors &&
+    mirrors.length === 3 &&
+    mirrors.every((m) => typeof m === 'number' && Number.isInteger(m) && m >= 0 && m < 32)
+      ? { mirrors: mirrors as number[] }
+      : {}),
     position,
     revealed,
     flagged,

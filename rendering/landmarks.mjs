@@ -2,6 +2,34 @@
 export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock }) {
   return (b, t, y) => {
     const { x, z, icon } = t
+    if (t.rays) {
+      const tint = t.lit ? '#9ffff0' : '#ffce4c'
+      for (let j = 0; j < 4; j++) {
+        if (!(t.rays & (1 << j))) continue
+        const dx = [0, 1, 0, -1][j],
+          dz = [-1, 0, 1, 0][j]
+        for (const [w, color, rise] of [
+          [0.155, '#965621', 0.052],
+          [0.085, tint, 0.061],
+          [0.035, '#ffffe6', 0.072],
+        ]) {
+          b.add(
+            cube,
+            color,
+            x + 0.25 * dx,
+            y + rise,
+            z + 0.25 * dz,
+            dx ? 0.51 : w,
+            0.016,
+            dz ? 0.51 : w,
+            0,
+            0,
+            0,
+            rise > 0.054 ? glass : undefined,
+          )
+        }
+      }
+    }
     if (!icon || icon === 'treasure' || icon === 'exit') return
     const put = (g, c, a, h, d, w, l, k, yaw = 0, tilt = 0, lit = false) =>
       b.add(g, c, x + a, y + h, z + d, w, l, k, yaw, 0, tilt, lit ? glass : undefined)
@@ -12,6 +40,44 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'sun':
+      case 'splitter':
+      case 'amber':
+      case 'reflector': {
+        const bright = '#ffce54',
+          jade = '#a3f1ed',
+          base = '#324862'
+        put(timber, base, 0, 0.084, 0, 0.63, 0.102, 0.63)
+        put(timber, brass, 0, 0.154, 0, 0.49, 0.072, 0.49)
+        if (icon === 'reflector') {
+          const a = t.heading ? -Math.PI / 4 : Math.PI / 4
+          put(block, base, 0, 0.376, 0, 0.89, 0.41, 0.172, a)
+          put(block, jade, 0, 0.396, 0, 0.737, 0.274, 0.194, a, 0, true)
+          put(block, '#defaff', 0, 0.59, 0, 0.802, 0.058, 0.128, a, 0, true)
+          for (const u of [-1, 1])
+            put(
+              timber,
+              brass,
+              0.39 * u * Math.cos(a),
+              0.34,
+              -0.39 * u * Math.sin(a),
+              0.135,
+              0.527,
+              0.135,
+            )
+        } else if (icon === 'splitter') {
+          put(diamond, '#9673d5', 0, 0.471, 0, 0.669, 0.726, 0.669, Math.PI / 4)
+          put(diamond, '#cfbafe', 0, 0.69, 0, 0.39, 0.33, 0.39, Math.PI / 4, 0, true)
+        } else if (icon === 'amber') {
+          put(diamond, t.lit ? bright : '#7f5034', 0, 0.54, 0, 0.48, 0.79, 0.48, 0, 0, t.lit)
+          if (t.lit) put(sphere, light, 0, 0.93, 0, 0.192, 0.192, 0.192, 0, 0, true)
+        } else {
+          put(sphere, bright, 0, 0.455, 0, 0.49, 0.49, 0.49, 0, 0, true)
+          for (let a = 0; a < Math.PI; a += Math.PI / 4)
+            put(block, light, 0, 0.45, 0, 0.74, 0.067, 0.07, a, 0, true)
+        }
+        break
+      }
       case 'angling': {
         const dx = Math.abs(t.heading) === 1 ? t.heading : 0,
           dz = dx ? 0 : Math.sign(t.heading)

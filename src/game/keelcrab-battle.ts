@@ -176,6 +176,7 @@ export function enterKeelcrab(run: Expedition): Expedition {
 
 /** Public route previews expose the whole sweep and whether a loaded harpoon can hit the flank. */
 export function keelcrabPlan(run: Expedition, action: ExpeditionAction): TacticalPlan {
+  if (action.type === 'end-turn') return { path: [], cost: 0, allowed: true, reason: 'ready' }
   // Notes do not inspect the water or move the boat; distance only limits soundings.
   if (action.type === 'flag' || action.type === 'mark-safe') {
     const allowed =
@@ -222,6 +223,31 @@ export function actKeelcrab(
   if (action.type === 'retreat') return { ...run, phase: 'retreated' }
   const plan = keelcrabPlan(run, action)
   if (!plan.allowed) return run
+  if (action.type === 'end-turn') {
+    // A missed tide hits the moored boat, without inventing a trip, loading or firing the harpoon.
+    const damage = incomingCombatDamage(run, encounter.intent.damage)
+    const hurt = applyDamageRelics(run, { ...run, ...damageExpedition(run, damage) }, null)
+    const update: KeelcrabEncounter = {
+      ...encounter,
+      turn: encounter.turn + 1,
+      lastDamage: 0,
+      wake: [],
+      turnTriggers: [],
+      event: 'hit',
+      resolution: {
+        targets: [...encounter.intent.targets, run.player],
+        hit: run.player,
+        counter: null,
+        damage,
+      },
+    }
+    return {
+      ...hurt,
+      steps: run.steps + 1,
+      phase: hurt.health <= 0 ? 'lost' : 'boss',
+      encounter: forecast(hurt, update),
+    }
+  }
   if (!['sail', 'haul'].includes(action.type)) {
     const surveying: Expedition = { ...run, phase: 'exploring' }
     const next = explore(surveying, action)
