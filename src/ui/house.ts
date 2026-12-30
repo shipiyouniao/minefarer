@@ -18,6 +18,10 @@ import { variantCopy } from './variant-copy.js'
 /** The same labels are used for all alcoves. */
 function name(l: Language, piece: Decoration): string {
   switch (piece) {
+    case 'first-bell':
+      return message(l, 'field.boatBell')
+    case 'seven-sails':
+      return message(l, 'field.boatModel')
     case 'desk':
       return message(l, 'field.desk')
     case 'bed':
@@ -122,6 +126,7 @@ export function household(
     note.textContent = house.extended
       ? message(l, 'field.addRoomDone')
       : message(l, 'field.upgradeHint')
+    const items = furnishings(p.hero?.keel)
     for (const [slot, selected] of house.decor.slice(0, house.extended ? 6 : 4).entries()) {
       const row = document.createElement('label')
       row.textContent =
@@ -130,12 +135,12 @@ export function household(
           : (slot % 2 ? message(l, 'field.rightSide') : message(l, 'field.leftSide')) +
             (slot < 2 ? ' ①' : ' ②')
       const select = document.createElement('select')
-      furnishings.forEach((piece) =>
+      items.forEach((piece) =>
         select.add(new Option(name(l, piece), piece, false, piece === selected)),
       )
       select.disabled = p.trail?.position === index(cottageX, cottageZ) + alcoves[slot]!
       select.onchange = () => {
-        const piece = furnishings[select.selectedIndex]
+        const piece = items[select.selectedIndex]
         if (piece) apply({ type: 'place', slot, piece })
       }
       row.append(select)

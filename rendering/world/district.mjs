@@ -164,6 +164,51 @@ export function district(batch, t, open) {
       piece(timber, trim, 0.12, 0.99, 0.034, 0.41, 0.38, 0.41)
     }
   }
+  // The boat is moored in the four-wide canal across from the fishing pier. It has no walkable tile.
+  if (!shop && t.wharf) {
+    batch.pickAs(null)
+    const ferry = t.wharf === 'ferry'
+    const paint = ferry ? '#178381' : '#31547c'
+    for (let j = -5; j <= 5; j++) {
+      const w = 1.6 - j * j * 0.043
+      const h = 0.012 * j * j
+      const dz = 0.5 + j * 0.29
+      box(wood, -1.72, h - 0.18, dz, w, 0.426, 0.319)
+      box(oak, -1.72, h + 0.058, dz, w, 0.102, 0.295)
+      for (const k of [-1, 1]) {
+        box(paint, -1.72 + (k * w) / 2, h + 0.155, dz, 0.189, 0.316, 0.335)
+        box(trim, -1.72 + (k * w) / 2, h + 0.329, dz, 0.194, 0.058, 0.331)
+      }
+    }
+    if (ferry) {
+      for (const u of [-1, 1])
+        for (const k of [-1, 1])
+          box(wood, -1.72 + u * 0.617, 0.764, 0.48 + k * 0.706, 0.094, 1.32, 0.094)
+      for (let j = -3; j <= 3; j++) {
+        box(
+          j % 2 ? cream : paint,
+          -1.72 + 0.24 * j,
+          1.52 - 0.069 * Math.abs(j),
+          0.49,
+          0.26,
+          0.115,
+          1.846,
+        )
+      }
+      for (const u of [-1, 1]) box(trim, -1.72 + u * 0.423, 0.342, 0.51, 0.341, 0.099, 1.55)
+      piece(ball, gold, -1.71, 1.117, 1.456, 0.284, 0.32, 0.297)
+      piece(bevel, trim, -1.71, 0.992, 1.456, 0.396, 0.086, 0.399)
+    } else {
+      box(wood, -1.72, 1.692, 0.391, 0.114, 3.23, 0.118)
+      for (let k = 0; k < 8; k++) {
+        box(cream, -1.94, 1.02 + 0.226 * k, 0.413, 1.415 - 0.137 * k, 0.23, 0.117)
+      }
+      box(wood, -1.72, 2.886, 0.391, 1.954, 0.082, 0.116)
+      const colors = ['#c64034', '#dc932f', gold, '#0ca488', '#3587cb', '#6656bb', '#bf568d']
+      for (const [i, c] of colors.entries())
+        box(c, -1.72 + (i - 3) * 0.264, 2.697, 0.49, 0.204, 0.328, 0.069)
+    }
+  }
   if (!shop) return
   const a = (x - shop.x) * right - (z - shop.z) * forward,
     b = (x - shop.x) * forward + (z - shop.z) * right,
@@ -252,22 +297,47 @@ export function district(batch, t, open) {
         piece(ball, apron, k * 0.285, 0.68, 0.055, 0.22, 0.33, 0.22)
         piece(ball, '#ffca91', k * 0.25, 0.77, 0.24, 0.213, 0.166, 0.23)
       }
-      const hair = temple
-        ? '#faf4de'
-        : forge
-          ? '#432d21'
-          : guild
-            ? '#753b27'
-            : reed
-              ? '#1e384b'
-              : '#663d28'
+      const hair =
+        desk.trade === 'fisher'
+          ? '#e4ded1'
+          : temple
+            ? '#faf4de'
+            : forge
+              ? '#432d21'
+              : guild
+                ? '#753b27'
+                : reed
+                  ? '#1e384b'
+                  : '#663d28'
       piece(ball, forge ? '#d28a5a' : '#ffd3a2', 0, 1.11, 0, 0.685, 0.692, 0.671)
       piece(ball, hair, 0, 1.27, -0.031, 0.74, 0.47, 0.73)
       for (const k of [-1, 1]) {
         piece(ball, ink, k * 0.124, 1.104, 0.316, 0.069, 0.109, 0.053)
         piece(ball, hair, k * 0.307, 1.202, -0.002, 0.136, temple ? 0.69 : 0.31, 0.39)
       }
-      if (temple) {
+      if (desk.trade === 'fisher') {
+        piece(ball, hair, 0, 1.52, -0.19, 0.38, 0.39, 0.36)
+        piece(bevel, apron, 0, 1.38, 0, 0.69, 0.07, 0.7)
+        for (const k of [-1, 1]) piece(circle, oak, 0.127 * k, 1.091, 0.346, 0.236, 0.217, 0.19)
+        box(wood, 0, 1.107, 0.353, 0.068, 0.024, 0.015)
+      } else if (desk.trade === 'boatshop') {
+        piece(bevel, '#c34b27', 0, 1.417, 0, 0.773, 0.182, 0.762)
+        piece(bevel, gold, 0, 1.349, 0, 0.793, 0.04, 0.792)
+        for (const k of [-1, 1])
+          piece(
+            diamond,
+            '#cf6339',
+            0.371,
+            1.29 + k * 0.101,
+            -0.097,
+            0.13,
+            0.34,
+            0.14,
+            0,
+            0,
+            k * 0.68,
+          )
+      } else if (temple) {
         piece(leaf, cream, 0, 1.56, 0, 0.76, 0.876, 0.706)
         piece(diamond, gold, 0, 1.49, 0.239, 0.196, 0.3, 0.082)
       } else if (forge) {
@@ -290,6 +360,38 @@ export function district(batch, t, open) {
         for (let j = 0; j < 4; j++)
           piece(ball, cream, 0.6 + j * 0.135, 0.82, 0.39, 0.237, 0.181, 0.241)
       } else if (shop.trade === 'boatshop' || shop.trade === 'fisher') {
+        if (t.wharf === 'ferry' && desk.trade === 'fisher') {
+          // Ticket stand, brass bell and the clock set to six.
+          box(wood, 0.84, 1.16, 0.37, 0.61, 0.79, 0.18)
+          box(cream, 0.84, 1.2, 0.47, 0.48, 0.61, 0.05)
+          piece(circle, oak, 0.84, 1.225, 0.51, 0.46, 0.46, 0.4)
+          box(ink, 0.84, 1.25, 0.517, 0.029, 0.31, 0.031)
+          for (let k = 0; k < 4; k++)
+            box(k % 2 ? trim : cream, -0.71, 0.81 + k * 0.036, 0.39, 0.43, 0.038, 0.27, k * 0.124)
+          piece(ball, gold, -1.13, 0.83, 0.376, 0.21, 0.223, 0.19)
+          piece(bevel, trim, -1.13, 0.805, 0.376, 0.26, 0.069, 0.236)
+          return
+        }
+        if (t.wharf === 'school' && desk.trade === 'boatshop') {
+          // A model of the bare keel, seven ribs, seven plans pinned above it.
+          box(wood, -0.82, 1.093, 0.06, 1.08, 0.61, 0.094)
+          box(wood, 0.86, 0.85, 0.41, 1.04, 0.12, 0.115)
+          for (let n = 0; n < 7; n++) {
+            const u = n - 3
+            box(cream, -0.82 + u * 0.141, 1.109 + 0.034 * (n % 2), 0.12, 0.129, 0.317, 0.03)
+            piece(ball, '#d45231', -0.82 + u * 0.141, 1.234, 0.148, 0.05, 0.05, 0.035)
+            box(
+              oak,
+              0.86 + u * 0.147,
+              0.905 + 0.012 * u * u,
+              0.41,
+              0.078,
+              0.134,
+              0.454 - u * u * 0.029,
+            )
+          }
+          return
+        }
         piece(bevel, wood, 0.84, 0.89, 0.39, 0.83, 0.226, 0.35)
         box(wood, 0.84, 1.19, 0.39, 0.054, 0.739, 0.049)
         box(cream, 0.99, 1.32, 0.39, 0.32, 0.44, 0.051)
@@ -323,7 +425,31 @@ export function district(batch, t, open) {
       }
       return
     }
-    if (t.decor === 'partition') {
+    if (t.decor === 'first-bell' || t.decor === 'seven-sails') {
+      box(wood, 0, 0.12, 0, 0.95, 0.193, 0.57)
+      box(trim, 0, 0.219, 0, 0.963, 0.05, 0.596)
+      if (t.decor === 'first-bell') {
+        for (const s of [-1, 1]) box(oak, s * 0.366, 0.743, 0, 0.104, 1.01, 0.125)
+        box(wood, 0, 1.24, 0, 0.921, 0.128, 0.154)
+        piece(circle, gold, 0, 1.125, 0, 0.244, 0.28, 0.31)
+        piece(ball, '#dc8532', 0, 0.811, 0, 0.512, 0.646, 0.515)
+        piece(bevel, gold, 0, 0.729, 0, 0.525, 0.325, 0.537)
+        piece(bevel, oak, 0, 0.684, 0, 0.538, 0.037, 0.552)
+        piece(bevel, gold, 0, 0.535, 0, 0.646, 0.092, 0.652)
+        piece(ball, wood, 0, 0.461, 0, 0.161, 0.161, 0.158)
+      } else {
+        piece(bevel, '#1b616e', 0, 0.342, 0, 0.93, 0.236, 0.389)
+        box(oak, 0, 0.461, 0, 0.879, 0.06, 0.342)
+        box(wood, 0, 0.901, 0, 0.051, 0.906, 0.056)
+        for (let k = 0; k < 5; k++)
+          box(cream, -0.061, 0.631 + k * 0.116, -0.045, 0.61 - 0.08 * k, 0.128, 0.073)
+        const colors = ['#c64034', '#dc932f', gold, '#0ca488', '#3587cb', '#6656bb', '#bf568d']
+        for (let k = 0; k < 7; k++) {
+          const u = k - 3
+          box(colors[k], u * 0.139, 1.246 - 0.142 * Math.abs(u), 0.101, 0.117, 0.162, 0.052)
+        }
+      }
+    } else if (t.decor === 'partition') {
       box(wood, 0, 0.779, 0, 1, 1.64, 1)
       for (const k of [-1, 0, 1]) box(oak, k * 0.313, 0.89, 0.507, 0.274, 1.67, 0.11)
       box(trim, 0, 1.27, 0.55, 1, 0.13, 0.12, 0.03)

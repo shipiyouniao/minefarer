@@ -1,4 +1,4 @@
-import { character } from './adventurer.js'
+import { character, catalogued, STARTER } from './adventurer.js'
 import { REED_CAMP_GATE } from './regional-camps.js'
 import type { StoryScene, StoryProgress } from '../types/story.js'
 import type { WorldPortal } from '../types/world-route.js'
@@ -255,7 +255,8 @@ export const NORTHWEST_PORTALS: readonly WorldPortal[] = [
 export function readyForValley(p: StoryProgress): boolean {
   return (
     !!p.facts?.includes('chapter-one-cleared') &&
-    (!!p.facts.includes('reed-camp-reached') || character(p).level >= 8)
+    (p.facts.includes('reed-camp-reached') ||
+      (character(p).level >= 8 && catalogued(p.hero ?? STARTER) > 0))
   )
 }
 

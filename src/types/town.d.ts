@@ -3,7 +3,8 @@ import type { RegionalCampId } from './regional-camp.js'
 
 export type Residence = 'kitchen' | 'clockshop' | 'post' | 'loft' | 'boatshop' | 'fisher'
 export type Trade = CampPage | 'forge' | 'inn' | Residence | 'cottage' | 'carpenter'
-export type Decoration = 'desk' | 'bed' | 'vase' | 'cabinet' | 'empty'
+export type Decoration =
+  'first-bell' | 'seven-sails' | 'desk' | 'bed' | 'vase' | 'cabinet' | 'empty'
 export interface House {
   readonly extended: boolean
   readonly decor: readonly Decoration[]

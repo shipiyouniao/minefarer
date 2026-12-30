@@ -8,7 +8,11 @@ export interface Gear {
 }
 export type Dispatch = 'letter' | 'returned' | 'mail' | 'supper'
 export type Letter = Dispatch | 'missed' | 'late' | 'slept'
+export type KeelVisit = 'fisher' | 'boatshop' | 'post' | 'loft'
+export type Keel =
+  'heard-fisher' | 'heard-yard' | 'both' | 'ferry' | 'school' | 'delivered' | 'stitched'
 export interface Adventurer {
+  readonly keel?: Keel
   readonly pastimes?: import('./pastimes.js').Pastimes
   readonly letter?: Letter
   readonly house?: import('./town.js').House

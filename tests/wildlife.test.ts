@@ -469,7 +469,7 @@ test('idle wild turns refill the player once, menus do not spend time', () => {
 test('catalogue bonuses count species only once and never grant unarmed attack', () => {
   const stats = (bestiary: number[]) =>
     character({ completed: [], hero: { combatXP: 0, forged: [], worn: [], bestiary } })
-  assert.equal(stats([1, 4, 6]).xp, 24)
+  assert.equal(stats([1, 4, 6]).xp, 40)
   assert.equal(stats([1, 2, 10, 11]).armor, 1)
   assert.equal(stats([1, 2, 10, 11]).attack, 0)
 })
@@ -497,5 +497,14 @@ test('a chapter of mandatory quests and one ordinary local discovery pays for th
   const first = { ...story, hero: { ...weapon, combatXP: 42 + 7 * 3, bestiary: [8] } }
   assert.equal(character(first).level, 8)
   assert.ok(readyForValley(first))
-  assert.ok(readyForValley({ ...story, completed: [...story.completed, 'rescue-toma'] }))
+  // Side quests alone cannot stand in for field experience. Even the first woodland encounter
+  // at level 7 (zero repeat XP) grants enough one-time survey credit.
+  const rescue = { ...story, completed: [...story.completed, 'rescue-toma' as const] }
+  assert.ok(character(rescue).level >= 8)
+  assert.equal(readyForValley(rescue), false)
+  const late = { ...story, hero: { ...weapon, combatXP: 0, bestiary: [1] } }
+  assert.equal(character(late).xp, 885)
+  assert.ok(readyForValley(late))
+  assert.equal(readyForValley({ ...late, completed: [] }), false)
+  assert.ok(readyForValley({ ...story, facts: ['chapter-one-cleared', 'reed-camp-reached'] }))
 })

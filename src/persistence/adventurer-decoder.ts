@@ -9,6 +9,17 @@ import type { JsonObjectReader } from './json-reader.js'
 export function decodeAdventurer(o: JsonObjectReader | null | undefined): Adventurer | null {
   if (!o) return null
   const letter = o.string('letter')
+  const saved = o.string('keel')
+  const keel =
+    saved === 'heard-fisher' ||
+    saved === 'heard-yard' ||
+    saved === 'both' ||
+    saved === 'ferry' ||
+    saved === 'school' ||
+    saved === 'delivered' ||
+    saved === 'stitched'
+      ? saved
+      : undefined
   const xp = o.number('combatXP') ?? 0
   const forged = GEAR.filter((i) => o.array('forged')?.includes(i.id)).map((i) => i.id)
   const worn: GearId[] = []
@@ -33,11 +44,12 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
   const pastimes = o.child('pastimes')
   const room = o.child('house')
   const crop = room?.number('radishes') ?? 0
+  const choices = furnishings(keel)
   const house = room
     ? {
         extended: room.value('extended') === true,
         decor: cottage.decor.map(
-          (fallback, i) => furnishings.find((id) => room.array('decor')?.[i] === id) ?? fallback,
+          (fallback, i) => choices.find((id) => room.array('decor')?.[i] === id) ?? fallback,
         ),
         planted: cottage.planted.map((_, i) => {
           const n = room.array('planted')?.[i]
@@ -49,6 +61,7 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
       }
     : null
   return {
+    ...(keel ? { keel } : {}),
     ...(letter === 'letter' ||
     letter === 'returned' ||
     letter === 'mail' ||

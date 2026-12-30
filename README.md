@@ -60,7 +60,9 @@ Lumi leads you past a fox before you have a weapon. Follow her over revealed gro
 
 Wild encounters run on the same ground. Step or dig for one point per tile, mark or quick-open for free and spend two points to strike. End your turn early or let the timer run out after 14 seconds (8.5 when a ray is present). Hunters can join the fight. To disengage, get four tiles away from every foe. Wounds and hostility persist until recovery or replacement. The same animal remembers the attack after a short retreat, even across saves. Its replacement has no such memory.
 
-The first eight woodland story objectives and the chapter finale give 845 XP. Crossing the northwest pass into the valley takes level 8 (882 XP). Each new wild species adds 24 XP once and every four species grant a permanent point of defense. Equipment, exploration and side quests let you progress without grinding the same encounter.
+The first eight woodland story objectives and the chapter finale give 845 XP. The caravan at the northwest pass asks for level 8 (882 XP) and a field record from one wild encounter. The first victory against each species adds 40 XP, enough to close the gap even if the creature itself no longer awards level-based XP. Every four species grant a permanent point of defense.
+
+After the rescue at Sunken Bell Cove, hear the ferrywoman and Xiaoman in Reedhaven. Return to either counter to decide what happens to the old boat. A final delivery to the post office or sail loft unlocks a keepsake for the cottage. The choice and the new vessel on the canal belong to that save slot.
 
 Beating an opponent above your level earns 18% extra experience per level, up to 72% extra. Opponents one to five levels below you award 85%, 65%, 45%, 25% and 10% of normal experience. A gap of six levels or more in your favor awards no experience.
 

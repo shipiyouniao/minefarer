@@ -1,4 +1,5 @@
 import { atlasRegionForScene } from '../game/atlas-regions.js'
+import { keelRoute } from '../game/old-ferry.js'
 import { cottage, hasCottage, alcoves, ripeness } from '../game/house.js'
 import { beastLabel } from './wildlife.js'
 import { Ecology, hunts, span } from '../game/ecology.js'
@@ -500,6 +501,7 @@ export class WorldField {
     }
     const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
     const house = state.progress.hero?.house ?? cottage
+    const wharf = keelRoute(state.progress.hero?.keel)
     const home = hasCottage(state.progress)
     this.keys = home
     this.planted = home && scene.id === 'reed-camp' ? house.planted : []
@@ -552,6 +554,10 @@ export class WorldField {
           ? { sprout: ripeness(house.planted[plot.garden] ?? 0, clock) }
           : {}),
         ...(shop && i === shop.door && !indoors ? { title: buildingName(l, shop.trade) } : {}),
+        ...(wharf &&
+        (i === index(83, 55) || counter?.trade === 'fisher' || counter?.trade === 'boatshop')
+          ? { wharf }
+          : {}),
         ...(counter && indoors ? { title: counterName(l, counter) } : {}),
         kind,
         number: closed ? 0 : (this.land.nearby.get(i) ?? 0),
@@ -662,6 +668,7 @@ export class WorldField {
         a.tint === b.tint &&
         a.icon === b.icon &&
         a.title === b.title &&
+        a.wharf === b.wharf &&
         a.decor === b.decor &&
         a.sprout === b.sprout &&
         a.heading === b.heading &&

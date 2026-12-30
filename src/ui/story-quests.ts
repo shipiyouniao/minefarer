@@ -1,4 +1,6 @@
-import { character, questXP, recommendation } from '../game/adventurer.js'
+import { shipLog } from './ferry-story.js'
+import { readyForValley } from '../game/northwest-world.js'
+import { character, questXP, recommendation, catalogued, STARTER } from '../game/adventurer.js'
 import { orderedStoryTasks, storyTaskCategory } from '../game/story-quests.js'
 import { storyAtlasIndex } from '../game/story-atlas.js'
 import { storyTaskLocation } from '../game/story-task-location.js'
@@ -66,6 +68,13 @@ function rankSummary(state: StoryViewState, id: StoryTask): string {
   </div>`
 }
 
+/** Report the outstanding item to the escort captain and on the same journal entry. */
+export function valleyNotice(lang: Language, progress: StoryViewState['progress']): string {
+  const n = character(progress).level
+  if (catalogued(progress.hero ?? STARTER)) return message(lang, 'field.valleyRank', { n })
+  return message(lang, 'field.caravanLog', { n })
+}
+
 /** Present one accepted task with its current objective, location and optional pin action. */
 function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
   const lang = state.language
@@ -76,7 +85,7 @@ function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
       ? message(lang, 'causeway.detail')
       : id === 'silence-wreck'
         ? done
-          ? message(lang, 'convoy.ending')
+          ? message(lang, 'convoy.ending') + ' ' + shipLog(lang, state.progress.hero?.keel)
           : state.progress.facts?.includes('wreck-convoy-home')
             ? message(lang, 'keelcrab.detail')
             : state.progress.facts?.includes('wreck-crew-found')
@@ -116,11 +125,8 @@ function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
   const place = worldSceneName(lang, storyTaskLocation(state.progress, id))
   const mechanism =
     id === 'repair-lift' && !done && state.run ? storyMechanismObjective(state.run, lang) : ''
-  const rankGate =
-    id === 'settle-reed-camp' &&
-    !state.progress.facts?.includes('reed-camp-reached') &&
-    character(state.progress).level < 8
-  const detail = `<div class="story-quest-bubble"><p>${description}</p>${rankGate ? '<p>' + message(lang, 'field.valleyRank', { n: character(state.progress).level }) + '</p>' : ''}${mechanism ? `<p data-task-mechanism>${mechanism}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.inspected && !state.run.practicedFlag ? `<p data-story-flag-guidance>${state.touchInput ? message(lang, 'story.flag-touch') : message(lang, 'story.flag-mouse')}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.practicedFlag && !state.run.practicedReveal ? `<p data-story-chord-guidance>${state.touchInput ? message(lang, 'story.chord-touch') : message(lang, 'story.chord-mouse')}</p>` : ''}${id === 'lost-satchel' && !done && state.run?.collected ? `<p>${message(lang, 'story.satchel-found')}</p>` : ''}<p class="story-quest-place"><button class="story-quest-location" data-story-action="quest-map" data-task="${id}">${message(lang, 'story.quest-location', { place })}<span aria-hidden="true"> ↗</span></button></p>${done ? '' : `<button data-story-action="pin" data-task="${id}" aria-pressed="${!!pinned}">${pinned ? message(lang, 'story.unpin') : message(lang, 'story.pin')}</button>`}</div>`
+  const rankGate = id === 'settle-reed-camp' && !readyForValley(state.progress)
+  const detail = `<div class="story-quest-bubble"><p>${description}</p>${rankGate ? '<p>' + valleyNotice(lang, state.progress) + '</p>' : ''}${mechanism ? `<p data-task-mechanism>${mechanism}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.inspected && !state.run.practicedFlag ? `<p data-story-flag-guidance>${state.touchInput ? message(lang, 'story.flag-touch') : message(lang, 'story.flag-mouse')}</p>` : ''}${id === 'reach-camp' && !done && state.run?.floor === 0 && state.run.practicedFlag && !state.run.practicedReveal ? `<p data-story-chord-guidance>${state.touchInput ? message(lang, 'story.chord-touch') : message(lang, 'story.chord-mouse')}</p>` : ''}${id === 'lost-satchel' && !done && state.run?.collected ? `<p>${message(lang, 'story.satchel-found')}</p>` : ''}<p class="story-quest-place"><button class="story-quest-location" data-story-action="quest-map" data-task="${id}">${message(lang, 'story.quest-location', { place })}<span aria-hidden="true"> ↗</span></button></p>${done ? '' : `<button data-story-action="pin" data-task="${id}" aria-pressed="${!!pinned}">${pinned ? message(lang, 'story.unpin') : message(lang, 'story.pin')}</button>`}</div>`
 
   return expanded
     ? `<article class="story-quest-detail"><h3>${storyTaskName(lang, id)}</h3>${rankSummary(state, id)}<span class="story-task-status">${done ? message(lang, 'story.done') : message(lang, 'story.pending')}</span>${detail}</article>`
