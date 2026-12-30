@@ -1,0 +1,134 @@
+// Run after npm run build. Compare every visible tile with an uncached frame after each change.
+import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
+import { WorldField } from '../.native/app/ui/world-field.js'
+import { REED_CAMP } from '../.native/app/game/regional-camps.js'
+import { STORY_REVISION, STORY_SCENES } from '../.native/app/game/story-content.js'
+import { buildStoryBoard, createStoryRun } from '../.native/app/game/story.js'
+import { checkpointStory } from '../.native/app/game/story-checkpoint.js'
+import { buildings } from '../.native/app/game/towns.js'
+import { cottage } from '../.native/app/game/house.js'
+import { index } from '../.native/app/game/wild-country.js'
+import { Trail } from '../.native/app/game/trail.js'
+import { STARTER } from '../.native/app/game/adventurer.js'
+import { EMPTY_STORY } from '../.native/app/application/camp-session.js'
+import { EMPTY_CAMP } from '../.native/app/game/expedition.js'
+
+const field = new WorldField()
+const terrain = field.land
+const root = { querySelectorAll: () => [] }
+const home = buildings.find((b) => b.trade === 'cottage')
+const pier = buildings.find((b) => b.trade === 'fisher')
+const all = STORY_SCENES.map((_, i) => checkpointStory(createStoryRun(i)).scenes[0])
+const progress = {
+  ...EMPTY_STORY,
+  arrived: true,
+  campId: 'reed-camp',
+  world: { revision: STORY_REVISION, active: null, scenes: all, hasVisited: true },
+  facts: [
+    'camp-reached',
+    'reed-camp-reached',
+    'ferry-channel-cleared',
+    'west-shortcut',
+    'chapter-one-cleared',
+  ],
+  hero: { ...STARTER, house: cottage },
+  mapOwned: true,
+}
+const state = {
+  progress,
+  board: buildStoryBoard(REED_CAMP.scene),
+  run: null,
+  player: 57,
+  language: 'zh',
+  loadout: { profession: 'explorer', equipment: [] },
+  camp: EMPTY_CAMP,
+}
+const trail = new Trail(terrain)
+let passes = 0
+let previous = []
+const compare = (label) => {
+  const s = { ...state, progress: { ...progress, trail: trail.checkpoint() } }
+  const frame = field.project(s, root)
+  const full = new WorldField().project(s, root)
+  assert.equal(frame.player, full.player, label)
+  assert.equal(frame.world.interior, full.world.interior, label)
+  assert.deepEqual(frame.world.visible, full.world.visible, label)
+  assert.deepEqual(frame.world.targets, full.world.targets, label)
+  assert.deepEqual(frame.world.points, full.world.points, label)
+  assert.equal(frame.tiles.length, full.tiles.length)
+  const changed = []
+  for (let i = 0; i < Math.max(previous.length, full.tiles.length); i++) {
+    if (frame.tiles[i] || full.tiles[i])
+      assert.deepEqual(frame.tiles[i], full.tiles[i], label + ' at ' + i)
+    if (!isDeepStrictEqual(previous[i], full.tiles[i])) changed.push(i)
+  }
+  assert.deepEqual(
+    frame.world.changed.map((tile) => tile.i),
+    changed,
+    label + ' changed tiles',
+  )
+  previous = full.tiles
+  passes++
+  return frame
+}
+const safe = [...terrain.covered].filter((i) => !terrain.mines.has(i))
+const [a, b] = [...terrain.covered]
+const [lamps, sluice, quarry] = terrain.sites
+trail.position = pier.door
+compare('arrival')
+trail.position = pier.counters[0].service
+const walk = compare('walk')
+assert.equal(walk.world.changed.length, 0)
+trail.opened.add(pier.chest)
+compare('chest')
+trail.position = null
+compare('leave')
+trail.flags.add(a)
+compare('flag')
+trail.flags.delete(a)
+trail.flags.add(b)
+compare('swapped flag')
+trail.flags.clear()
+for (const i of safe.slice(0, 36)) trail.revealed.add(i)
+compare('flood')
+for (const i of quarry.claims) if (terrain.mines.has(i)) trail.flags.add(i)
+assert.equal(compare('quarry').tiles[quarry.reward].icon, 'treasure')
+trail.lights = 31
+assert.equal(compare('light circuit').tiles[lamps.reward].icon, 'treasure')
+trail.winches = 3
+assert.equal(compare('drawbridge').tiles[sluice.deck[1]].kind, 'bridge')
+trail.winches = 0
+compare('retraction')
+trail.mirrors[0] ^= 1
+compare('turn mirror')
+state.language = 'ja'
+compare('language')
+trail.position = home.door
+progress.hero = {
+  ...progress.hero,
+  keel: 'school',
+  house: {
+    ...cottage,
+    extended: true,
+    decor: ['seven-sails', ...cottage.decor.slice(1)],
+    planted: [1, 0, 0, 0],
+  },
+}
+assert.equal(compare('new interior').tiles[index(83, 55)].wharf, 'school')
+progress.world = { ...progress.world, scenes: [] }
+compare('fog')
+
+// A save from another tab can reopen a distant route without adding a new district.
+const known = all.slice(0, all.findIndex((s) => s.id === 'quarry-machine') + 1)
+progress.world = { ...progress.world, scenes: known }
+const locked = compare('known quarry')
+progress.world = {
+  ...progress.world,
+  scenes: known.map((s) =>
+    s.id === 'quarry-machine' ? { ...s, operated: [13], collected: true } : s,
+  ),
+}
+const unlocked = compare('haul track opened from another tab')
+assert.ok(unlocked.world.chartRevision > locked.world.chartRevision)
+console.log(passes + ' terrain projections matched fresh world geometry, markers and discovery')

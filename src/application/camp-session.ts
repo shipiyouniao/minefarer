@@ -232,7 +232,25 @@ export class CampSession {
 
   /** Fall back only when a saved selection cannot be equipped under current camp rules. */
   get loadout(): CampLoadout {
+    return this.equipped(this.read())
+  }
+
+  /** Freeze all story HUD values at one read of this slot, including pending stage performances. */
+  snapshot(): Pick<
+    import('../types/story.js').StoryViewState,
+    'progress' | 'camp' | 'loadout' | 'campaign'
+  > {
     const save = this.read()
+    return {
+      progress: save.story ?? EMPTY_STORY,
+      camp: save.camp,
+      loadout: this.equipped(save),
+      ...(save.campaign ? { campaign: save.campaign } : {}),
+    }
+  }
+
+  /** A locked item must never displace the basic explorer on either view. */
+  private equipped(save: ExpeditionSave): CampLoadout {
     const loadout = save.loadout
 
     return loadout && allowedDeparture(save.camp, loadout.profession, loadout.equipment)

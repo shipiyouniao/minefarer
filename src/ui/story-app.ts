@@ -234,11 +234,13 @@ export class StoryApp implements MountedGame {
   /** Assemble a coherent view from scene progress and the current shared wallet/loadout. */
   private snapshot(): StoryViewState {
     const run = this.session.run
-    const progress = this.session.camp.story
+    const view = this.session.camp.snapshot()
+    const { progress, campaign } = view
     const board = run?.board ?? buildStoryBoard(regionalCamp(progress.campId).scene)
-    const saved = campResidents(progress, this.session.camp.signalRescue.cleared).includes(
-      progress.campPosition,
-    )
+    const saved = campResidents(
+      progress,
+      campaignProgress(campaign, 'tower-relay').cleared,
+    ).includes(progress.campPosition)
       ? board.entrance
       : progress.campPosition
 
@@ -253,16 +255,10 @@ export class StoryApp implements MountedGame {
       run,
       board,
       player: run?.player ?? (board.walls.includes(saved) ? board.entrance : saved),
-      progress,
-      camp: this.session.camp.camp,
-      loadout: this.session.camp.loadout,
+      ...view,
       service: this.service,
       conversation: this.conversation,
-      campaignCleared: campaignProgress(this.repository.expedition()?.campaign, 'tower-galleries')
-        .cleared,
-      ...(this.repository.expedition()?.campaign
-        ? { campaign: this.repository.expedition()!.campaign! }
-        : {}),
+      campaignCleared: campaignProgress(campaign, 'tower-galleries').cleared,
       flagMode: this.flagMode,
       inspected:
         run?.practicedFlag && !run.practicedReveal
@@ -387,12 +383,12 @@ export class StoryApp implements MountedGame {
         )
         ?.focus({ preventScroll: true })
 
-    const firstStage = this.session.camp.stageProgress('tower-galleries')
+    const firstStage = campaignProgress(state.campaign, 'tower-galleries')
     if (
       state.board.scene.id === 'tower-landing' &&
       firstStage.cleared &&
       !firstStage.scenes.includes('tower-response') &&
-      !this.session.camp.stageProgress('tower-relay').cleared &&
+      !campaignProgress(state.campaign, 'tower-relay').cleared &&
       !this.root.querySelector('dialog[open]')
     ) {
       this.signal.show(
@@ -411,7 +407,7 @@ export class StoryApp implements MountedGame {
     if (
       firstStage.cleared &&
       !firstStage.scenes.includes('quarry-rumor') &&
-      !this.session.camp.stageProgress('quarry-rescue').cleared &&
+      !campaignProgress(state.campaign, 'quarry-rescue').cleared &&
       ['tower-landing', 'camp', 'quarry-yard'].includes(state.board.scene.id) &&
       !this.root.querySelector('dialog[open]')
     ) {
@@ -429,7 +425,7 @@ export class StoryApp implements MountedGame {
     }
     const causewayScene = pendingCausewayScene(
       null,
-      this.session.camp.stageProgress('broken-causeway'),
+      campaignProgress(state.campaign, 'broken-causeway'),
     )
     if (causewayScene && !this.root.querySelector('dialog[open]')) {
       this.signal.present(
@@ -447,7 +443,7 @@ export class StoryApp implements MountedGame {
     }
     const pressureScene = pendingPressureScene(
       null,
-      this.session.camp.stageProgress('pressure-cove'),
+      campaignProgress(state.campaign, 'pressure-cove'),
     )
     if (pressureScene && !this.root.querySelector('dialog[open]'))
       this.signal.present(
@@ -461,8 +457,8 @@ export class StoryApp implements MountedGame {
           this.render()
         },
       )
-    const ferryScene = pendingFerryScene(null, this.session.camp.stageProgress('reed-channels'))
-    const pressureProgress = this.session.camp.stageProgress('pressure-cove')
+    const ferryScene = pendingFerryScene(null, campaignProgress(state.campaign, 'reed-channels'))
+    const pressureProgress = campaignProgress(state.campaign, 'pressure-cove')
     if (
       !pressureScene &&
       pressureProgress.cleared &&
@@ -481,7 +477,7 @@ export class StoryApp implements MountedGame {
           this.render()
         },
       )
-    const wreck = this.session.camp.stageProgress('wreck-harbor')
+    const wreck = campaignProgress(state.campaign, 'wreck-harbor')
     if (
       wreck.cleared &&
       !wreck.scenes.includes('wreck-end') &&
@@ -511,7 +507,7 @@ export class StoryApp implements MountedGame {
         },
       )
 
-    const railScene = pendingRailScene(null, this.session.camp.stageProgress('quarry-rescue'))
+    const railScene = pendingRailScene(null, campaignProgress(state.campaign, 'quarry-rescue'))
     if (railScene && !this.root.querySelector('dialog[open]'))
       this.signal.present(
         this.root,
@@ -526,7 +522,7 @@ export class StoryApp implements MountedGame {
       )
 
     for (const id of ['tower-control', 'northwest-bastion'] as const) {
-      const progress = this.session.camp.stageProgress(id)
+      const progress = campaignProgress(state.campaign, id)
       const scene =
         pendingFinaleScene(null, progress) ??
         (state.board.scene.id === 'camp' &&
@@ -549,7 +545,10 @@ export class StoryApp implements MountedGame {
         )
     }
 
-    const waterwayScene = pendingWaterwayScene(null, this.session.camp.waterway)
+    const waterwayScene = pendingWaterwayScene(
+      null,
+      campaignProgress(state.campaign, 'old-waterway'),
+    )
     if (waterwayScene && !this.root.querySelector('dialog[open]'))
       this.signal.present(
         this.root,
@@ -563,7 +562,7 @@ export class StoryApp implements MountedGame {
         },
       )
 
-    const observatory = this.session.camp.observatory
+    const observatory = campaignProgress(state.campaign, 'ridge-observatory')
     const ridgeScene = pendingObservatoryScene(null, observatory)
     if (ridgeScene && !this.root.querySelector('dialog[open]'))
       this.signal.present(
@@ -578,7 +577,7 @@ export class StoryApp implements MountedGame {
         },
       )
 
-    const rescue = this.session.camp.signalRescue
+    const rescue = campaignProgress(state.campaign, 'tower-relay')
     if (pendingSignalScene(null, rescue) === 'rescued' && !this.root.querySelector('dialog[open]'))
       this.signal.show(
         this.root,

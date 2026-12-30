@@ -12,6 +12,8 @@ export class VariantRepository {
   readonly campaignStage: CampaignStageId
   private readonly storage: StorageLike
   private expeditionCache: ExpeditionSave | null = null
+  // Only a clean decode is reusable. The slot is consulted on each read so saves from other tabs win.
+  private decodedText: string | undefined
   available = true
   recovered = false
   migrated = false
@@ -39,6 +41,12 @@ export class VariantRepository {
     if (!this.available && this.expeditionCache) return this.project()
 
     let text = this.read('expedition')
+    if (text === this.decodedText && this.expeditionCache) {
+      // Another mode may have set the shared recovery indicator since this decode.
+      this.recovered = false
+      return this.project()
+    }
+    this.decodedText = undefined
     const status = storyEnvelopeStatus(text)
     let restored = false
     if (status === 'unsupported') {
@@ -65,6 +73,8 @@ export class VariantRepository {
     this.returnedSupplies = loaded?.returnedSupplies ?? null
     this.recovered = restored || (loaded?.recovered ?? text !== null)
     this.expeditionCache = loaded?.save ?? null
+    if (text && loaded && status === 'supported' && !this.recovered && !this.migrated)
+      this.decodedText = text
 
     return this.project()
   }
@@ -98,6 +108,7 @@ export class VariantRepository {
   /** Commit camp and expedition settlement through their typed namespace. */
   saveExpedition(value: ExpeditionSave): void {
     if (this.campaignMode) {
+      this.decodedText = undefined
       const shared = new VariantRepository(this.storage)
       const latest = shared.expedition() ?? value
       const campaign = updateCampaign(latest.campaign, {
@@ -125,6 +136,7 @@ export class VariantRepository {
 
     this.expeditionCache = value
     this.write('expedition', value)
+    this.decodedText = undefined
   }
 
   /** Commit paired progress and results through their own typed namespace. */
@@ -137,18 +149,16 @@ export class VariantRepository {
     try {
       if (mode === 'expedition') {
         const previous = this.storage.getItem('minesweeper.variants.v1.expedition')
-        if (this.storyReadOnly || storyEnvelopeStatus(previous) === 'unsupported') {
+        const verified = previous === this.decodedText
+        const status = verified ? 'supported' : storyEnvelopeStatus(previous)
+        if (this.storyReadOnly || status === 'unsupported') {
           this.storyReadOnly = true
           this.available = false
 
           return
         }
 
-        if (
-          previous &&
-          storyEnvelopeStatus(previous) === 'supported' &&
-          loadExpeditionSave(previous)
-        ) {
+        if (previous && status === 'supported' && (verified || loadExpeditionSave(previous))) {
           this.storage.setItem('minesweeper.variants.v1.expedition.backup', previous)
           if (
             !previous.includes('"schemaVersion"') &&

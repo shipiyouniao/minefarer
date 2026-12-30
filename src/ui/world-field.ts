@@ -12,7 +12,7 @@ import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
 import { buildStoryBoard, storyPath } from '../game/story.js'
 import { campResidents, isRegionalCamp } from '../game/regional-camps.js'
 import { storyWorldScenes } from '../game/story-checkpoint.js'
-import type { StoryViewState, StoryScene } from '../types/story.js'
+import type { StoryViewState, StoryScene, TrailMemory } from '../types/story.js'
 import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
@@ -45,6 +45,38 @@ function discover(mask: Uint8Array, i: number, radius: number): void {
   }
 }
 
+// Only visibility changes can move a hidden tile's frontier. Flag and chest changes
+// affect their own tiles, plus the quarry reward which depends on the set of marked mines.
+/** Return changed indices even when a swapped flag leaves the total unchanged. */
+function differences(a: readonly number[], b: readonly number[]): number[] {
+  if (a === b || (a.length === b.length && a.every((n, i) => n === b[i]))) return []
+  const diff = new Set(a)
+  for (const n of b) if (!diff.delete(n)) diff.add(n)
+  return [...diff]
+}
+
+/** Restrict outdoor changes to affected tiles. Beams and quest markers are composed afterwards. */
+function outdoorChanges(land: Countryside, a: TrailMemory, b: TrailMemory): Set<number> {
+  const dirty = new Set(differences(a.opened, b.opened))
+  const flags = differences(a.flagged, b.flagged)
+  for (const i of flags) dirty.add(i)
+  for (const i of differences(a.triggered, b.triggered)) dirty.add(i)
+  const footing = differences(a.revealed, b.revealed)
+  for (const site of land.sites) {
+    if (site.id === 'lights' && a.lights === b.lights) continue
+    if (site.id === 'ferry' && a.winches === b.winches) continue
+    if (site.id === 'quarry' && !flags.some((i) => site.claims.has(i))) continue
+    dirty.add(site.reward)
+    for (const i of site.stations) footing.push(i)
+    for (const i of site.deck) footing.push(i)
+  }
+  for (const i of footing) {
+    dirty.add(i)
+    for (const n of steps(i)) dirty.add(n)
+  }
+  return dirty
+}
+
 /** The public frame is sparse and remains valid until the next completed action. */
 export class WorldField {
   readonly land = new Countryside()
@@ -55,6 +87,11 @@ export class WorldField {
   private footprint = ''
   private chartRevision = 0
   private last: FieldTile[] = []
+  private outdoorKey = ''
+  private outdoorMemory: TrailMemory | undefined
+  private outdoor: FieldTile[] = []
+  private memoriesKey = ''
+  private memories: readonly import('../types/story.js').StorySceneMemory[] = []
   private frame: FieldFrame | null = null
   private seen = new Set<PlaceId>()
   private active: StoryScene = STORY_ATLAS_SCENES[0]!
@@ -81,13 +118,19 @@ export class WorldField {
     if (p.facts?.includes('camp-reached')) seen.add('camp')
     if (p.facts?.includes('reed-camp-reached')) seen.add('reed-camp')
     this.open.length = 0
-    for (const road of this.land.passages) {
-      if (road.from !== this.active.id || !canCross(road, p)) continue
-      if (!storyPath(state.board, state.player, road.start)) continue
-      this.open.push(road)
+    // A restored save can change a distant crossing without changing the local exits.
+    const routes: number[] = []
+    for (const [n, road] of this.land.passages.entries()) {
+      if (!seen.has(road.from) || !canCross(road, p)) continue
+      const local = road.from === this.active.id && storyPath(state.board, state.player, road.start)
+      if (local) this.open.push(road)
+      if (local || seen.has(road.to)) routes.push(n)
     }
-    const key =
-      [...seen].sort().join('/') + '|' + this.open.map((r) => r.from + '-' + r.to).join('/')
+    const key = [
+      [...seen].sort().join('/'),
+      this.open.map((r) => r.from + '-' + r.to).join('/'),
+      routes.join(','),
+    ].join('|')
     if (key === this.footprint) return
     this.footprint = key
     this.seen = seen
@@ -101,15 +144,8 @@ export class WorldField {
         discover(this.visible, i, 12)
         if (s.kind === 'crossing') discover(this.visible, index(143, 89), 20)
       }
-    for (const route of this.land.passages)
-      if (
-        (seen.has(route.from) && seen.has(route.to) && canCross(route, p)) ||
-        this.open.includes(route)
-      ) {
-        for (const i of route.path) {
-          discover(this.visible, i, 10)
-        }
-      }
+    for (const n of routes)
+      for (const i of this.land.passages[n]!.path) discover(this.visible, i, 10)
     if (seen.size === STORY_ATLAS_SCENES.length) {
       this.visible.fill(1)
       return
@@ -385,6 +421,118 @@ export class WorldField {
     return this.trail
   }
 
+  /** Cache only the last public landscape. The shallow copy keeps local boards, quest pins and
+   * beams out of the cache. A new discovery, changed shop or moved flag invalidates it. */
+  private groundTiles(state: StoryViewState): FieldTile[] {
+    const trail = this.trail,
+      l = state.language,
+      scene = state.board.scene
+    const house = state.progress.hero?.house ?? cottage
+    const wharf = keelRoute(state.progress.hero?.keel)
+    const home = hasCottage(state.progress)
+    this.keys = home
+    this.planted = home && scene.id === 'reed-camp' ? house.planted : []
+    const clock = Date.now()
+    const interior =
+      trail.position === null ? undefined : this.land.cells[trail.position]?.plot?.shop
+    const currentDoor =
+      trail.position !== null && interior?.inside.has(trail.position) ? interior.door : null
+    const key = JSON.stringify([
+      this.footprint,
+      this.active.id,
+      l,
+      currentDoor,
+      [...this.gates.keys()],
+      wharf,
+      home,
+      house.extended,
+      house.decor,
+      house.planted.map((t) => ripeness(t, clock)),
+    ])
+    const previous = this.outdoorMemory
+    const memory = state.progress.trail
+    const reuse = key === this.outdoorKey
+    if (reuse && previous === memory) return this.outdoor.slice()
+    const dirty = reuse && previous && memory ? outdoorChanges(this.land, previous, memory) : null
+    this.outdoorMemory = memory
+    if (dirty?.size === 0) return this.outdoor.slice()
+    const tiles = dirty ? this.outdoor : []
+    const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
+    const ground = dirty ? [...dirty].map((i) => this.land.cells[i]) : this.land.cells
+    for (const c of ground) {
+      if (!c || c.place || !this.visible[c.i]) continue
+      const { i, site, plot } = c
+      const shop = plot?.shop
+      const counter = shop?.counters.find((c) => c.merchant === i)
+      const indoors = !!shop && trail.position !== null && shop.inside.has(trail.position)
+      const furnishing =
+        shop?.trade === 'cottage' ? alcoves.indexOf(c.i - index(shop.x, shop.z)) : -1
+      const partition =
+        shop?.trade === 'cottage' && !house.extended && c.z === shop.z - 2 && shop.inside.has(i)
+      const tint =
+        plot?.surface === 'floor'
+          ? c.z % 2
+            ? '#b67746'
+            : '#c98c54'
+          : plot?.surface === 'cobbles'
+            ? '#c8b59e'
+            : plot?.surface === 'brick'
+              ? '#dec197'
+              : plot?.surface === 'boards'
+                ? c.z % 2
+                  ? '#d4ae82'
+                  : '#cba477'
+                : plot
+                  ? '#9db56e'
+                  : c.tint
+      const closed = this.land.covered.has(i) && !trail.revealed.has(i)
+      const bridge = c.bridge || trail.deck(i)
+      const kind = bridge ? 'bridge' : trail.flags.has(i) ? 'flag' : closed ? 'closed' : 'open'
+      const lamp = site?.id === 'lights' ? trail.lights : trail.winches
+      const reward = site && lit.get(site.id) && site.reward === i && !trail.opened.has(i)
+      const cache = !trail.opened.has(i) ? this.land.caches.get(i) : undefined
+      const block = this.gates.get(i)
+      const guard =
+        block?.from === 'camp' || block?.to === 'northwest-bridge' || block?.to === 'quarry-yard'
+      let tile: FieldTile = {
+        ...c,
+        ...(plot?.elevation ? { rise: (c.rise ?? 0) + plot.elevation } : {}),
+        tint,
+        ...(partition
+          ? { decor: 'partition' as const }
+          : furnishing >= 0
+            ? { decor: house.decor[furnishing]! }
+            : {}),
+        ...(home && plot?.garden !== undefined
+          ? { sprout: ripeness(house.planted[plot.garden] ?? 0, clock) }
+          : {}),
+        ...(shop && i === shop.door && !indoors ? { title: buildingName(l, shop.trade) } : {}),
+        ...(wharf &&
+        (i === index(83, 55) || counter?.trade === 'fisher' || counter?.trade === 'boatshop')
+          ? { wharf }
+          : {}),
+        ...(counter && indoors ? { title: counterName(l, counter) } : {}),
+        kind,
+        number: closed ? 0 : (this.land.nearby.get(i) ?? 0),
+        ...(closed ? { frontier: steps(i).some((n) => trail.safe(n)) } : {}),
+        ...(trail.triggered.has(i) ? { mark: 'triggered' } : {}),
+        ...(site && c.station !== undefined
+          ? { lit: !!(lamp & (1 << c.station)), title: siteName(l, site) }
+          : {}),
+        ...(cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
+          ? { icon: 'treasure' }
+          : {}),
+        ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
+      }
+      if (trail.deck(i))
+        tile = { i, x: c.x, z: c.z, kind: 'bridge', number: 0, bridge: { vertical: true } }
+      tiles[i] = tile
+    }
+    this.outdoorKey = key
+    this.outdoor = tiles
+    return tiles.slice()
+  }
+
   /** Overlay every remembered board and only the public side of each face-down stone. */
   project(state: StoryViewState, root: HTMLElement): FieldFrame {
     const local = storyField(state, root),
@@ -398,7 +546,6 @@ export class WorldField {
     trail.health = state.run?.health ?? trail.health
     this.fog(state)
     if (trail.position !== null && !this.visible[trail.position]) trail.position = null
-    const tiles: FieldTile[] = []
     const points: MapPoint[] = []
     this.gates.clear()
     for (const link of this.land.passages) {
@@ -414,7 +561,14 @@ export class WorldField {
         }
       }
     }
-    const remembered = state.progress.world ? storyWorldScenes(state.progress.world) : []
+    const tiles = this.groundTiles(state)
+    const memory = state.progress.world
+    const key = memory ? JSON.stringify([memory.revision, memory.scenes]) : ''
+    if (key !== this.memoriesKey) {
+      this.memoriesKey = key
+      this.memories = memory ? storyWorldScenes(memory) : []
+    }
+    const remembered = this.memories
     for (const s of STORY_ATLAS_SCENES) {
       const goal = this.centers.get(s.id)!
       const current = scene.id === s.id,
@@ -498,82 +652,6 @@ export class WorldField {
         unlocked: true,
         sight: s.kind,
       })
-    }
-    const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
-    const house = state.progress.hero?.house ?? cottage
-    const wharf = keelRoute(state.progress.hero?.keel)
-    const home = hasCottage(state.progress)
-    this.keys = home
-    this.planted = home && scene.id === 'reed-camp' ? house.planted : []
-    const clock = Date.now()
-    for (const c of this.land.cells) {
-      if (!c || c.place || !this.visible[c.i]) continue
-      const { i, site, plot } = c
-      const shop = plot?.shop
-      const counter = shop?.counters.find((c) => c.merchant === i)
-      const indoors = !!shop && trail.position !== null && shop.inside.has(trail.position)
-      const furnishing =
-        shop?.trade === 'cottage' ? alcoves.indexOf(c.i - index(shop.x, shop.z)) : -1
-      const partition =
-        shop?.trade === 'cottage' && !house.extended && c.z === shop.z - 2 && shop.inside.has(i)
-      const tint =
-        plot?.surface === 'floor'
-          ? c.z % 2
-            ? '#b67746'
-            : '#c98c54'
-          : plot?.surface === 'cobbles'
-            ? '#c8b59e'
-            : plot?.surface === 'brick'
-              ? '#dec197'
-              : plot?.surface === 'boards'
-                ? c.z % 2
-                  ? '#d4ae82'
-                  : '#cba477'
-                : plot
-                  ? '#9db56e'
-                  : c.tint
-      const closed = this.land.covered.has(i) && !trail.revealed.has(i)
-      const bridge = c.bridge || trail.deck(i)
-      const kind = bridge ? 'bridge' : trail.flags.has(i) ? 'flag' : closed ? 'closed' : 'open'
-      const lamp = site?.id === 'lights' ? trail.lights : trail.winches
-      const reward = site && lit.get(site.id) && site.reward === i && !trail.opened.has(i)
-      const cache = !trail.opened.has(i) ? this.land.caches.get(i) : undefined
-      const block = this.gates.get(i)
-      const guard =
-        block?.from === 'camp' || block?.to === 'northwest-bridge' || block?.to === 'quarry-yard'
-      let tile: FieldTile = {
-        ...c,
-        ...(plot?.elevation ? { rise: (c.rise ?? 0) + plot.elevation } : {}),
-        tint,
-        ...(partition
-          ? { decor: 'partition' as const }
-          : furnishing >= 0
-            ? { decor: house.decor[furnishing]! }
-            : {}),
-        ...(home && plot?.garden !== undefined
-          ? { sprout: ripeness(house.planted[plot.garden] ?? 0, clock) }
-          : {}),
-        ...(shop && i === shop.door && !indoors ? { title: buildingName(l, shop.trade) } : {}),
-        ...(wharf &&
-        (i === index(83, 55) || counter?.trade === 'fisher' || counter?.trade === 'boatshop')
-          ? { wharf }
-          : {}),
-        ...(counter && indoors ? { title: counterName(l, counter) } : {}),
-        kind,
-        number: closed ? 0 : (this.land.nearby.get(i) ?? 0),
-        ...(closed ? { frontier: steps(i).some((n) => trail.safe(n)) } : {}),
-        ...(trail.triggered.has(i) ? { mark: 'triggered' } : {}),
-        ...(site && c.station !== undefined
-          ? { lit: !!(lamp & (1 << c.station)), title: siteName(l, site) }
-          : {}),
-        ...(cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
-          ? { icon: 'treasure' }
-          : {}),
-        ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
-      }
-      if (trail.deck(i))
-        tile = { i, x: c.x, z: c.z, kind: 'bridge', number: 0, bridge: { vertical: true } }
-      tiles[i] = tile
     }
     for (const s of this.land.sites) {
       if (!this.visible[s.center]) continue
@@ -659,7 +737,7 @@ export class WorldField {
     for (let i = 0; i < Math.max(tiles.length, this.last.length); i++) {
       const a = this.last[i],
         b = tiles[i]
-      if (!a && !b) continue
+      if (a === b) continue
       if (!a || !b || !!a.bridge !== !!b.bridge) redrawChart = true
       if (
         a &&
@@ -668,6 +746,10 @@ export class WorldField {
         a.tint === b.tint &&
         a.icon === b.icon &&
         a.title === b.title &&
+        a.tip === b.tip &&
+        a.local === b.local &&
+        a.place === b.place &&
+        a.rise === b.rise &&
         a.wharf === b.wharf &&
         a.decor === b.decor &&
         a.sprout === b.sprout &&
