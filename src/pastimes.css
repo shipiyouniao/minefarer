@@ -222,3 +222,67 @@ dialog.angling {
     max-width: 46%;
   }
 }
+
+.sun-guide {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #e1b16d;
+  border-radius: 20px;
+  background: #132b42eb;
+  color: #ffe6a1;
+  font: inherit;
+  box-shadow: 0 3px 12px #1235;
+  padding: 7px 15px;
+  cursor: pointer;
+  z-index: 5;
+}
+.sun-guide::before {
+  content: '☀';
+  color: #ffca66;
+  margin-right: 6px;
+}
+.sun-sheet svg {
+  width: 100%;
+  border-radius: 9px;
+  background: #0b20385c;
+}
+.sun-sheet strong {
+  color: #ffde8c;
+}
+
+.variant-board-panel[data-guardian='keelcrab'] > .guardian-window {
+  position: absolute;
+  z-index: 4;
+  top: 13px;
+  left: 50%;
+  bottom: auto;
+  right: auto;
+  transform: translateX(-50%);
+}
+@media (max-width: 670px) {
+  .variant-board-panel[data-guardian='keelcrab'] > .guardian-window {
+    top: 51px;
+    right: 7px;
+    left: auto;
+    transform: none;
+  }
+}
+.keelcrab-heading .guardian-window {
+  position: relative;
+  bottom: auto;
+  align-self: center;
+  margin-left: auto;
+  white-space: normal;
+}
+@media (max-width: 740px) {
+  .in-dungeon .sun-guide {
+    left: 9px;
+    transform: none;
+    top: auto;
+    bottom: 9px;
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}

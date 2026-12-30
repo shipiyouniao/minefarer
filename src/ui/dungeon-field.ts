@@ -1,3 +1,5 @@
+import { starlight } from '../game/prism.js'
+import { projectLight } from './sunlight.js'
 import { atlasRegionForFloor } from '../game/atlas-regions.js'
 import { battleProjection, tacticalTile } from './battle-field.js'
 import { routesForField, transportTile } from './transport-field.js'
@@ -113,6 +115,14 @@ export function dungeonField(
       node,
     )
   }
+  if (run.phase === 'exploring' && run.prism)
+    projectLight(
+      tiles,
+      run.prism,
+      run.mirrorMask ?? run.prism.initial,
+      starlight(run, run.prism),
+      l,
+    )
   return {
     ...routesForField(run, board, plans, selected),
     dungeon: true,

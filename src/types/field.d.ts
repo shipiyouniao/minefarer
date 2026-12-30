@@ -5,6 +5,7 @@ export interface FieldTile {
   readonly z: number
   readonly kind: 'open' | 'closed' | 'flag' | 'rock' | 'water' | 'bridge'
   readonly heading?: number
+  readonly rays?: number
   readonly number: number
   readonly mark?: string
   readonly icon?: string

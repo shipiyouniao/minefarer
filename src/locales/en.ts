@@ -235,6 +235,14 @@ export const enMessages: MessageCatalog = {
     'Clear the ferry channel and visit the carpenter in the sail loft.|Ask the sailmaker for canvas to shelter seedlings.|Open the chest in the hillside kitchen and ask the cook to sort the seeds.|Solve the miners’ marks. Take the chest charcoal to a forge and mend the bellows.|Ask for an old spar at the boatyard for a handle.|Have the carpenter fit the hoe at the sail loft.|Sow at the Reedbank cottage. Save the first crop for the fisher.',
   'field.chefClues':
     'Visit Reedbank, then take a delivery at the woodland kitchen.|Ask an innkeeper about the untouched dinner.|Harvest your first radishes and call on the captain at the ferry hut.|Quiet the wreck, then meet the missing crew at the boatyard.|Repair the stove rack at a forge.|Taste the soup at the hillside kitchen to learn it.|Taste the captain’s dish at the ferry hut or buy recipes at the kitchen.',
+  'field.sunHint': 'Sun mirrors',
+  'field.sunNote': 'Click a mirror to walk over and turn it. Light every amber at once.',
+  'field.sunFork': 'A prism splits a beam to the left and right.',
+  'field.sunGift': 'Amber lit',
+  'field.sunSupply': 'Once per floor · Recover 5 HP, one shield and one probe up to their limits.',
+  'field.sunWild': 'Light all the amber for 85 supplies.',
+  'field.sunTurn': 'Turn mirror',
+  'field.sunSpot': 'Light at the eyrie|Embers of the twin kilns|Kite tails',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',
@@ -579,7 +587,7 @@ export const enMessages: MessageCatalog = {
   'keelcrab.entry':
     'You’re wearing it as a hat! Nia, watch those claws. I’ll take us round to its side.',
   'keelcrab.known':
-    'Flag gray squares too, but survey only the lit ones. Read the shore clues. We can tow one flagged mine per trip. Reveal the rest of the route first. The crab only strikes when we sail.',
+    'Flag gray squares too, but survey only the lit ones. Read the shore clues. We can tow one flagged mine per trip. Reveal the rest of the route first. Sail before time runs out or the crab will strike the moored boat.',
   'keelcrab.danger':
     'Red water will be swept during this voyage. Check the entire route, not only its destination.',
   'keelcrab.charge-guide':

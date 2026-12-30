@@ -102,6 +102,9 @@ export interface Departure {
 
 /** A complete floor state; reachability is derived from revealed safe cells. */
 export interface Expedition extends Vitality {
+  readonly prism?: import('./prism.js').Prism
+  readonly mirrorMask?: number
+  readonly aligned?: true
   readonly causeway?: CausewayFloor
   readonly convoy?: ConvoyFloor
   readonly pressure?: PressureFloor

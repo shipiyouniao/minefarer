@@ -40,13 +40,21 @@ In the 3D world, follow the quest markers on foot. District names appear as you 
 
 Both towns have a walkable shop, a forge, a guild, a notice hall, an archive, an outfitter and an inn. Use the town directory to walk to a door. Step inside to meet the keeper. Open the bag on the right to rotate your traveler, check attributes and swap forged gear without moving the world camera. Forged weapons, body armor and boots use separate slots from the expedition tools. Each quest shows a suggested level alongside your level, experience progress and the one-time reward. You can take a quest at any level.
 
-Take the guild stairs to the upstairs loadout counter, or visit the market stalls to browse by category. Four homes hold one-time supplies and keepsakes you can reread in your bag. Clearing Reed Channels opens the Reed Bay Cottage. Plant up to four radishes in the garden. Each takes one minute to grow and restores one heart when eaten. The carpenter at the Sail Loft can open two more furnishing spaces for 450 supplies.
+Take the guild stairs to the upstairs loadout counter, or visit the market stalls to browse by category. Four homes hold one-time supplies and keepsakes you can reread in your bag. Clearing Reed Channels opens the Reed Bay Cottage. Help the carpenter in the Sail Loft to earn a hoe and plant up to four radishes in the garden. Each takes one minute to grow and restores one heart when eaten. The carpenter at the Sail Loft can open two more furnishing spaces for 450 supplies.
 
 The Echo Span crosses a ravine on the ridge. Ladders and stepped trails lead to the Eagle’s Perch, Kite Bluff and Twin Kilns. A cliff cuts off movement and mine clues alike. A clue on a stair still counts the next step. Both sides of a ladder connect directly.
 
 The woodland and reedbank each have four species. Dusk Owls hunt Peg Hares, and Reed Herons stalk Copperclaws. On the field, the camera loads nearby creatures alongside the terrain while the others continue foraging.
 
 Open the field journal on the right toolbar to browse wildlife, dungeon creatures and guardians by chapter. Defeating a creature reveals its name, a rotatable model and notes on its attacks. Undiscovered entries show silhouettes.
+
+The journal also tracks three six-step apprenticeships. Start at the clock shop for a rod, the Sail Loft for a hoe and the hillside kitchen for cooking. The errands include repairing equipment, opening outdoor caches and helping the missing crew at Wreck Harbor. Earlier rescues count. Learn recipes by buying them or tasting a dish. Each first preparation grants a permanent field bonus.
+
+Four fishing spots each hold two local species. Change rods to change your catch. Click or press Space when the float dips, then time each pull to the music and the moving line. When a fish struggles, follow the arrows with WASD or the arrow keys and time the last pull. Score 70 to land it. A new fish earns 22 XP, a new dish earns 24, and the first four harvests earn 18 each.
+
+Three hillside mirror puzzles and the three floors of Ridge Observatory share a simple rule. Turn mirrors to light every piece of amber at once. A prism sends light to both sides. Only revealed tiles carry the beam. Each outdoor installation pays 85 supplies once. A solved floor restores health and restocks a probe and a shield up to their limits. Ordinary Recollection floors can generate their own arrangements.
+
+Every guardian has a deadline of 30 to 45 seconds per turn. In the naval fight, the crab strikes the moored boat if the clock runs out. Pausing, switching tabs or opening a dialog freezes the countdown.
 
 Lumi leads you past a fox before you have a weapon. Follow her over revealed ground. Finish the guide’s quest in Lantern Camp to receive your first knife and map. An equipped weapon lets you approach an animal and strike in a single click. Aggressive animals can intercept you while you walk or stand still. Only a live fight triggers the battle score.
 

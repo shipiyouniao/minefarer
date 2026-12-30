@@ -4,6 +4,8 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
+import { sunlight, windShrines } from '../game/prism.js'
+import { sunGuide } from './sunlight.js'
 import { waters, hookAt } from '../game/pastimes.js'
 import { label as tradeLabel } from './trade-copy.js'
 import { workshopHere, workshop } from './workshop.js'
@@ -973,6 +975,24 @@ export class StoryApp implements MountedGame {
     }
 
     if (this.world.land.cells[i]?.plot?.shop) return
+    const j = windShrines.findIndex(
+      (p) =>
+        Math.hypot(
+          (p.source % worldWidth) - (i % worldWidth),
+          Math.floor(p.source / worldWidth) - Math.floor(i / worldWidth),
+        ) < 11,
+    )
+    const dial = windShrines[j]
+    if (dial && this.world.tile(dial.source)) {
+      const button = document.createElement('button')
+      button.className = 'trail-help'
+      const done = sunlight(dial, trail.mirrors[j]!).solved
+      button.textContent =
+        message(this.language, 'field.sunSpot').split('|')[j] + ' · ' + (done ? '✓' : '?')
+      button.onclick = () => sunGuide(this.root, this.language, true)
+      stage.append(button)
+      return
+    }
     const site = this.world.land.sites.find(
       (s) =>
         Math.hypot(

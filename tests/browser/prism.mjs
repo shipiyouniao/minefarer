@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+
+import { VariantRepository } from '../../.native/tests/src/persistence/variant-repository.js'
+import { ExpeditionSession } from '../../.native/tests/src/application/expedition-session.js'
+import { CampSession } from '../../.native/tests/src/application/camp-session.js'
+import { createStoryRun } from '../../.native/tests/src/game/story.js'
+import { checkpointStory } from '../../.native/tests/src/game/story-checkpoint.js'
+import { campaignProgress, updateCampaign } from '../../.native/tests/src/game/campaign-catalog.js'
+import { solveObservatory } from '../../.native/tests/tests/observatory-helpers.js'
+import { MemoryStorage, FakeRuntime } from '../../.native/tests/tests/helpers.js'
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE)
+const base = process.env.GAME_URL ?? 'http://127.0.0.1:4824/minefarer/'
+const key = 'minesweeper.variants.v1.expedition'
+const storage = new MemoryStorage(),
+  repo = new VariantRepository(storage)
+new ExpeditionSession(repo, new FakeRuntime()).start('explorer', [])
+const camp = new CampSession(repo),
+  world = createStoryRun(3)
+camp.saveStory({
+  ...camp.story,
+  arrived: true,
+  mapOwned: true,
+  campPosition: 31,
+  completed: ['reach-camp', 'meet-guide', 'survey-road', 'repair-lift', 'reach-tower'],
+  facts: [
+    'camp-reached',
+    'guide-met',
+    'lift-discovered',
+    'spindle-secured',
+    'lift-restored',
+    'tower-reached',
+  ],
+  dialogue: {
+    completed: [
+      'wake',
+      'flag',
+      'open',
+      'travel',
+      'trail',
+      'approach',
+      'arrival',
+      'guide',
+      'north-road-start',
+      'north-road-found',
+      'quarry-lead',
+      'spindle-found',
+      'lift-repaired',
+      'tower-arrival',
+    ],
+    active: null,
+  },
+  world: checkpointStory({ ...world, player: 86 }),
+})
+const saved = repo.expedition()
+let campaign = saved.campaign
+for (const id of ['tower-galleries', 'tower-relay'])
+  campaign = updateCampaign(campaign, {
+    ...campaignProgress(campaign, id),
+    cleared: true,
+    scenes: id === 'tower-relay' ? ['rescued'] : [],
+  })
+repo.saveExpedition({ ...saved, campaign })
+
+camp.acceptRidgeRoute()
+const s = new ExpeditionSession(repo.forCampaign('ridge-observatory'), new FakeRuntime())
+assert.ok(s.start('explorer', []))
+s.completeCampaignScene('ridge-entry')
+for (const a of solveObservatory().actions) {
+  if (a.index === s.run.exit && (a.type === 'move' || a.type === 'reveal')) break
+  assert.ok(s.dispatch(a))
+}
+s.completeCampaignScene('ridge-reading')
+const slot = (base.endsWith('/dev/') ? 'minefarer.dev:' : '') + 'minefarer.adventure.v1'
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  page.setDefaultTimeout(7500)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(base)
+  await page.evaluate(({ k, v }) => localStorage.setItem(k, v), {
+    k: slot,
+    v: storage.getItem(key),
+  })
+  await page.goto(base + '?page=campaign&stage=ridge-observatory&lang=zh')
+  const guide = page.locator('.sun-guide')
+  await page.locator('.dungeon-field .field-surface canvas').first().waitFor()
+  await guide.click()
+  await page.locator('.sun-sheet').waitFor()
+  await page.keyboard.press('Escape')
+  const press = async (i) => {
+    const journal = () =>
+      page.evaluate(
+        (k) =>
+          JSON.parse(localStorage.getItem(k)).campaign.stages.find(
+            (s) => s.id === 'ridge-observatory',
+          ).journal.actions,
+        slot,
+      )
+    const old = await journal()
+    await page.locator('[data-side="a"] [data-cell="' + i + '"]').dispatchEvent('click')
+    await page.waitForFunction(
+      ({ slot, l }) =>
+        JSON.parse(localStorage.getItem(slot)).campaign.stages.find(
+          (s) => s.id === 'ridge-observatory',
+        ).journal.actions.length > l,
+      { slot, l: old.length },
+    )
+    assert.deepEqual((await journal()).at(-1), { type: 'interact', index: i })
+  }
+  await press(84)
+  await page.reload()
+  await guide.waitFor()
+  await press(62)
+  await press(64)
+  await page.getByText('琥珀已点亮').waitFor()
+  await page.reload()
+  await page.getByText('琥珀已点亮').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Ridge mirrors, help, mid-puzzle load and solved reload passed')
+} finally {
+  await browser.close()
+}

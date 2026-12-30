@@ -16,6 +16,8 @@ import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
 import { buildingName, counterName } from './town.js'
+import { windShrines, sunlight } from '../game/prism.js'
+import { projectLight } from './sunlight.js'
 import { waters } from '../game/pastimes.js'
 import { label } from './trade-copy.js'
 import { bearings } from './world-objectives.js'
@@ -590,6 +592,21 @@ export class WorldField {
             bridge: { vertical: true },
           }
     }
+    for (const [j, p] of windShrines.entries()) {
+      if (!this.visible[p.source]) continue
+      const mask = trail.mirrors[j]!
+      projectLight(
+        tiles,
+        p,
+        mask,
+        sunlight(
+          p,
+          mask,
+          (i) => tiles[i]?.kind === 'open' && tiles[i]?.rise === tiles[p.source]?.rise,
+        ),
+        l,
+      )
+    }
     for (const s of waters) {
       const i = s.cell,
         tile = tiles[i]
@@ -648,6 +665,7 @@ export class WorldField {
         a.decor === b.decor &&
         a.sprout === b.sprout &&
         a.heading === b.heading &&
+        a.rays === b.rays &&
         a.frontier === b.frontier &&
         a.lit === b.lit &&
         a.scope === b.scope &&
