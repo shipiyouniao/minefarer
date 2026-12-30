@@ -70,6 +70,7 @@ dialog.field-bestiary {
 .field-bestiary header b {
   font-family: var(--mono);
   color: #ffcf73;
+  white-space: nowrap;
 }
 .field-bestiary header button,
 .field-bestiary .specimen-model button {

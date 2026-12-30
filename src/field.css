@@ -2125,7 +2125,7 @@ dialog.wild-battle.fighting {
   box-shadow: none;
   overflow-y: auto;
 }
-.gear-sheet .gear-titles #title-effect {
+.gear-sheet .gear-titles .title-effect {
   font-size: 13px;
   color: #485473;
   line-height: 1.5;

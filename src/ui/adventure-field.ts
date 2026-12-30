@@ -5,6 +5,22 @@ import type { Field, FieldFrame } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
 import { FieldPreferences } from './field-settings.js'
 
+/** Give the WebGL canvas back before the next input can replace the dialog's parent.
+ * Native close events are queued, so handle Escape and the form button synchronously. */
+export function showFieldSheet(dialog: HTMLDialogElement, release: () => void): void {
+  /** Release exactly once, including when the browser closes the dialog itself. */
+  const finish = (event: Event): void => {
+    event.preventDefault()
+    dialog.onclose = null
+    dialog.close()
+    release()
+  }
+  dialog.oncancel = finish
+  dialog.onsubmit = finish
+  dialog.onclose = finish
+  dialog.showModal()
+}
+
 /** Keep one camera alive between updates, including rerenders caused by changing locale. */
 export class AdventureField {
   private readonly chart = new WorldChart()

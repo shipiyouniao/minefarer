@@ -4,7 +4,7 @@ import { parseVariantCommand } from './variant-input.js'
 import { buildings } from '../game/towns.js'
 import { buildingName, memento } from './town.js'
 import { character, GEAR, STARTER } from '../game/adventurer.js'
-import type { AdventureField } from './adventure-field.js'
+import { showFieldSheet, type AdventureField } from './adventure-field.js'
 import type { CampSession } from '../application/camp-session.js'
 import type { Gear, GearId } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
@@ -100,7 +100,7 @@ export function gearSheet(
     /** Selecting a title must leave the portrait, scroll position and sheet intact. */
     const refreshTitle = (): void => {
       menu?.dispose()
-      host.innerHTML = titleTemplate(l, camp.camp)
+      host.innerHTML = titleTemplate(l, camp.camp, 'gear-')
       menu = new TitleMenu(host.querySelector<HTMLElement>('.title-cabinet')!, (cue) =>
         sounds.play(cue),
       )
@@ -189,14 +189,13 @@ export function gearSheet(
   }
   paint()
   root.append(dialog)
-  dialog.onclose = () => {
+  showFieldSheet(dialog, () => {
     menu?.dispose()
     if (dialog.isConnected) {
       if (slot) field.portrait(null, camp.story.hero?.worn ?? [])
       dialog.remove()
       changed()
     }
-  }
-  dialog.showModal()
+  })
   if (slot) field.portrait(slot, camp.story.hero?.worn ?? [])
 }

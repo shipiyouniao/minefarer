@@ -21,7 +21,7 @@ export const progressionStyles = {
     'tw:flex tw:items-center tw:w-full tw:min-h-11.5 tw:gap-2.5 tw:[padding:10px_13px] tw:border tw:border-solid tw:border-[#d5d8ce] tw:[border-radius:10px] tw:bg-[#fffefa] tw:text-inherit tw:text-left tw:cursor-pointer tw:text-[0.88rem]',
     'tw:[&:hover]:border-[#a3ae97] tw:[&:hover]:bg-[#fbfcf7]',
     'tw:[&[aria-expanded=true]]:border-[#a3ae97] tw:[&[aria-expanded=true]]:bg-[#fbfcf7]',
-    'tw:[&>#title-value]:[flex:1] tw:[&>#title-value]:min-w-0 tw:[&>#title-value]:[overflow-wrap:anywhere]',
+    'tw:[&>.title-value]:[flex:1] tw:[&>.title-value]:min-w-0 tw:[&>.title-value]:[overflow-wrap:anywhere]',
     'tw:[&[aria-expanded=true]_.title-chevron]:[margin-bottom:-3px] tw:[&[aria-expanded=true]_.title-chevron]:[transform:rotate(225deg)]',
   ].join(' '),
   'title-chevron': [

@@ -227,8 +227,9 @@ class ChunkSlot {
               )
           }
           if (t.label === '★' && land.world?.hunt) {
-            this.add(diamond, '#ffbe39', t.x, 0.58, t.z, 0.46, 0.78, 0.46)
-            this.add(timber, '#784530', t.x, 0.2, t.z, 0.17, 0.36, 0.17)
+            const y = terrainHeight(t)
+            this.add(diamond, '#ffbe39', t.x, y + 0.52, t.z, 0.46, 0.78, 0.46)
+            this.add(timber, '#784530', t.x, y + 0.14, t.z, 0.17, 0.36, 0.17)
           }
           if (t.icon === 'waypost') {
             const a = t.heading ?? 0
@@ -269,8 +270,22 @@ class ChunkSlot {
               )
             }
           } else if (t.icon === 'survey') {
-            this.add(timber, '#6a4931', x - 0.31, 0.46, z - 0.26, 0.066, 0.7, 0.066)
-            this.add(diamond, '#ffb82c', x - 0.31, 0.89, z - 0.26, 0.23, 0.35, 0.23, 0, 0, 0, glass)
+            const y = terrainHeight(t)
+            this.add(timber, '#6a4931', x - 0.31, y + 0.4, z - 0.26, 0.066, 0.7, 0.066)
+            this.add(
+              diamond,
+              '#ffb82c',
+              x - 0.31,
+              y + 0.83,
+              z - 0.26,
+              0.23,
+              0.35,
+              0.23,
+              0,
+              0,
+              0,
+              glass,
+            )
           }
           if (t.site || t.chute) landmark(this.add, t)
           if (t.plot) district(this, t, land.world.interior)

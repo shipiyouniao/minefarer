@@ -3,9 +3,14 @@ import { beastHealth, species as roster } from '../game/ecology.js'
 import type { Adventurer } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
 import type { Beast, Specimen } from '../types/wildlife.js'
-import type { AdventureField } from './adventure-field.js'
+import { showFieldSheet, type AdventureField } from './adventure-field.js'
 import { speciesName } from './wildlife.js'
 import { worldSceneName } from './world-copy.js'
+import type { MilestoneProgress } from '../types/milestones.js'
+import type { EncounterKind } from '../types/tactical.js'
+import { bossScript } from './boss-scripts.js'
+import { tacticalCopy } from './tactical-copy.js'
+import { encounterTier } from '../game/encounter-tiers.js'
 
 /** Notes stay out of combat and are only composed for a recorded species. */
 function notes(l: Language, b: Beast): readonly string[] {
@@ -20,12 +25,6 @@ function notes(l: Language, b: Beast): readonly string[] {
       return [message(l, 'field.beastMoth'), message(l, 'field.patternMoth')]
   }
 }
-
-import type { MilestoneProgress } from '../types/milestones.js'
-import type { EncounterKind } from '../types/tactical.js'
-import { bossScript } from './boss-scripts.js'
-import { tacticalCopy } from './tactical-copy.js'
-import { encounterTier } from '../game/encounter-tiers.js'
 
 const chapters: readonly (readonly Specimen[])[] = [
   ['stag', 'fox', 'hatchling', 'bastion', 'brood', 'mirror', 'magnetic', 'clock', 'echo', 'matrix'],
@@ -177,12 +176,11 @@ export function bestiary(
     button.onclick = () => chapter(i)
     tabs.append(button)
   }
-  book.onclose = () => {
+  root.append(book)
+  showFieldSheet(book, () => {
     if (book.isConnected && field.active) field.portrait(null, hero?.worn ?? [])
     book.remove()
-  }
-  root.append(book)
-  book.showModal()
+  })
   chapter(
     Math.max(
       0,
