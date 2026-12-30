@@ -35,6 +35,7 @@ export const jaMessages: MessageCatalog = {
   'field.slotPage': 'データ {start} ～ {end}',
   'field.noSaves': 'セーブデータがありません',
   'field.loadSlot': '読み込む',
+  'field.bossActs': 'あと{n}秒で行動',
   'field.music': 'BGM',
   'field.effects': '効果音',
   'field.top': '真上から見る',

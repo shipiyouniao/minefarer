@@ -35,6 +35,7 @@ export const zhMessages: MessageCatalog = {
   'field.slotPage': '存档 {start} 至 {end}',
   'field.noSaves': '还没有存档',
   'field.loadSlot': '读取存档',
+  'field.bossActs': '{n} 秒后行动',
   'field.music': '背景音乐',
   'field.effects': '游戏音效',
   'field.top': '俯视',

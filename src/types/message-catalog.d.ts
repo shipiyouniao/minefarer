@@ -33,6 +33,7 @@ export interface MessageCatalog {
   readonly 'field.slotPage': string
   readonly 'field.noSaves': string
   readonly 'field.loadSlot': string
+  readonly 'field.bossActs': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

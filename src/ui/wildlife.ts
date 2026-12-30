@@ -83,6 +83,7 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
   }
   const opponents = b.alive.map((f) => ({ square: f.square, exposed: f.exposed, aim: f.aim }))
   const hunt = {
+    maxLife: b.maxLife,
     opponents,
     enemy: b.enemy,
     exposed: b.focus.exposed,

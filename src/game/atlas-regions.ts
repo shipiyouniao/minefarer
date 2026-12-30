@@ -1,3 +1,5 @@
+import { campaignStage } from './campaign-catalog.js'
+import type { Expedition } from '../types/variants.js'
 import type { AtlasRegion, AtlasRegionId, AtlasRegionConnection } from '../types/atlas.js'
 import type { StoryScene } from '../types/story.js'
 
@@ -18,3 +20,10 @@ export function atlasRegionForScene(scene: StoryScene['id']): AtlasRegionId {
 export const ATLAS_REGION_CONNECTIONS: readonly AtlasRegionConnection[] = [
   { from: 'woodland', to: 'reedbank', via: { x: 58, y: 61 } },
 ]
+
+/** A campaign stores a revision, so use its entrance to select the regional music. */
+export function atlasRegionForFloor(run: Expedition): AtlasRegionId {
+  if (run.departure.campaign)
+    return atlasRegionForScene(campaignStage(run.departure.campaign).entrance.scene)
+  return run.current || run.pressure || run.causeway || run.convoy ? 'reedbank' : 'woodland'
+}

@@ -10,6 +10,8 @@
 
 [Start the WebGL trial](https://shipiyouniao.github.io/minefarer/dev/?page=story&lang=en) with a fresh adventure save. The trial leaves previous saves intact. The prologue, both current regions, 11 campaign stages (35 floors), Recollection and all nine boss families now use the same 3D field. Each boss has its own entrance, attack cues and defeat effects. Reduced motion keeps the tactical cues visible.
 
+The Clock Mage acts after 30 seconds and the Tidekeeper after 45 seconds. You can end the turn early. Pausing, reading a dialogue or a lesson, and switching tabs all stop the countdown. The other seven guardians wait for player input. At one third of your health or below, the combat score brings in a synchronized percussion layer. Both regions have their own exploration music.
+
 ## What you can play
 
 **Story campaign.** Start with the [prologue](docs/prologue.md), explore with Lumi and reach Lanternrest. Chapter One includes five main exploration stages, a boss stage and the independent [old-mine rescue](docs/quarry-rescue.md). Repair routes, rescue Nia, investigate the observatory and waterway, and reopen the western pass. Each stage has three authored floors and its own resumable attempt. An optional conversation points toward the quarry rescue after the first stage; hearing it is not an access or reward gate.

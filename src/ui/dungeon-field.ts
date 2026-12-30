@@ -1,3 +1,4 @@
+import { atlasRegionForFloor } from '../game/atlas-regions.js'
 import { battleProjection, tacticalTile } from './battle-field.js'
 import { routesForField, transportTile } from './transport-field.js'
 import { causewaySpans } from '../game/causeway.js'
@@ -115,6 +116,7 @@ export function dungeonField(
   return {
     ...routesForField(run, board, plans, selected),
     dungeon: true,
+    region: atlasRegionForFloor(run),
     ...(battle ? { battle } : {}),
     id: [
       run.departure.campaign ?? 'memory',

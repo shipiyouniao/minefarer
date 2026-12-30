@@ -172,6 +172,7 @@ export class AdventureField {
     }
     this.stage = stage
     this.frame = frame
+    this.preferences.project(frame)
     this.language = l
     const bar = document.createElement('div')
     bar.className = 'field-tools'
@@ -372,6 +373,7 @@ export class AdventureField {
   /** Change only the combat tiles on the live world. */
   fighting(frame: FieldFrame): void {
     this.frame = frame
+    this.preferences.project(frame)
     this.view?.draw(frame, this.preferences.settings)
   }
   /** Use the ordinary board animation when 3D is unavailable. */

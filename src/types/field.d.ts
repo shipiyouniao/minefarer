@@ -79,11 +79,13 @@ export interface Crossing {
 export interface BattleProjection {
   readonly kind: import('./tactical.js').EncounterKind
   readonly actors: readonly number[]
+  readonly special: boolean
   readonly shot: 'arrival' | 'victory' | null
   readonly turn: number
   readonly health: number
   readonly points: number
   readonly life: number
+  readonly maxLife: number
   readonly braced: boolean
   readonly phase?: 'dawn' | 'dusk'
   readonly event: string
@@ -105,6 +107,7 @@ export interface BattleProjection {
   readonly orders?: readonly (readonly [number, number])[]
 }
 export interface FieldFrame {
+  readonly region?: import('./atlas.js').AtlasRegionId
   readonly battle?: BattleProjection
   readonly collision?: number
   readonly convoy?: boolean
@@ -180,5 +183,5 @@ export function openTitle(
   settings: FieldSettings,
 ): Presentation
 export function openBoards(host: HTMLElement, settings: FieldSettings): Presentation
-export const soundtrack: string
+export const soundtrack: import('./audio.js').Soundtrack
 export function createField(hooks: FieldHooks, initial: FieldFrame): Field

@@ -33,6 +33,7 @@ export function freePresentation(
     void import('@minefarer/field')
       .then((module) => {
         if (events.signal.aborted) return
+        prefs.music(module.soundtrack)
         boards = module.openBoards(root, prefs.settings)
       })
       .catch(() => {

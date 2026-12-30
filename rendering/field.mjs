@@ -6,7 +6,13 @@ import { clamp } from './geometry.mjs'
 
 export { openTitle } from './title.mjs'
 export { openBoards } from './table.mjs'
-export const soundtrack = new URL('./riverbank.mp3', import.meta.url).href
+export const soundtrack = {
+  woodland: new URL('./riverbank.mp3', import.meta.url).href,
+  reedbank: new URL('./meadow.mp3', import.meta.url).href,
+  battle: new URL('./redoubt.mp3', import.meta.url).href,
+  percussion: new URL('./sprint.mp3', import.meta.url).href,
+  impact: new URL('./strike.mp3', import.meta.url).href,
+}
 
 /** The board is replaced by each UI render. Keep one WebGL context, input owner and camera. */
 export function createField(hooks, initial) {

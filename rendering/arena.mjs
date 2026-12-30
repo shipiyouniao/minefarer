@@ -1,7 +1,9 @@
+import { poseGuardian } from './guardian-motion.mjs'
 import * as T from 'three'
 import { guardian } from './guardians.mjs'
 import { clamp } from './geometry.mjs'
 export const turnDuration = 850
+const sinPulse = (u) => Math.sin(Math.PI * u)
 const light = {
   bastion: '#ffc753',
   brood: '#bf7eff',
@@ -180,28 +182,20 @@ export class Arena {
     for (const g of this.effects) g.count = 0
     const player = this.tile(s.view.player, 0.39)
     const source = this.tile(b.actors[0], 0.69)
-    this.actors.forEach(({ root, figure, joints, orbits }, i) => {
+    this.actors.forEach((model, i) => {
+      const { root } = model
       const p = this.tile(b.actors[i])
       root.position.copy(p)
       const high = b.kind === 'keelcrab' ? 1.85 : b.shot ? 1.16 : s.top ? 0.75 : 0.94
       const dead = b.shot === 'victory'
-      const size = dead ? Math.max(0.012, 1 - q * q) : b.health === 0 ? 0.47 : 1
+      const size = dead
+        ? 1 - 0.993 * clamp((q - 0.53) / 0.47, 0, 1) ** 2
+        : b.health === 0
+          ? 0.47
+          : 1
       root.scale.setScalar(high * size)
-      root.rotation.y = b.shot ? -0.15 + q * 0.61 : s.yaw + 0.16 * Math.sin(time)
-      figure.position.y =
-        0.03 +
-        0.037 * Math.sin(time * 2.4 + i) +
-        (b.shot === 'arrival' ? 2.8 * (1 - Math.min(1, q * 3.2)) ** 2 : 0)
-      figure.rotation.x =
-        (s.top && !b.shot ? 0.79 : 0.05) + (fx?.attack ? -0.36 * kick : fx?.turn ? 0.24 * kick : 0)
-      figure.rotation.z = dead ? q * 1.51 : fx?.attack ? Math.sin(u * 15) * 0.14 * kick : 0
-      for (const { group, axis, sign } of joints)
-        group.rotation[axis] =
-          sign *
-          (Math.sin(time * 2.8) * 0.135 +
-            kick * (fx?.turn ? 0.84 : 0.27) +
-            (b.shot ? 0.49 * Math.sin(4 * q) : 0))
-      for (const { p, spin } of orbits) p.rotation.z = time * spin + kick
+      root.rotation.y = b.shot ? -0.15 + q * 0.61 : s.yaw
+      poseGuardian(model, b, i, fx, u, q, time, s.top, s.reduced)
       const halo = p.clone()
       halo.y += 0.075
       put(loops, b.exposed ? '#71ffd4' : col, halo, high * 1.24, high * 1.24, 1)
@@ -323,6 +317,42 @@ export class Arena {
           if (u > 0.25) particles(bits, p, col, (u - 0.25) / 0.75, 23)
         }
         if (b.kind === 'keelcrab') put(loops, col, target, 1 + u * 4, 1 + u * 4, 1)
+      }
+      if (fx.turn && fx.previous.special && !s.fleet?.trip) {
+        const lead = clamp(u / 0.42, 0, 1),
+          release = clamp((u - 0.42) / 0.58, 0, 1)
+        const bright = sinPulse(u)
+        const core = source.clone()
+        core.y += 0.3 + 0.54 * lead
+        if (u < 0.46) {
+          for (let j = 0; j < 8; j++) {
+            const a = (j * Math.PI) / 4 + lead * 1.74
+            const p = core.clone()
+            p.x += Math.sin(a) * (1 - lead) * 1.9
+            p.z += Math.cos(a) * (1 - lead) * 1.9
+            p.y += Math.sin(a * 3) * 0.6 * (1 - lead)
+            beam(shafts, p, core, col, bright * 0.048)
+          }
+        } else {
+          particles(bits, core, col, release, 25, 1.36)
+          for (const i of fx.targets.slice(0, 28)) {
+            const p = this.tile(i, 0.12)
+            const impact = sinPulse(release)
+            const surge = p.clone()
+            if (b.kind === 'matrix' || b.kind === 'clock' || b.kind === 'mirror') {
+              surge.y += 2.7 * (1 - release)
+              beam(shafts, p, surge, col, impact * 0.11)
+            } else if (b.kind === 'bastion' || b.kind === 'keelcrab') {
+              surge.y += impact * 0.82
+              put(bits, col, surge, 0.38 * impact, 1.6 * impact, 0.33 * impact)
+            } else {
+              const start = core.clone().lerp(p, Math.max(0, release * 2 - 0.43))
+              const dest = core.clone().lerp(p, Math.min(1, release * 2))
+              if (release < 0.71) beam(shafts, start, dest, col, impact * 0.14)
+            }
+            put(loops, col, p, impact * 1.25, impact * 1.25, 1)
+          }
+        }
       }
       if (fx.turn && !(b.kind === 'keelcrab' && s.fleet?.trip)) {
         if (b.kind === 'bastion' || b.kind === 'brood' || b.kind === 'mirror') {
