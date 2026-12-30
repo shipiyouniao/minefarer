@@ -147,9 +147,9 @@ export interface MessageCatalog {
   readonly 'field.beastRay': string
   readonly 'field.beastMoth': string
   readonly 'field.patternStag': string
-  readonly 'field.patternFox': string
-  readonly 'field.patternRay': string
   readonly 'field.patternMoth': string
+  readonly 'field.patternRay': string
+  readonly 'field.patternFox': string
   readonly 'field.loading': string
   readonly 'field.quickSpan': string
   readonly 'field.spanHelp': string

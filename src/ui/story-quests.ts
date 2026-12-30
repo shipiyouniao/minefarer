@@ -133,7 +133,7 @@ export function pinnedStoryTasks(state: StoryViewState): string {
 
 /** Compose the task journal or owned atlas without constructing a gameplay session. */
 export function storyQuestPanel(state: StoryViewState): string {
-  if (!state.panel) return ''
+  if (!state.panel || (state.panel === 'map' && !state.progress.mapOwned)) return ''
 
   const lang = state.language
   const accepted = state.progress.accepted ?? []
@@ -144,9 +144,7 @@ export function storyQuestPanel(state: StoryViewState): string {
       ? accepted.length
         ? `<div class="story-journal-layout"><nav class="story-journal-list" aria-label="${title}">${ordered.map((id) => `<button data-story-action="select-task" data-task="${id}" aria-pressed="${id === (ordered.includes(state.selectedTask!) ? state.selectedTask : ordered[0])}"><strong>${storyTaskName(lang, id)}</strong><small>${state.progress.completed.includes(id) ? message(lang, 'story.done') : message(lang, 'story.pending')}</small></button>`).join('')}</nav>${quest(state, ordered.includes(state.selectedTask!) ? state.selectedTask! : ordered[0]!, true)}</div>`
         : `<p>${message(lang, 'story.no-accepted')}</p>`
-      : !state.progress.mapOwned
-        ? `<p>${message(lang, 'story.no-map')}</p>`
-        : storyMap(state)
+      : storyMap(state)
 
   return `<section class="story-quest-panel ${state.panel === 'tasks' ? 'story-journal' : state.progress.mapOwned ? 'story-atlas' : ''} glass-panel" aria-label="${title}"><header><h2>${title}</h2><button data-story-action="close-panel" aria-label="${translations[lang].close}">×</button></header>${content}</section>`
 }

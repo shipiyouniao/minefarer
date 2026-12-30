@@ -98,6 +98,9 @@ export class StoryApp implements MountedGame {
   private readonly visits = new Map<PlaceId, number>()
   private arrival: PlaceId | null = null
   private arrivalTimer: ReturnType<typeof setTimeout> | null = null
+  private lanternOnLoad = false
+  private mapNotice: ReturnType<typeof setTimeout> | null = null
+  private natureTimer: ReturnType<typeof setInterval> | null = null
   private moving = false
   private selectedTask: NonNullable<StoryViewState['selectedTask']> | null = null
   private panel: 'tasks' | 'map' | null = null
@@ -166,16 +169,28 @@ export class StoryApp implements MountedGame {
         !!this.recollection ||
         !!this.root.querySelector('dialog[open]'),
       () => {
-        this.disposeLesson?.()
-        this.disposeLesson = mountStoryLesson(this.root, this.snapshot())
+        if (this.field.flat) {
+          this.render()
+        } else {
+          this.performance.present(this.snapshot())
+          this.disposeLesson?.()
+          this.disposeLesson = mountStoryLesson(this.root, this.snapshot())
+        }
+        if (this.lanternOnLoad) {
+          this.lanternOnLoad = false
+          this.openRecollection()
+        }
       },
     )
     this.render()
-    if (openLantern) this.openRecollection()
+    this.lanternOnLoad = openLantern
+    this.natureTimer = setInterval(() => this.advanceWildlife(), 2200)
   }
 
   /** Cancel presentation only; accepted movement was already checkpointed by the session. */
   dispose(): void {
+    if (this.mapNotice) clearTimeout(this.mapNotice)
+    if (this.natureTimer) clearInterval(this.natureTimer)
     if (this.arrivalTimer) clearTimeout(this.arrivalTimer)
     this.field.dispose()
     this.releaseBoard?.()
@@ -280,7 +295,7 @@ export class StoryApp implements MountedGame {
       this.root.querySelector<HTMLElement>('.story-main')?.dataset['storyScene'] ===
       state.board.scene.id
     this.releaseBoard?.()
-    this.root.innerHTML = storyTemplate(state)
+    this.root.innerHTML = storyTemplate(state, this.field.flat)
     const stage = this.root.querySelector<HTMLElement>('.story-stage')!
     const viewport = stage.querySelector<HTMLElement>('.story-viewport')!
     const zoom = stage.querySelector<HTMLButtonElement>('[data-control="zoom"]')!
@@ -327,7 +342,7 @@ export class StoryApp implements MountedGame {
 
     this.field.mount(stage, this.world.project(state, this.root), this.language)
     this.mountDiscovery(stage, state)
-    this.performance.present(state)
+    if (!this.field.pending) this.performance.present(state)
     this.mapControls.mount(this.root)
 
     const picker = this.root.querySelector<HTMLElement>('.language-picker')!
@@ -692,6 +707,58 @@ export class StoryApp implements MountedGame {
         ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
+  /** Pause while the game is in the background, in a story beat, or resolving a committed step. */
+  private advanceWildlife(): void {
+    if (
+      document.hidden ||
+      this.field.pending ||
+      this.session.run?.phase === 'fallen' ||
+      !this.field.active ||
+      this.moving ||
+      this.panel ||
+      this.service ||
+      this.recollection ||
+      this.performance.busy ||
+      this.root.querySelector('dialog[open]') ||
+      this.world.terrain.world?.region === 'awakening' ||
+      !this.world.terrain.world ||
+      !this.world.wildlife.members.length
+    )
+      return
+    const animals = this.world.wander((i) => this.field.inView(i))
+    this.field.populate(animals)
+    this.session.saveTrail(this.world.exploration.checkpoint())
+    this.refreshTracks()
+  }
+  /** Bind keyboard actions by stable identity even after a creature moves. */
+  private refreshTracks(): void {
+    const stage = this.root.querySelector<HTMLElement>('.story-stage')
+    if (!stage) return
+    const animals = this.world.terrain.world!.animals.filter(
+      (a) => a.area === this.world.terrain.world!.region,
+    )
+    for (const old of stage.querySelectorAll<HTMLElement>('.wild-track'))
+      if (!animals.some((a) => String(a.id) === old.dataset['animal'])) old.remove()
+    for (const a of animals) {
+      let spot = stage.querySelector<HTMLButtonElement>('[data-animal="' + a.id + '"]')
+      if (!spot) {
+        spot = document.createElement('button')
+        spot.className = 'wild-track'
+        spot.dataset['animal'] = String(a.id)
+        spot.textContent = beastLabel(this.language, a)
+        spot.setAttribute(
+          'aria-label',
+          message(this.language, 'field.track') + ' · ' + spot.textContent,
+        )
+        spot.onclick = () => {
+          const current = this.world.terrain.world?.animals.find((d) => d.id === a.id)
+          if (current) void this.explore(current.position, false)
+        }
+        stage.append(spot)
+      }
+      spot.dataset['at'] = String(a.position)
+    }
+  }
   /** Show contextual directions only when a challenge is actually nearby. */
   private mountDiscovery(stage: HTMLElement, state: StoryViewState): void {
     const trail = this.world.exploration
@@ -758,20 +825,7 @@ export class StoryApp implements MountedGame {
       footsteps.append(step)
     }
     stage.append(footsteps)
-    const localDen = this.world.nearby(city)
-    if (localDen) {
-      const spot = document.createElement('button')
-      spot.className = 'wild-track'
-      spot.textContent = beastLabel(state.language, localDen)
-      spot.setAttribute(
-        'aria-label',
-        message(state.language, 'field.track') + ' · ' + spot.textContent,
-      )
-      spot.onclick = () => {
-        void this.explore(localDen.home, false)
-      }
-      stage.append(spot)
-    }
+    this.refreshTracks()
     if (isRegionalCamp(city)) {
       const actions = document.createElement('div')
       actions.className = 'city-actions'
@@ -864,7 +918,20 @@ export class StoryApp implements MountedGame {
   }
   /** The chart moves the camera. Only a separate, explicit camp transfer moves the traveler. */
   private survey(initial?: string): boolean {
-    if (this.moving || !this.field.active || !this.session.camp.story.mapOwned) return false
+    if (!this.session.camp.story.mapOwned) {
+      const note = this.root.querySelector('.map-notice') ?? document.createElement('div')
+      note.className = 'map-notice'
+      note.setAttribute('role', 'status')
+      note.textContent = message(this.language, 'story.no-map')
+      this.root.append(note)
+      if (this.mapNotice) clearTimeout(this.mapNotice)
+      this.mapNotice = setTimeout(() => {
+        note.remove()
+        this.mapNotice = null
+      }, 2300)
+      return true
+    }
+    if (this.moving || !this.field.active) return false
     if (this.panel) {
       this.panel = null
       this.render()
@@ -945,7 +1012,7 @@ export class StoryApp implements MountedGame {
     const plot = tile.plot,
       shop = plot?.shop
     if (plot?.shop && here !== plot.city) return
-    if (secondary && plot) return
+    if (secondary && (plot?.blocked || plot?.shop)) return
     const talking =
       !!shop &&
       this.world.exploration.position !== null &&
@@ -961,9 +1028,9 @@ export class StoryApp implements MountedGame {
         return
       i = talking ? shop.service : shop.door
     } else if (plot?.blocked) return
-    const den = tile.den
-    if (den && secondary) return
-    const a = den ? this.world.approach(state, den) : this.world.plan(state, i, secondary)
+    const animal = this.world.wildlife.at(i)
+    if (animal && secondary) return
+    const a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
       this.feedback = 'route'
@@ -978,6 +1045,8 @@ export class StoryApp implements MountedGame {
     this.moving = false
     const before = trail.triggered.size
     const earned = trail.apply(a)
+    if (a.action === 'chord' && trail.position === i)
+      this.session.revealFromTrail(this.world.border(i))
     const link =
       trail.position !== null && a.action !== 'flag'
         ? this.world.district(trail.position)
@@ -1010,7 +1079,9 @@ export class StoryApp implements MountedGame {
       a.action === 'walk' &&
       !this.root.querySelector('dialog[open]')
     ) {
-      const contact = den ? { den, route: [den.home] } : this.world.hunt(a.path.length - 1)
+      const contact = animal
+        ? { animal, route: [animal.position] }
+        : this.world.hunt(a.path.length - 1)
       if (contact)
         fightWild(
           this.root,

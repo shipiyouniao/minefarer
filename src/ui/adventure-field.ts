@@ -19,6 +19,15 @@ export class AdventureField {
   private stage: HTMLElement | null = null
   private anchor: HTMLElement | null = null
   private unavailable = false
+  private firstFrame = false
+  /** The legacy visual layer is only needed after a confirmed graphics failure. */
+  get flat(): boolean {
+    return this.unavailable
+  }
+  /** Do not start an opening or resume dialogue before the first visible frame. */
+  get pending(): boolean {
+    return !this.firstFrame && !this.unavailable
+  }
   private readonly ready: () => void
 
   /** Load 3D assets only for the selected adventure. Keep the keyboard board as the fallback. */
@@ -32,6 +41,10 @@ export class AdventureField {
     ready: () => void,
   ) {
     this.root = root
+    if (root.dataset['page'] === 'story' || root.dataset['page'] === 'recollection') {
+      root.classList.add('world-loading')
+      root.dataset['loading'] = message(language, 'field.loading')
+    }
     this.language = language
     this.locked = locked
     this.ready = ready
@@ -120,7 +133,9 @@ export class AdventureField {
         this.preferences.music(module.soundtrack)
         if (!window.WebGL2RenderingContext) {
           this.unavailable = true
+          this.root.classList.remove('world-loading')
           this.draw()
+          this.ready()
           return
         }
         if (!this.frame) return
@@ -134,7 +149,6 @@ export class AdventureField {
           this.frame,
         )
         this.draw()
-        this.ready()
       })
       .catch((error) => {
         if (this.events.signal.aborted) return
@@ -142,12 +156,18 @@ export class AdventureField {
         this.unavailable = true
         this.view?.dispose()
         this.view = null
+        this.root.classList.remove('world-loading')
         this.draw()
+        this.ready()
       })
   }
 
   /** Bind translated controls to a replacement panel before mounting the dialogue or lesson. */
   mount(stage: HTMLElement, frame: FieldFrame, l: Language): void {
+    if (frame.world && this.pending) {
+      this.root.classList.add('world-loading')
+      this.root.dataset['loading'] = message(l, 'field.loading')
+    }
     this.stage = stage
     this.frame = frame
     this.language = l
@@ -195,7 +215,7 @@ export class AdventureField {
     this.root.classList.toggle('in-field', !!this.view && !!this.frame.world)
     this.root.classList.toggle('in-dungeon', !!this.view && !this.frame.world)
     if (this.view && !this.frame.world) this.stage.classList.add('dungeon-field')
-    if (this.unavailable || this.view) this.root.classList.remove('stage-loading')
+    if (this.unavailable || this.firstFrame) this.root.classList.remove('stage-loading')
     if (this.unavailable) {
       const fallback = document.createElement('small')
       fallback.textContent = message(this.language, 'field.unavailable')
@@ -222,6 +242,13 @@ export class AdventureField {
   private readonly sync = (): void => {
     if (!this.view) return
     if (this.frame?.world && !this.hunt) this.chart.paint(this.view)
+    if (!this.firstFrame) {
+      this.firstFrame = true
+      this.root.classList.remove('stage-loading', 'world-loading')
+      queueMicrotask(() => {
+        if (!this.events.signal.aborted) this.ready()
+      })
+    }
     for (const action of ['top', 'follow'] as const) {
       const b = this.stage?.querySelector(`[data-field-action="${action}"]`)
       const v = String(this.view[action])
@@ -320,6 +347,18 @@ export class AdventureField {
     this.view?.turnPortrait(direction)
   }
 
+  /** Avoid replenishing the population under a camera that has panned away from the hero. */
+  inView(i: number): boolean {
+    const p = this.view?.point(i),
+      r = this.stage?.getBoundingClientRect()
+    return !!p && !!r && p.x >= -100 && p.y >= -100 && p.x <= r.width + 100 && p.y <= r.height + 100
+  }
+  /** Move the animal layer independently of ground meshes and pointer gestures. */
+  populate(animals: readonly import('../types/wildlife.js').Animal[]): void {
+    if (!this.frame?.world) return
+    this.frame = { ...this.frame, world: { ...this.frame.world, animals, changed: [] } }
+    this.view?.populate(animals)
+  }
   /** Keep the same WebGL surface, camera and input listeners throughout a hunt. */
   clash(
     state: import('../types/wildlife.js').Contact | null,
@@ -344,6 +383,6 @@ export class AdventureField {
     this.events.abort()
     this.view?.dispose()
     this.preferences.dispose()
-    this.root.classList.remove('in-field', 'in-dungeon', 'stage-loading')
+    this.root.classList.remove('in-field', 'in-dungeon', 'stage-loading', 'world-loading')
   }
 }

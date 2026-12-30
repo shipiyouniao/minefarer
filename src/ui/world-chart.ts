@@ -12,13 +12,15 @@ export class WorldChart {
   /** Reattach the mini map to the latest game chrome. */
   mount(host: HTMLElement, l: Language): void {
     this.close()
-    const b = document.createElement('button')
+    const b = this.mini?.parentElement ?? document.createElement('button')
     b.className = 'world-mini'
     b.dataset['storyAction'] = 'map'
     b.setAttribute('aria-label', message(l, 'field.realm') + ' · M')
-    this.mini = document.createElement('canvas')
-    this.mini.width = this.mini.height = 336
-    b.append(this.mini)
+    if (!this.mini) {
+      this.mini = document.createElement('canvas')
+      this.mini.width = this.mini.height = 336
+      b.append(this.mini)
+    }
     host.append(b)
   }
   /** Keep a single large chart frontmost while the player inspects nearby places. */

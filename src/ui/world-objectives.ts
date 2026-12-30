@@ -5,6 +5,7 @@ import { orderedStoryTasks, storyTaskCategory } from '../game/story-quests.js'
 import { storyTaskLocation } from '../game/story-task-location.js'
 import { globalCell, Countryside } from '../game/countryside.js'
 import { width } from '../game/wild-country.js'
+import { storyPath } from '../game/story.js'
 import { directions } from '../game/trail.js'
 import { storyTaskName } from './story-quests.js'
 import { message } from '../i18n.js'
@@ -28,6 +29,7 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
       directions(land, here, to, progress)[0] ??
       (id === 'repair-lift' ? directions(land, here, 'quarry-yard', progress)[0] : undefined)
     if (leg) return leg.start
+    if (here === 'trail' && to === 'camp' && !run?.practicedReveal) return board.scene.teachingSafe
     if (here === 'awakening' || (here === 'trail' && to === 'camp')) return board.exit
     if (here === 'camp' && !progress.mapOwned) return 51
     return null
@@ -60,7 +62,7 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
   }
 }
 
-/** Keep both quest categories visible when the next step is the same doorway. */
+/** Route bearings follow the actual trail. Object bearings stay on the object. */
 export function bearings(
   state: StoryViewState,
   land: Countryside,
@@ -70,12 +72,29 @@ export function bearings(
   const p = state.progress
   for (const id of orderedStoryTasks(p)) {
     if (p.completed.includes(id) || !p.pinned?.includes(id)) continue
-    const cell = targetCell(state, id, land)
+    let cell = targetCell(state, id, land)
     if (cell === null || state.board.walls.includes(cell)) continue
+    // A target deep inside a patch is approached from the nearest playable edge.
+    const board = state.board
+    if (!storyPath(board, state.player, cell) && board.game.cells[cell]?.visibility === 'hidden') {
+      const goal = globalCell(board.scene, cell)
+      const edges = board.game.cells.flatMap((c, n) =>
+        c.visibility === 'hidden' && storyPath(board, state.player, n) ? [n] : [],
+      )
+      /** Rank by spatial distance to the objective rather than row-major ID. */
+      const gap = (n: number) => {
+        const k = globalCell(board.scene, n)
+        return Math.hypot(
+          (k % width) - (goal % width),
+          Math.floor(k / width) - Math.floor(goal / width),
+        )
+      }
+      cell = edges.sort((a, b) => gap(a) - gap(b))[0] ?? cell
+    }
     let i = globalCell(state.board.scene, cell)
     const road = roads.find((r) => r.start === cell)
     const at = p.trail?.position ?? globalCell(state.board.scene, state.player)
-    if (road && (p.trail?.position != null || state.player === cell)) {
+    if (road && cell !== state.board.treasure) {
       /** Place the marker a short walk ahead, never back on the old district boundary. */
       const distance = (n: number) =>
         Math.hypot((n % width) - (at % width), Math.floor(n / width) - Math.floor(at / width))
@@ -84,7 +103,7 @@ export function bearings(
         .slice(road.path.indexOf(nearest), road.path.indexOf(nearest) + 8)
         .reverse()
         .find((n) => !land.cells[n]?.place)
-      if (next !== undefined) i = next
+      if (next !== undefined && distance(nearest) <= 5) i = next
     }
     const main = storyTaskCategory(id) === 'main'
     if (!list.some((x) => x.i === i && x.main === main))

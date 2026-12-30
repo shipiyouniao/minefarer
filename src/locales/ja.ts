@@ -159,9 +159,10 @@ export const jaMessages: MessageCatalog = {
   'field.beastMoth':
     '夕暮れの渡し場に、子どもたちが空の提灯を持って集まる。蛾が芯にとまると、帰り道に明かりがともる。',
   'field.patternStag': '縦横交互に突進。空振りすると甲殻が開く。',
-  'field.patternFox': '走る足音を追って十字に跳びかかる。外すと受けるダメージが倍になる。',
-  'field.patternRay': '直線に追い、幅3マスの波を縦横交互に放つ。',
   'field.patternMoth': '斜めに鱗粉をまく。誘蛾灯がともると地上に降りる。',
+  'field.patternRay': '直線で追い、水面を飛ぶ蛾も狙う。青い波は8.5秒ごとに縦横を切り替える。',
+  'field.patternFox':
+    '足音を追い、十字に飛びかかる。外すと受けるダメージは倍になる。樫兜虫も狙う。',
   'field.loading': '地図を広げています…',
   'field.quickSpan': '水面の点線か対岸の金の輪を押すと橋を架けられる。橋板を押すと回収できる。',
   'field.spanHelp':

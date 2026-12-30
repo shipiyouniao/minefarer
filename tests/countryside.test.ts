@@ -1,6 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dens } from '../src/game/wildlife.js'
 import { Countryside, globalCell, steps, hike, inDistrict } from '../src/game/countryside.js'
 import { StorySession } from '../src/application/story-session.js'
 import { CampSession } from '../src/application/camp-session.js'
@@ -8,7 +7,7 @@ import { MemoryStorage } from './helpers.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { Trail, directions, canCross } from '../src/game/trail.js'
 import { STORY_ATLAS_SCENES } from '../src/game/story-atlas.js'
-import { buildStoryBoard } from '../src/game/story.js'
+import { createStoryRun, revealBorder, actStory, buildStoryBoard } from '../src/game/story.js'
 import { decodeTrail } from '../src/persistence/trail-decoder.js'
 import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import type { StoryProgress } from '../src/types/story.js'
@@ -101,7 +100,7 @@ test('outdoor mine progress and paid rewards round-trip without serializing terr
 
 test('all district approaches join the authored edge and discoveries pay only once', () => {
   const t = new Trail(land)
-  const safe = (n: number) => t.safe(n) && !dens.some((d) => d.home === n)
+  const safe = (n: number) => t.safe(n)
   for (const road of land.passages) {
     const near = road.path.filter((i) => !land.cells[i]?.place)
     const entries = STORY_ATLAS_SCENES.filter(
@@ -180,4 +179,49 @@ test('on-foot travel checks the lesson, keeps flags across reloads and records d
   assert.ok(survey.standOnGround(lift.start))
   assert.ok(campSession.story.facts?.includes('lift-discovered'))
   assert.equal(survey.arriveOnFoot(lift, { ...memory, position: lift.path.at(-2)! }), false)
+})
+
+test('a blank beside the footpath quick-opens its covered neighbors from a different tile', () => {
+  const trail = new Trail(land)
+  const center = index(73, 120)
+  const start = index(76, 121)
+  trail.position = start
+  const action = trail.plan(start, center, true)!
+  assert.equal(action.action, 'chord')
+  assert.ok(action.path.length > 1)
+  assert.equal(trail.position, start)
+  assert.ok(!land.nearby.has(center))
+  trail.apply(action)
+  assert.equal(trail.position, center)
+  assert.ok(trail.revealed.has(index(72, 119)))
+  assert.equal(trail.health, 3)
+})
+
+test('an outdoor blank can open an adjacent story edge without moving the stored player', () => {
+  const area = STORY_ATLAS_SCENES.find((s) => s.id === 'old-ferry')!
+  const n = 7124
+  const near = land.around(n).flatMap((i) => {
+    const t = land.cells[i]
+    return t?.place === area.id && t.local !== undefined ? [t.local] : []
+  })
+  const at = area.id
+  for (let j = 0; j < 14; j++) {
+    const run = createStoryRun(j)
+    if (run.board.scene.id !== at) continue
+    assert.equal(land.nearby.get(n), undefined)
+    const after = revealBorder(run, near)
+    assert.equal(after.player, run.player)
+    assert.equal(after.board.game.cells[97]?.visibility, 'revealed')
+    assert.equal(after.collected, false)
+    return
+  }
+  assert.fail('missing shore')
+})
+test('a zero clue in an authored district supports the same shortcut as an outdoor blank', () => {
+  const run = createStoryRun(1)
+  assert.equal(run.board.game.cells[49]?.adjacent, 0)
+  const opened = actStory(run, { type: 'chord', index: 49 })
+  assert.equal(opened.board.game.cells[30]?.visibility, 'revealed')
+  assert.equal(opened.player, 49)
+  assert.equal(opened.health, 3)
 })

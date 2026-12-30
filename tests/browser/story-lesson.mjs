@@ -10,6 +10,7 @@ mkdirSync('.native/story-lesson-screenshots', { recursive: true })
 
 /** Let the conversation finish normally; the action card should appear only afterwards. */
 async function dialogue(page) {
+  await page.locator('.world-loading').waitFor({ state: 'detached' })
   for (let i = 0; i < 30 && (await page.locator('dialog.story-dialogue[open]').count()); i++) {
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     await page.locator('[data-story-action="dialogue"]').click()
@@ -135,21 +136,21 @@ async function encounter(page, language, width, touch) {
   await move('begin').press('Enter')
   assert.equal(await panel.locator('canvas,details').count(), 0)
   const cell = (i) => panel.locator('[data-wild-cell="' + i + '"]')
-  const den = 122 * 208 + 76
-  const start = den - 208
+  const animal = Number(await track.getAttribute('data-at'))
+  const start = animal - 208
   assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(start))
   assert.ok((await cell(start).innerText()).includes('♟'))
   assert.equal(await move('attack').isDisabled(), true)
-  await cell(den + 208 + 4).press('f')
-  await cell(den + 1).press('Enter')
+  await cell(animal - 4 * 208).press('f')
+  await cell(animal + 1).press('Enter')
   await page.keyboard.press('Escape')
   await book.click()
   assert.equal(await page.locator('.field-bestiary [data-species]').count(), 0)
   await page.keyboard.press('Escape')
-  assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(den + 1))
+  assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(animal + 1))
   await track.press('Enter')
   await move('begin').press('Enter')
-  assert.equal(await cell(den + 208 + 4).evaluate((el) => el.classList.contains('flag')), true)
+  assert.equal(await cell(animal - 4 * 208).evaluate((el) => el.classList.contains('flag')), true)
   assert.ok(
     await surface.evaluate(
       (el, original) => el === original && !el.getContext('webgl2').isContextLost(),
@@ -163,7 +164,7 @@ async function encounter(page, language, width, touch) {
   await move('end').press('Enter')
   if (touch) await move('attack').tap()
   else await move('attack').click()
-  await cell(den + 1).press('Enter')
+  await cell(animal + 1).press('Enter')
   await move('end').press('Enter')
   await move('attack').press('Enter')
   assert.equal(await panel.locator('.wild-grid button:enabled').count(), 0)
@@ -254,6 +255,18 @@ try {
     await page.locator('[data-story-scene="trail"]').waitFor()
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
+    // Use a measured feeding ground to exercise repeatable input after verifying travel.
+    const storageKey = base.includes('/dev/')
+      ? 'minefarer.dev:minefarer.adventure.v1'
+      : 'minefarer.adventure.v1'
+    await page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key))
+      save.story.travel.trail.position = 24633
+      save.story.travel.trail.wildlife = { clock: 0, members: [[1, 24841, 13, 45, 0]] }
+      localStorage.setItem(key, JSON.stringify(save))
+    }, storageKey)
+    await page.reload()
+    await page.locator('.in-field .wild-track').waitFor({ state: 'attached' })
     if (width === 390) await flatEncounter(page)
     await encounter(page, language, width, touch)
     assert.deepEqual(errors, [])

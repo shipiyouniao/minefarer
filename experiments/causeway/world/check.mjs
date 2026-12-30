@@ -7,7 +7,8 @@ import { Stream, visibleChunks } from '../../../rendering/world/stream.mjs'
 import { WorldView } from '../../../rendering/world/view.mjs'
 import { Journey, cameraLimit } from '../../../rendering/world/journey.mjs'
 import { Countryside, globalCell } from '../../../.native/app/game/countryside.js'
-import { createStoryRun } from '../../../.native/app/game/story.js'
+import { actStory, createStoryRun } from '../../../.native/app/game/story.js'
+import { checkpointStory } from '../../../.native/app/game/story-checkpoint.js'
 import { STORY_SCENES } from '../../../.native/app/game/story-content.js'
 import { bearings } from '../../../.native/app/ui/world-objectives.js'
 import { WorldField } from '../../../.native/app/ui/world-field.js'
@@ -78,16 +79,36 @@ const [edgeX, edgeZ] = cameraLimit(mask, 45, 20)
 assert.ok(Math.abs(edgeX - 21.65) < 1e-8)
 assert.equal(edgeZ, 20)
 
+// The marker guides a new traveler to the reachable edge before pointing down the road.
+const arrival = createStoryRun(1)
+const terrain = new Countryside()
+const firstBearing = bearings(
+  {
+    board: arrival.board,
+    player: arrival.player,
+    run: arrival,
+    progress: { completed: [], pinned: ['reach-camp'], accepted: ['reach-camp'] },
+    language: 'en',
+  },
+  terrain,
+)
+assert.equal(firstBearing[0].i, globalCell(arrival.board.scene, 30))
+const opened = actStory(arrival, { type: 'visit', index: 30 })
+const run = actStory(opened, { type: 'visit', index: opened.board.treasure })
+assert.ok(run.practicedReveal && run.collected)
 // Carrying the satchel home and reaching camp share an exit but keep separate symbols.
-const run = createStoryRun(1)
 const progress = {
+  world: checkpointStory(run),
   completed: [],
   accepted: ['lost-satchel', 'reach-camp'],
   pinned: ['lost-satchel', 'reach-camp'],
   facts: ['satchel-secured'],
 }
 const exit = globalCell(run.board.scene, run.board.exit)
-const objectives = bearings({ board: run.board, run, progress, language: 'en' }, new Countryside())
+const objectives = bearings(
+  { board: run.board, player: run.player, run, progress, language: 'en' },
+  terrain,
+)
 assert.deepEqual(
   objectives.map((t) => [t.i, t.main]),
   [

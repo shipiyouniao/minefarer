@@ -1,4 +1,4 @@
-import { dens } from '../game/wildlife.js'
+import { species } from '../game/ecology.js'
 import { GEAR, gear } from '../game/adventurer.js'
 import type { Adventurer, GearId } from '../types/adventurer.js'
 import type { JsonObjectReader } from './json-reader.js'
@@ -12,18 +12,23 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
   for (const id of forged)
     if (o.array('worn')?.includes(id) && !worn.some((other) => gear(id).slot === gear(other).slot))
       worn.push(id)
-  const ids = o.array('clearedDens')?.slice(0, 3) ?? []
-  const clearedDens = [
-    ...new Set(dens.filter((d) => ids.includes(d.home)).map((d) => d.home)),
-  ].sort((a, b) => ids.indexOf(a) - ids.indexOf(b))
-  // Recent clears from older builds also count as confirmed kills.
+  // Read previously earned entries once, but never restore fixed encounter locations.
+  const legacy = [
+    25452, 21108, 16814, 19940, 25948, 24264, 10784, 13868, 12379, 7743, 3816, 10233, 12074,
+  ]
   const known = o.array('bestiary') ?? []
-  const bestiary = dens
-    .filter((d) => known.includes(d.home) || clearedDens.includes(d.home))
-    .map((d) => d.home)
+  const recent = o.array('clearedDens')?.slice(0, 3) ?? []
+  const bestiary = species
+    .filter((d) => {
+      const home = legacy[d.id - 1]
+      return (
+        known.includes(d.id) ||
+        (home !== undefined && (known.includes(home) || recent.includes(home)))
+      )
+    })
+    .map((d) => d.id)
   return {
     ...(bestiary.length ? { bestiary } : {}),
-    ...(clearedDens.length ? { clearedDens } : {}),
     combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0,
     forged,
     worn,

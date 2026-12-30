@@ -193,7 +193,11 @@ class ChunkSlot {
             for (let k = -2; k <= 2; k++)
               this.add(
                 block,
-                t.kind === 'open' ? '#ee6a51' : '#bd3648',
+                t.forecast && (!t.overlap || k % 2 === 0)
+                  ? '#24a0ea'
+                  : t.kind === 'open'
+                    ? '#ee6a51'
+                    : '#bd3648',
                 t.x + k * 0.173,
                 y + 0.028,
                 t.z,
@@ -206,11 +210,62 @@ class ChunkSlot {
                 glass,
               )
             for (const side of [-1, 1])
-              this.add(block, '#e63f34', t.x, y + 0.032, t.z + side * 0.414, 0.91, 0.026, 0.05)
+              this.add(
+                block,
+                t.forecast ? '#99f2ff' : '#e63f34',
+                t.x,
+                y + 0.032,
+                t.z + side * 0.414,
+                0.91,
+                0.026,
+                0.05,
+              )
           }
           if (t.label === '★' && land.world?.hunt) {
             this.add(diamond, '#ffbe39', t.x, 0.58, t.z, 0.46, 0.78, 0.46)
             this.add(timber, '#784530', t.x, 0.2, t.z, 0.17, 0.36, 0.17)
+          }
+          if (t.icon === 'waypost') {
+            const a = t.heading ?? 0
+            const y = terrainHeight(t) + 0.05
+            for (const k of [-1, 1]) {
+              this.add(
+                cube,
+                '#69452e',
+                x - 0.07 * Math.cos(a),
+                y,
+                z - 0.07 * Math.sin(a),
+                0.61,
+                0.028,
+                0.36,
+                -a,
+              )
+              this.add(
+                cube,
+                '#ffe4a7',
+                x - 0.07 * Math.cos(a),
+                y + 0.021,
+                z - 0.07 * Math.sin(a),
+                0.42,
+                0.025,
+                0.16,
+                -a,
+              )
+              this.add(
+                cube,
+                '#ffe4a7',
+                x + 0.1 * Math.cos(a) + k * 0.122 * Math.sin(a),
+                y + 0.025,
+                z + 0.1 * Math.sin(a) - k * 0.122 * Math.cos(a),
+                0.34,
+                0.025,
+                0.12,
+                -a - k * 0.8,
+              )
+            }
+          } else if (t.icon === 'survey') {
+            this.add(timber, '#6a4931', x - 0.31, 0.46, z - 0.26, 0.066, 0.7, 0.066)
+            this.add(diamond, '#ffb82c', x - 0.31, 0.89, z - 0.26, 0.23, 0.35, 0.23, 0, 0, 0, glass)
           }
           if (t.site || t.chute) landmark(this.add, t)
           if (t.plot) district(this, t, land.world.interior)

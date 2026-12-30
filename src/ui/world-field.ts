@@ -1,6 +1,7 @@
-import { dens, pursue } from '../game/wildlife.js'
-import type { Contact, Den } from '../types/wildlife.js'
 import { beastLabel } from './wildlife.js'
+import { Ecology, hunts, span } from '../game/ecology.js'
+import { pursue } from '../game/wildlife.js'
+import type { Contact, Animal } from '../types/wildlife.js'
 import { Countryside, globalCell, steps, hike, inDistrict } from '../game/countryside.js'
 import { Trail, canCross } from '../game/trail.js'
 import { width, height, index, layout } from '../game/wild-country.js'
@@ -40,6 +41,8 @@ function discover(mask: Uint8Array, i: number, radius: number): void {
 /** The public frame is sparse and remains valid until the next completed action. */
 export class WorldField {
   readonly land = new Countryside()
+  private language: Language = 'zh'
+  private population: Ecology | null = null
   private trail = new Trail(this.land)
   private visible = new Uint8Array(width * height)
   private footprint = ''
@@ -185,19 +188,48 @@ export class WorldField {
   gate(i: number): Passage | undefined {
     return this.gates.get(i)
   }
-  /** Outside markers cannot open a new destination without its storyline gate. */
+  /** Exclude the current position of each roaming animal, not its old trail. */
   outsideAt(i: number): boolean {
-    return !!this.visible[i] && !this.tile(i)?.den && !this.gates.has(i)
+    return this.available(i) && !this.population?.at(i)
   }
-  /** A keyboard-accessible alternative to clicking a moving model. */
-  nearby(city: PlaceId): Den | undefined {
-    return this.frame?.world?.animals.find((d) => d.area === city)
+  /** Sight and story barriers never move with an animal. */
+  available(i: number): boolean {
+    return !!this.visible[i] && !this.gates.has(i)
+  }
+  /** Movement, combat and renderer all use the same population. */
+  get wildlife(): Ecology {
+    return this.population!
+  }
+  /** Advance the simulation without reconstructing the story scene or resetting the camera. */
+  wander(inView: (n: number) => boolean): readonly Animal[] {
+    const f = this.frame!
+    const world = f.world!
+    const pop = this.wildlife
+    pop.tick(f.player, (n) => this.available(n), inView)
+    this.trail.wildlife = pop.save()
+    const animals = this.present()
+    this.frame = { ...f, world: { ...world, animals, changed: [] } }
+    return animals
+  }
+  /** Exclude unseen individuals and show an immutable snapshot to the view. */
+  private present(): Animal[] {
+    if (this.active.id === 'awakening') return []
+    return this.wildlife.members
+      .filter((a) => a.hp && this.seen.has(a.area) && this.available(a.position))
+      .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
   }
   /** Only chase after an ordinary outdoor walk. Stay on surveyed, passable ground. */
   hunt(walked: number): Contact | null {
     const p = this.trail.position
     if (p === null || !walked) return null
     for (const d of this.frame?.world?.animals ?? []) {
+      if (
+        d.rest ||
+        this.wildlife.members.some(
+          (b) => b.hp && hunts(d.beast, b.beast) && span(d.position, b.position) < 4,
+        )
+      )
+        continue
       const contact = pursue(d, p, walked, (n) => {
         const tile = this.tile(n)
         return (
@@ -208,7 +240,6 @@ export class WorldField {
           !tile.plot &&
           !tile.bridge &&
           !this.land.caches.has(n) &&
-          !tile.den &&
           !tile.icon
         )
       })
@@ -217,17 +248,31 @@ export class WorldField {
     return null
   }
   /** Never stand inside a creature or route through its square. */
-  approach(state: StoryViewState, d: Den): TrailAction | null {
+  approach(state: StoryViewState, d: Animal): TrailAction | null {
     return (
-      steps(d.home)
+      steps(d.position)
         .flatMap((n) => {
-          if (!this.trail.safe(n) || this.tile(n)?.den) return []
+          if (!this.trail.safe(n) || this.population?.at(n)) return []
           const a = this.plan(state, n, false)
           return a?.action === 'walk' ? [a] : []
         })
         .sort((a, b) => a.path.length - b.path.length)[0] ?? null
     )
   }
+  /** Project the same eight visible neighbors across a scene boundary.
+   * Wilderness generation reserves a mine-free verge around each authored puzzle. */
+  border(center: number): number[] {
+    if (this.land.nearby.get(center)) return []
+    const around = this.land.around(center)
+    if (around.some((i) => this.tile(i)?.kind === 'flag')) return []
+    return around.flatMap((i) => {
+      const t = this.tile(i)
+      return t?.kind === 'closed' && t.place === this.active.id && t.local !== undefined
+        ? [t.local]
+        : []
+    })
+  }
+
   /** Return a legal approach through known local ground, followed by the outdoor segment. */
   plan(state: StoryViewState, i: number, secondary: boolean): TrailAction | null {
     if (
@@ -244,6 +289,7 @@ export class WorldField {
       secondary,
       (n) => this.outsideAt(n),
       (n) => ground.has(n),
+      secondary && this.border(i).length > 0,
     )
   }
   /** Keep the public terrain snapshot available for in-place wildlife encounters. */
@@ -261,6 +307,7 @@ export class WorldField {
       l = state.language
     const scene = state.board.scene
     this.active = scene
+    this.language = l
     this.base = this.global(local.player)
     this.trail = new Trail(this.land, state.progress.trail)
     const trail = this.trail
@@ -442,25 +489,29 @@ export class WorldField {
             bridge: { vertical: true },
           }
     }
-    const animals: Den[] = []
+    this.population ??= new Ecology(this.land, trail.wildlife)
     if (scene.id !== 'awakening')
-      for (const d of dens) {
-        const tile = tiles[d.home]
-        if (
-          !tile ||
-          !this.seen.has(d.area) ||
-          state.progress.hero?.clearedDens?.includes(d.home) ||
-          tile.plot ||
-          tile.place ||
-          tile.icon ||
-          tile.site ||
-          tile.kind !== 'open' ||
-          trail.position === d.home
-        )
-          continue
-        tiles[d.home] = { ...tile, den: d, title: beastLabel(l, d) }
-        animals.push(d)
+      this.population.enter(this.seen, trail.position ?? this.base, (i) => this.available(i))
+    trail.wildlife = this.population.save()
+    const animals = this.present()
+    const targets = bearings(state, this.land, this.open)
+    for (const target of targets) {
+      const t = tiles[target.i]
+      if (!t || t.icon || t.kind === 'flag' || t.kind === 'rock' || t.plot?.shop) continue
+      const road =
+        this.open.find((r) => r.path.includes(t.i)) ??
+        this.land.passages.find((r) => r.from === this.active.id && this.global(r.start) === t.i)
+      if (!road && t.kind !== 'closed' && t.kind !== 'open') continue
+      const next = road?.path[road.path.indexOf(t.i) + 1]
+      const direction =
+        next === undefined ? 0 : Math.atan2(Math.floor(next / width) - t.z, (next % width) - t.x)
+      tiles[t.i] = {
+        ...t,
+        icon: road ? 'waypost' : 'survey',
+        heading: direction,
+        title: road ? worldSceneName(l, road.to) : target.name,
       }
+    }
     const changed: FieldTile[] = []
     // A completed ferry changes the chart even if the player stays in the same region.
     // Immutable paths let us compare the two sets of open roads by reference.
@@ -481,6 +532,7 @@ export class WorldField {
         a.tint === b.tint &&
         a.icon === b.icon &&
         a.title === b.title &&
+        a.heading === b.heading &&
         a.frontier === b.frontier &&
         a.lit === b.lit &&
         a.scope === b.scope &&
@@ -509,7 +561,7 @@ export class WorldField {
           ? tiles[player]!.plot!.shop!.door
           : null,
         worn: state.progress.hero?.worn ?? [],
-        targets: bearings(state, this.land, this.open),
+        targets,
         points,
         water: this.land.water,
         roads,

@@ -1,3 +1,4 @@
+import { monsterXP } from '../game/adventurer.js'
 import type { Skirmish } from '../game/wildlife.js'
 import type { Passage } from '../types/countryside.js'
 import { canCross } from '../game/trail.js'
@@ -27,6 +28,7 @@ import {
   buildStoryBoard,
   createStoryRun,
   legacyStoryRoute,
+  revealBorder,
   storyPath,
 } from '../game/story.js'
 import { adjacentSteps } from '../game/variant-board.js'
@@ -189,35 +191,44 @@ export class StorySession {
     return true
   }
 
-  /** Resolve a finish once. Three other victories bring a den back into play. */
+  /** Settle each actual kill, even when another animal is still fighting. */
   settleFight(battle: Skirmish): boolean {
     const progress = this.camp.story,
       hero = progress.hero ?? STARTER
-    const recent = hero.clearedDens ?? []
-    if (recent.includes(battle.den.home) || !progress.trail || progress.trail.position === null)
-      return false
-    if (battle.hp === 0 && battle.life > 0) {
+    if (!progress.trail || progress.trail.position === null || battle.lossRecorded) return false
+    battle.trail.wildlife = battle.population.save()
+    const kills = battle.claim()
+    if (kills.length) {
+      const xp = kills.reduce(
+        (sum, d) => sum + monsterXP(42 + d.level * 3, d.level, battle.stats.level),
+        0,
+      )
       this.camp.saveStory(
         {
           ...progress,
           trail: battle.trail.checkpoint(),
           hero: {
             ...hero,
-            combatXP: hero.combatXP + battle.xp,
-            bestiary: [...new Set([...(hero.bestiary ?? []), battle.den.home])],
-            clearedDens: [battle.den.home, ...recent.slice(0, 2)],
+            combatXP: hero.combatXP + xp,
+            bestiary: [...new Set([...(hero.bestiary ?? []), ...kills.map((d) => d.id)])],
           },
         },
-        battle.supplies,
+        kills.reduce((sum, d) => sum + 9 + d.level * 3, 0),
       )
-      return true
     }
-    if (!battle.life && battle.hp > 0) {
+    if (!battle.life) {
+      battle.lossRecorded = true
       const left = progress.trail.health - 1
       this.saveTrail({ ...battle.trail.checkpoint(), position: null, health: left > 0 ? left : 3 })
       return true
     }
-    return false
+    if (!kills.length) this.saveTrail(battle.trail.checkpoint())
+    return !!kills.length
+  }
+
+  /** Apply a border reveal only after the outdoor approach animation has finished. */
+  revealFromTrail(locals: readonly number[]): void {
+    if (this.current) this.current = revealBorder(this.current, locals)
   }
 
   /** Outdoor progress and one-time rewards share the same write as the current hearts. */
@@ -320,7 +331,11 @@ export class StorySession {
     const trail = { ...p.trail, position: null }
     if (run) {
       if (run.phase !== 'exploring' || !storyPath(board, run.player, index)) return false
-      this.current = { ...run, player: index }
+      this.current = {
+        ...run,
+        player: index,
+        collected: run.collected || index === run.board.treasure,
+      }
       // Landing directly on the lift still counts as finding it, even without another local step.
       this.persist({ ...p, trail })
     } else this.camp.saveStory({ ...p, campPosition: index, trail })

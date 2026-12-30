@@ -629,12 +629,20 @@ export class Valley {
     if (this.w === 0 || this.h === 0) return
     const dpr = Math.min(devicePixelRatio || 1, 2.25)
     if (!this.portrait) {
-      this.labels.width = Math.round(this.w * dpr)
-      this.labels.height = Math.round(this.h * dpr)
+      const w = Math.round(this.w * dpr),
+        h = Math.round(this.h * dpr)
+      if (this.labels.width !== w) this.labels.width = w
+      if (this.labels.height !== h) this.labels.height = h
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
-    this.renderer.setPixelRatio(Math.min(dpr, Math.sqrt(4200000 / (this.w * this.h))))
-    this.renderer.setSize(this.w, this.h, false)
+    // Resizing a canvas clears the last painted frame, even when both sizes are unchanged.
+    const ratio = Math.min(dpr, Math.sqrt(4200000 / (this.w * this.h)))
+    if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio)
+    if (
+      this.canvas.width !== Math.floor(this.w * ratio) ||
+      this.canvas.height !== Math.floor(this.h * ratio)
+    )
+      this.renderer.setSize(this.w, this.h, false)
     this.camera.aspect = this.w / this.h
     this.camera.updateProjectionMatrix()
     this.dirty = true

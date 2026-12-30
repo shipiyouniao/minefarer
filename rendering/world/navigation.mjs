@@ -38,10 +38,14 @@ export function questMarkers(scene) {
   const { w, h, yaw, view, ctx } = scene
   const r = clamp(h * 0.013, 9, 17)
   const occupied = []
+  const shown = new Set()
   for (const target of view.world.targets) {
+    if (shown.has(target.i)) continue
+    shown.add(target.i)
+    const shared = view.world.targets.some((t) => t.i === target.i && t.main !== target.main)
     const t = view.tiles[target.i]
     if (!t || target.i === view.lesson) continue
-    const local = scene.screen(t.x, 1.8, t.z)
+    const local = scene.screen(t.x, t.icon === 'waypost' ? 0.78 : t.icon ? 1.8 : 0.55, t.z)
     const dx = t.x - scene.focus.x,
       dz = t.z - scene.focus.z
     const x = dx * Math.cos(yaw) - dz * Math.sin(yaw)
@@ -61,7 +65,8 @@ export function questMarkers(scene) {
     if (occupied.some((o) => Math.hypot(o.a - a, o.b - b) < r * 2.7))
       a += a > w / 2 ? -r * 2.6 : r * 2.6
     occupied.push({ a, b })
-    gem(ctx, a, b, r, target.main, clipped ? Math.atan2(y, x) : null)
+    gem(ctx, a, b, r, shared || target.main, clipped ? Math.atan2(y, x) : null)
+    if (shared) gem(ctx, a, b, r * 0.43, false, null)
     if (!clipped) scene.labelHits.push({ index: t.i, x: a, y: b, w: r * 1.1, h: r * 1.3 })
   }
 }

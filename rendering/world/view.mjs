@@ -165,7 +165,7 @@ export class WorldView extends Valley {
       animal.distance < (part?.distance ?? Infinity) &&
       animal.distance < (person?.distance ?? Infinity)
     )
-      return animal.home
+      return animal.cell
     if (person && (!part || person.distance < part.distance)) return this.view.player
     return part?.object.userData.owners[part.instanceId] ?? null
   }

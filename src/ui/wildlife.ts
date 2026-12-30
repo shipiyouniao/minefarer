@@ -1,3 +1,4 @@
+import { beastHealth } from '../game/ecology.js'
 import { Skirmish } from '../game/wildlife.js'
 import { character } from '../game/adventurer.js'
 import { message } from '../i18n.js'
@@ -7,7 +8,7 @@ import type { SoundEffects } from '../types/audio.js'
 import type { WorldField } from './world-field.js'
 import { index, width } from '../game/wild-country.js'
 import type { FieldFrame, FieldTile } from '../types/field.js'
-import type { Beast, Contact, Den, WildBlock } from '../types/wildlife.js'
+import type { Beast, Contact, Species, WildBlock } from '../types/wildlife.js'
 import type { AdventureField } from './adventure-field.js'
 import { variantCopy } from './variant-copy.js'
 
@@ -22,7 +23,7 @@ export function speciesName(l: Language, beast: Beast): string {
         : message(l, 'field.moth')
 }
 /** Opponent name and level, without disclosing tactics. */
-export function beastLabel(l: Language, d: Den): string {
+export function beastLabel(l: Language, d: Species): string {
   return speciesName(l, d.beast) + ' · ' + message(l, 'field.rank', { n: d.level })
 }
 
@@ -32,10 +33,13 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
   const tiles = original.tiles.slice()
   const changed: FieldTile[] = []
   const live = !!b.life && !!b.hp
-  for (const i of [...b.ground, b.enemy]) {
+  const warning = new Set(b.targets),
+    ordinary = new Set(b.alive.filter((f) => f.animal.beast !== 'ray').flatMap((f) => f.forecast)),
+    waves = new Set(b.alive.filter((f) => f.animal.beast === 'ray').flatMap((f) => f.forecast))
+  for (const i of b.ground) {
     const old = tiles[i]!
-    const enemy = i === b.enemy,
-      lamp = i === b.lamp && !b.exposed && live
+    const enemy = b.alive.find((f) => f.square === i),
+      lamp = i === b.lamp && b.alive.some((f) => f.animal.beast === 'moth' && !f.exposed) && live
     const kind = trail.flags.has(i)
       ? 'flag'
       : trail.safe(i)
@@ -44,11 +48,11 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
           : 'open'
         : 'closed'
     const number = trail.safe(i) ? (trail.land.nearby.get(i) ?? 0) : 0
-    const danger = live && b.targets.includes(i)
+    const danger = live && warning.has(i)
     const tip = [
       message(l, 'field.wildTile', { row: old.z + 1, col: old.x + 1 }),
       enemy
-        ? beastLabel(l, b.den)
+        ? beastLabel(l, enemy.animal)
         : kind === 'flag'
           ? message(l, 'story.flag')
           : kind === 'closed'
@@ -66,6 +70,8 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
       kind,
       number,
       danger,
+      forecast: live && waves.has(i),
+      overlap: live && waves.has(i) && ordinary.has(i),
       tip,
       footing: legal && kind === 'open',
       ...(lamp ? { label: '★', tint: '#ffc54a' } : {}),
@@ -75,13 +81,27 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
     tiles[i] = tile
     changed.push(tile)
   }
-  const hunt = { enemy: b.enemy, exposed: b.exposed, hp: b.hp, life: b.life, flash: b.flash }
+  const opponents = b.alive.map((f) => ({ square: f.square, exposed: f.exposed, aim: f.aim }))
+  const hunt = {
+    opponents,
+    enemy: b.enemy,
+    exposed: b.focus.exposed,
+    hp: b.hp,
+    life: b.life,
+    flash: b.flash,
+  }
+  const animals = b.population.members
+    .filter(
+      (a) =>
+        a.hp && original.tiles[a.position] && original.world!.animals.some((d) => d.id === a.id),
+    )
+    .map((a) => ({ ...a }))
   return {
     ...original,
     player: b.player,
     lesson: null,
     tiles,
-    world: { ...original.world!, hunt, changed, targets: [] },
+    world: { ...original.world!, animals, hunt, changed, targets: [] },
   }
 }
 
@@ -119,14 +139,18 @@ export function fightWild(
   signal: AbortSignal,
   done: () => void,
 ): void {
-  const d = c.den,
+  const d = c.animal,
     stats = character(session.camp.story),
     terrain = world.terrain,
     b = new Skirmish(
       c,
       stats,
       world.exploration,
-      (n) => world.outsideAt(n) && !!world.tile(n) && !world.tile(n)?.icon,
+      (n) =>
+        world.available(n) &&
+        !!world.tile(n) &&
+        (!world.tile(n)?.icon || world.tile(n)?.icon === 'waypost'),
+      world.wildlife,
     )
   const side = b.radius * 2 + 1
   const footprint = Array.from({ length: side * side }, (_, j) =>
@@ -139,8 +163,8 @@ export function fightWild(
   const dlg = document.createElement('dialog')
   dlg.className = 'wild-battle'
   dlg.setAttribute('aria-label', beastLabel(l, d))
-  const loot =
-    message(l, 'field.foeXP', { n: b.xp }) + ' · ' + variantCopy(l).supplies + ' +' + b.supplies
+  let ticker: ReturnType<typeof setInterval> | undefined
+  let last = performance.now()
   let notice: ReturnType<typeof setTimeout> | undefined
   let active = false,
     closed = false,
@@ -163,6 +187,7 @@ export function fightWild(
   const dismiss = (): void => {
     if (closed) return
     closed = true
+    clearInterval(ticker)
     clearTimeout(notice)
     signal.removeEventListener('abort', dismiss)
     window.removeEventListener('keydown', escape, true)
@@ -193,17 +218,56 @@ export function fightWild(
     status.hidden = false
     const finished = !b.life || !b.hp
     const rank = character(session.camp.story).level
-    header.innerHTML = `<div>${beastLabel(l, d)} <b>${b.hp}/${b.maxFoe}</b><progress max="${b.maxFoe}" value="${b.hp}"></progress></div><div>${message(l, 'field.wildLife')} · ${message(l, 'field.rank', { n: rank })} <b>${b.life}/${b.maxLife}</b><progress max="${b.maxLife}" value="${b.life}"></progress></div>`
+    const loot =
+      message(l, 'field.foeXP', { n: b.xp }) + ' · ' + variantCopy(l).supplies + ' +' + b.supplies
+    const target = b.focus.animal
+    const roster =
+      b.alive.length > 1
+        ? '<div class="foes">' +
+          b.alive
+            .map(
+              (f) =>
+                '<button data-enemy="' +
+                f.square +
+                '" aria-pressed="' +
+                (f.square === b.enemy) +
+                '">' +
+                speciesName(l, f.animal.beast) +
+                ' ' +
+                f.animal.hp +
+                '</button>',
+            )
+            .join('') +
+          '</div>'
+        : ''
+    header.innerHTML = `<div>${beastLabel(l, target)} <b>${target.hp}/${beastHealth(target)}</b><progress max="${beastHealth(target)}" value="${target.hp}"></progress></div><div>${message(l, 'field.wildLife')} · ${message(l, 'field.rank', { n: rank })} <b>${b.life}/${b.maxLife}</b><progress max="${b.maxLife}" value="${b.life}"></progress></div>`
     if (active && !finished) {
       header.insertAdjacentHTML(
         'beforeend',
         `<div class="wild-points">${message(l, 'battle-presentation.turn')} ${b.turn}<br>${message(l, 'battle-presentation.action-points')} <b>${b.points}/${b.budget}</b></div>`,
       )
     }
+    if (!finished && active) {
+      header.insertAdjacentHTML('beforeend', roster)
+      if (active && b.alive.some((f) => f.animal.beast === 'ray'))
+        header.insertAdjacentHTML(
+          'beforeend',
+          '<div class="wave-clock"><span>≈</span><progress max="' +
+            b.clock.interval +
+            '" value="' +
+            b.clock.remaining +
+            '"></progress><b>' +
+            Math.ceil(b.clock.remaining / 1000) +
+            '</b></div>',
+        )
+    }
     if (!active || finished) {
-      status.innerHTML = `<span>${!active ? loot : b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${active && rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
+      status.innerHTML = `<span>${!active ? '' : b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${active && rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
       bar.innerHTML = `${active ? '' : '<button data-move="begin">' + message(l, 'field.readyFoe') + '</button>'}<button data-move="leave">${active ? message(l, 'field.closeFoe') : message(l, 'field.leaveFoe')}</button>`
-      if (!active) return
+      if (!active) {
+        status.hidden = true
+        return
+      }
     } else {
       status.innerHTML = '<span></span>'
       status.hidden = true
@@ -236,7 +300,7 @@ export function fightWild(
       el.className = t.kind + (t.danger ? ' danger' : '') + (t.frontier ? ' edge' : '')
       el.setAttribute('aria-label', t.tip!)
       el.textContent =
-        (i === b.player ? '♟' : i === b.enemy ? '◆' : (t.label ?? '')) +
+        (i === b.player ? '♟' : b.alive.some((f) => f.square === i) ? '◆' : (t.label ?? '')) +
         (t.kind === 'flag' ? '⚑' : String(t.number || ''))
     }
     if (finished) bar.querySelector('button')?.focus({ preventScroll: true })
@@ -244,6 +308,10 @@ export function fightWild(
   /** Validate again after walking. No input may land on the underlying world. */
   const act = async (i: number, secondary = false): Promise<void> => {
     if (!active || closed || busy || !b.hp || !b.life) return
+    if (!secondary && b.enemy !== i && b.alive.some((f) => f.square === i)) {
+      b.select(i)
+      display()
+    }
     const plan = b.plan(i, secondary)
     if (typeof plan === 'string') {
       sounds.play('blocked')
@@ -263,9 +331,7 @@ export function fightWild(
     if (plan.path.length > 1) await field.walk(plan.path)
     if (closed) return
     b.act(i, secondary)
-    if (!b.hp || !b.life) session.settleFight(b)
-    else if (plan.action !== 'end' && plan.action !== 'attack')
-      session.saveTrail(b.trail.checkpoint())
+    session.settleFight(b)
     busy = false
     sounds.play(
       !b.life
@@ -304,6 +370,33 @@ export function fightWild(
       })
     }
     display()
+    last = performance.now()
+    ticker = setInterval(() => {
+      const now = performance.now()
+      const dt = now - last
+      last = now
+      if (!b.hp || !b.life || closed || !active) return
+      if (
+        b.surge(
+          dt,
+          busy ||
+            document.hidden ||
+            !document.hasFocus() ||
+            !!root.querySelector('dialog[open]:not(.wild-battle)'),
+        )
+      ) {
+        session.settleFight(b)
+        sounds.play(!b.life ? 'loss' : b.taken ? 'damage' : 'shield')
+        display()
+      }
+      const meter = header.querySelector('.wave-clock progress')
+      if (meter instanceof HTMLProgressElement) {
+        meter.value = b.clock.remaining
+        header.querySelector('.wave-clock b')!.textContent = String(
+          Math.ceil(b.clock.remaining / 1000),
+        )
+      }
+    }, 100)
     bar.querySelector('button')?.focus({ preventScroll: true })
   }
   dlg.oncancel = (e) => {
@@ -315,7 +408,10 @@ export function fightWild(
     const { move, wildCell } = e.target.dataset
     if (move === 'leave' && !busy) return dismiss()
     if (busy || closed || !b.hp || !b.life) return
-    if (move === 'begin' && !active) void begin()
+    if (e.target.dataset['enemy'] !== undefined) {
+      b.select(Number(e.target.dataset['enemy']))
+      display()
+    } else if (move === 'begin' && !active) void begin()
     else if (move === 'flag') {
       flags = !flags
       e.target.setAttribute('aria-pressed', String(flags))
