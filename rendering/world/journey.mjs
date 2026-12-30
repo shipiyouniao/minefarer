@@ -1,3 +1,4 @@
+import { lead } from './companion.mjs'
 import { Wildlife } from './wildlife.mjs'
 import { WorldView } from './view.mjs'
 import { Valley, terrainHeight } from '../valley.mjs'
@@ -101,6 +102,7 @@ export class Journey extends WorldView {
     Valley.prototype.animate.call(this, now, dt)
     if (this.portrait) return
     this.combat.animate(now)
+    lead(this, now)
     const at = index(Math.round(this.hero.position.x), Math.round(this.hero.position.z))
     const room = this.view.tiles[at]?.plot?.shop
     const next = room?.inside.has(at) ? room.door : null

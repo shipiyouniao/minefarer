@@ -52,6 +52,7 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly guidePath?: readonly number[]
   readonly hunt?: import('./wildlife.js').WildProjection
   readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
   readonly interior: number | null

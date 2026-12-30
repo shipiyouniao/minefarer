@@ -1,3 +1,4 @@
+import { readyForValley } from './northwest-world.js'
 import { REED_CAMP } from './regional-camps.js'
 import { CAMP_SCENE, PROLOGUE_SCENES, STORY_SCENES } from './story-content.js'
 import type { StoryProgress, StoryRun, StoryScene } from '../types/story.js'
@@ -41,7 +42,7 @@ export function storyAtlasUnlocked(
 
   if (scene.id === 'old-ferry') return !!progress.facts?.includes('ferry-channel-cleared')
 
-  if (scene.id === 'reed-camp') return !!progress.facts?.includes('chapter-one-cleared')
+  if (scene.id === 'reed-camp') return readyForValley(progress)
 
   if (scene.id === 'northwest-bridge') return !!progress.facts?.includes('west-line-restored')
 

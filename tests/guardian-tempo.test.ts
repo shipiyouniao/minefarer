@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { TurnWindow, guardianWindow } from '../src/game/guardian-tempo.js'
 
-test('only the clock and tide have a real-time deadline', () => {
+test('every guardian advances after a finite turn window', () => {
   for (const id of [
     'echo',
     'matrix',
@@ -15,7 +15,7 @@ test('only the clock and tide have a real-time deadline', () => {
     'magnetic',
     'bastion',
   ] as const)
-    assert.equal(guardianWindow(id), null)
+    assert.ok(guardianWindow(id) >= 30000 && guardianWindow(id) <= 45000)
   assert.equal(guardianWindow('clock'), 30000)
   assert.equal(guardianWindow('tide'), 45000)
 })

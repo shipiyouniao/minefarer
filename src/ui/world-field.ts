@@ -278,16 +278,17 @@ export class WorldField {
       .filter((a) => a.hp && this.seen.has(a.area) && this.available(a.position))
       .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
   }
-  /** Only chase after an ordinary outdoor walk. Stay on surveyed, passable ground. */
-  hunt(walked: number): Contact | null {
-    const p = this.trail.position
-    if (p === null || !walked) return null
+  /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
+  hunt(walked: number, p = this.trail.position): Contact | null {
+    if (p === null) return null
     for (const d of this.frame?.world?.animals ?? []) {
       if (
         d.rest ||
-        this.wildlife.members.some(
-          (b) => b.hp && hunts(d.beast, b.beast) && span(d.position, b.position) < 4,
-        )
+        (d.id !== 55 &&
+          !d.hostile &&
+          this.wildlife.members.some(
+            (b) => b.hp && hunts(d.beast, b.beast) && span(d.position, b.position) < 4,
+          ))
       )
         continue
       const contact = pursue(d, p, walked, (n) => {
@@ -306,6 +307,16 @@ export class WorldField {
       if (contact) return contact
     }
     return null
+  }
+  /** Clamp a long walk to its first interception. Never attack a destination before arrival. */
+  intercept(action: TrailAction): TrailAction {
+    if (action.action !== 'walk') return action
+    for (let step = 1; step < action.path.length; step++) {
+      const next = action.path[step]!
+      if (this.hunt(step, next))
+        return { ...action, path: action.path.slice(0, step + 1), destination: next }
+    }
+    return action
   }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {

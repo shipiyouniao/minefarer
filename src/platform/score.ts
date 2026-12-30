@@ -144,7 +144,10 @@ export class Score {
       foe = frame.battle,
       hunt = frame.world?.hunt
     this.previous = frame
-    const name = foe || hunt ? 'battle' : (frame.region ?? 'woodland')
+    const fighting = foe
+      ? foe.shot !== 'victory' && foe.life > 0
+      : !!hunt && hunt.hp > 0 && hunt.life > 0
+    const name = fighting ? 'battle' : (frame.region ?? 'woodland')
     const tension =
       name === 'battle' &&
       (foe ? foe.life * 3 <= foe.maxLife : !!hunt && hunt.life * 3 <= hunt.maxLife)

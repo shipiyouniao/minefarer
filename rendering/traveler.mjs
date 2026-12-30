@@ -345,8 +345,8 @@ export function traveler() {
     return cap
   })
   function equip(ids) {
-    blade.visible = ids.includes('knife') || ids.includes('sabre')
-    blade.scale.y = ids.includes('sabre') ? 1.24 : 0.87
+    blade.visible = ids.includes('paring') || ids.includes('knife') || ids.includes('sabre')
+    blade.scale.y = ids.includes('sabre') ? 1.24 : ids.includes('paring') ? 0.71 : 0.87
     for (const cap of guards) cap.visible = ids.includes('coat') || ids.includes('mail')
     boot.color.set(
       ids.includes('waders') ? '#0b6274' : ids.includes('shoes') ? '#6e3822' : '#994b22',

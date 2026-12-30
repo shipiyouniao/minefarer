@@ -242,6 +242,7 @@ export class VariantApp implements VariantInputActions {
     const update = (): void => {
       const held =
         document.hidden ||
+        !document.hasFocus() ||
         this.paused ||
         this.moving ||
         this.turnPerformance ||

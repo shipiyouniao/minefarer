@@ -87,6 +87,7 @@ test('regional detail changes independently of the world overview', () => {
 test('every world location connects through a real doorway and the haul track stays one-way', () => {
   const repaired: StoryProgress = {
     ...progress,
+    hero: { combatXP: 900, forged: [], worn: [] },
     facts: [
       'west-line-restored',
       'west-shortcut',

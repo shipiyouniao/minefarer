@@ -101,6 +101,7 @@ export type StoryCampaignMetric = 'travel' | 'chests' | 'floors' | 'bosses' | 's
 export type StoryCampaignActivity = Partial<Readonly<Record<StoryCampaignMetric, number>>>
 
 export interface TrailMemory {
+  readonly stamina?: number
   readonly wildlife?: import('./wildlife.js').PopulationMemory
   readonly position: number | null
   readonly revealed: readonly number[]

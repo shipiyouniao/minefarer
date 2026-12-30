@@ -10,7 +10,7 @@
 
 [Start the WebGL trial](https://shipiyouniao.github.io/minefarer/dev/?page=story&lang=en) with a fresh adventure save. The trial leaves previous saves intact. The prologue, both current regions, 11 campaign stages (35 floors), Recollection and all nine boss families now use the same 3D field. Each boss has its own entrance, attack cues and defeat effects. Reduced motion keeps the tactical cues visible.
 
-The Clock Mage acts after 30 seconds and the Tidekeeper after 45 seconds. You can end the turn early. Pausing, reading a dialogue or a lesson, and switching tabs all stop the countdown. The other seven guardians wait for player input. At one third of your health or below, the combat score brings in a synchronized percussion layer. Both regions have their own exploration music.
+All nine guardians take their turn after 30–45 seconds. You can end the turn early. Dialogue, lessons, pause and background tabs suspend the clock. At one third of your health or below, the combat score brings in a synchronized percussion layer. Both regions have their own exploration music.
 
 ## What you can play
 
@@ -48,7 +48,11 @@ The woodland and reedbank each have four species. Dusk Owls hunt Peg Hares, and 
 
 Open the field journal on the right toolbar to browse wildlife, dungeon creatures and guardians by chapter. Defeating a creature reveals its name, a rotatable model and notes on its attacks. Undiscovered entries show silhouettes.
 
-Some animals defend their territory. Others give chase for a short distance. Select an animal or its nameplate to approach it, or use Tab to focus nearby wildlife and press Enter. Echo foxes follow noisy approaches and wake rays rush straight down open lanes. Wild battles take place where the animal intercepts you. Keep the same camera, paths, clues and flags. Every step and discovery stays on the map when you withdraw or win. Step or dig for one point per tile, flag or quick-open for free and spend two points to strike from a neighboring side. Red stripes resolve at turn end. Blue waves follow the tide timer. Dodge the beetle’s charge to split its shell, outstep a fox’s pounce, cross the ray’s alternating waves or reach the lamp to expose a moth. Withdraw to return safely. Victory grants supplies and level-adjusted experience, while defeat costs a heart. Wildlife roams connected feeding grounds. Foxes hunt beetles, and rays hunt moths. Hunters can enter an ongoing fight. Ray waves follow their own clock. After a cooldown, replacements arrive away from the traveler and outside the camera view.
+Lumi leads you past a fox before you have a weapon. Follow her over revealed ground. Finish the guide’s quest in Lantern Camp to receive your first knife and map. An equipped weapon lets you approach an animal and strike in a single click. Aggressive animals can intercept you while you walk or stand still. Only a live fight triggers the battle score.
+
+Wild encounters run on the same ground. Step or dig for one point per tile, mark or quick-open for free and spend two points to strike. End your turn early or let the timer run out after 14 seconds (8.5 when a ray is present). Hunters can join the fight. To disengage, get four tiles away from every foe. Wounds and hostility persist until recovery or replacement. The same animal remembers the attack after a short retreat, even across saves. Its replacement has no such memory.
+
+The first eight woodland story objectives and the chapter finale give 845 XP. Crossing the northwest pass into the valley takes level 8 (882 XP). Each new wild species adds 24 XP once and every four species grant a permanent point of defense. Equipment, exploration and side quests let you progress without grinding the same encounter.
 
 Beating an opponent above your level earns 18% extra experience per level, up to 72% extra. Opponents one to five levels below you award 85%, 65%, 45%, 25% and 10% of normal experience. A gap of six levels or more in your favor awards no experience.
 

@@ -1,3 +1,6 @@
+import { steps } from '../game/countryside.js'
+import { character } from '../game/adventurer.js'
+import type { Contact } from '../types/wildlife.js'
 import { fightWild, beastLabel } from './wildlife.js'
 import { bestiary } from './bestiary.js'
 import { household } from './house.js'
@@ -715,6 +718,7 @@ export class StoryApp implements MountedGame {
   private advanceWildlife(): void {
     if (
       document.hidden ||
+      !document.hasFocus() ||
       this.field.pending ||
       this.session.run?.phase === 'fallen' ||
       !this.field.active ||
@@ -737,6 +741,24 @@ export class StoryApp implements MountedGame {
     // Checkpoint idle roaming less often to avoid re-decoding a full campaign on every step.
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())
     this.refreshTracks()
+    const contact = this.world.hunt(0)
+    if (contact) this.beginFight(contact)
+  }
+  /** Engagement starts in place and leaves the world camera intact. */
+  private beginFight(contact: Contact): void {
+    fightWild(
+      this.root,
+      this.language,
+      contact,
+      this.world,
+      this.session,
+      this.field,
+      this.sounds,
+      this.listeners.signal,
+      () => {
+        if (!this.listeners.signal.aborted) this.render()
+      },
+    )
   }
   /** Bind keyboard actions by stable identity even after a creature moves. */
   private refreshTracks(): void {
@@ -1032,6 +1054,7 @@ export class StoryApp implements MountedGame {
     if (shop.trade === 'inn') {
       const trail = this.world.exploration
       trail.health = 3
+      trail.stamina = undefined
       this.session.saveTrail(trail.checkpoint())
       this.render()
       travelNote(
@@ -1093,7 +1116,9 @@ export class StoryApp implements MountedGame {
         tile.icon === 'watch'
           ? message(this.language, 'field.guard')
           : message(this.language, 'field.workers'),
-        roadReason(this.language, gate),
+        gate.to === 'reed-camp' && state.progress.facts?.includes('chapter-one-cleared')
+          ? message(this.language, 'field.valleyRank', { n: character(state.progress).level })
+          : roadReason(this.language, gate),
       )
       return
     }
@@ -1101,7 +1126,8 @@ export class StoryApp implements MountedGame {
     // resolve its interaction unless the actual walk changed the active district.
     const destination = tile.place ?? (tile.plot?.shop ? tile.plot.city : undefined)
     if (destination && destination !== here) {
-      const approach = this.world.approachDistrict(state, i, destination)
+      const planned = this.world.approachDistrict(state, i, destination)
+      const approach = planned ? this.world.intercept(planned) : null
       if (approach === null) {
         this.sounds.play('blocked')
         this.feedback = 'route'
@@ -1115,6 +1141,13 @@ export class StoryApp implements MountedGame {
       this.moving = false
       const trail = this.world.exploration
       const reward = trail.apply(approach)
+      const intercepted = this.world.hunt(approach.path.length - 1)
+      if (intercepted) {
+        this.session.saveTrail(trail.checkpoint(), reward)
+        this.render()
+        this.beginFight(intercepted)
+        return
+      }
       const link = this.world.district(approach.destination)
       if (
         !link ||
@@ -1161,12 +1194,25 @@ export class StoryApp implements MountedGame {
     } else if (plot?.blocked) return
     const animal = this.world.wildlife.at(i)
     if (animal && secondary) return
-    const a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
+    if (animal && !character(state.progress).attack) {
+      this.sounds.play('blocked')
+      this.questReveal(
+        message(this.language, 'field.unarmed'),
+        message(this.language, 'field.retreatLine'),
+      )
+      return
+    }
+    let a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
       this.feedback = 'route'
       this.render()
       return
+    }
+    if (!animal) a = this.world.intercept(a)
+    else if (a.path.length > 2) {
+      const checked = this.world.intercept({ ...a, path: a.path.slice(0, -1) })
+      if (checked.path.length < a.path.length - 1) a = checked
     }
     const trail = this.world.exploration
     const token = ++this.generation
@@ -1183,8 +1229,13 @@ export class StoryApp implements MountedGame {
       if (hp === 0) trail.position = null
       trail.health = hp || 3
     }
+    const waitingEnemy =
+      a.action === 'walk' &&
+      !earned &&
+      trail.position !== null &&
+      ((animal && steps(i).includes(trail.position)) || this.world.hunt(a.path.length - 1))
     const link =
-      trail.position !== null && a.action !== 'flag'
+      !waitingEnemy && trail.position !== null && a.action !== 'flag'
         ? this.world.district(trail.position)
         : undefined
     const arrived = !!link && this.session.arriveOnFoot(link, trail.checkpoint(), earned)
@@ -1207,7 +1258,7 @@ export class StoryApp implements MountedGame {
               : 'navigate',
     )
     this.render()
-    if (talking) this.counter(talking)
+    if (talking && a.destination === i) this.counter(talking)
     if (
       plot?.garden !== undefined &&
       !secondary &&
@@ -1218,30 +1269,15 @@ export class StoryApp implements MountedGame {
       this.house('garden')
       return
     }
-    if (
-      !arrived &&
-      !earned &&
-      !shop &&
-      a.action === 'walk' &&
-      !this.root.querySelector('dialog[open]')
-    ) {
-      const contact = animal
-        ? { animal, route: [animal.position] }
-        : this.world.hunt(a.path.length - 1)
-      if (contact)
-        fightWild(
-          this.root,
-          this.language,
-          contact,
-          this.world,
-          this.session,
-          this.field,
-          this.sounds,
-          this.listeners.signal,
-          () => {
-            if (!this.listeners.signal.aborted) this.render()
-          },
-        )
+    if (!arrived && !earned && a.action === 'walk' && !this.root.querySelector('dialog[open]')) {
+      const contact =
+        animal &&
+        a.destination === a.path.at(-1) &&
+        this.world.wildlife.at(i)?.id === animal.id &&
+        steps(i).includes(trail.position ?? -1)
+          ? { animal, route: [animal.position], opening: true }
+          : this.world.hunt(a.path.length - 1)
+      if (contact) this.beginFight(contact)
     }
     if (earned) {
       const prize = message(this.language, 'field.prize', { count: earned })

@@ -7,13 +7,14 @@ import {
   canUseStoryLift,
   canUseHaulTrack,
 } from './story-world-access.js'
-import { NORTHWEST_PORTALS } from './northwest-world.js'
+import { NORTHWEST_PORTALS, readyForValley } from './northwest-world.js'
 
 /** The campaign, field and map use the same checks for access to adjacent regions. */
 export function canCross(r: Passage, p: StoryProgress): boolean {
   const portal = NORTHWEST_PORTALS.find(
     (link) => link.scene === r.from && link.destination === r.to,
   )
+  if (r.from === 'blockade-pass' && r.to === 'reed-camp') return readyForValley(p)
   if (portal) return !!p.facts?.includes(portal.requires)
   if (r.from === 'camp' && r.to === 'north-road') return canEnterNorthRoad(p)
   if (r.from === 'north-road' && r.to === 'quarry-yard') return canEnterQuarry(p)
@@ -61,12 +62,14 @@ export class Trail {
   winches = 0
   position: number | null = null
   health = 3
+  stamina: number | undefined
 
   /** Materialize only safe public deltas and validate the player's saved footing. */
   constructor(land: Countryside, m?: TrailMemory) {
     this.land = land
     if (!m) return
     if (m.wildlife) this.wildlife = m.wildlife
+    this.stamina = m.stamina
     this.lights = m.lights
     this.winches = m.winches
     for (const i of m.revealed) if (land.covered.has(i) && !land.mines.has(i)) this.revealed.add(i)
@@ -83,6 +86,7 @@ export class Trail {
   checkpoint(): TrailMemory {
     return {
       ...(this.wildlife ? { wildlife: this.wildlife } : {}),
+      ...(this.stamina ? { stamina: this.stamina } : {}),
       revealed: [...this.revealed],
       flagged: [...this.flags],
       triggered: [...this.triggered],

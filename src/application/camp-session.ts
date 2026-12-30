@@ -335,6 +335,8 @@ export class CampSession {
     if (!story) return false
     const hero = story.hero ?? STARTER,
       cost = gear(id).cost
+    if (id === 'paring' || (gear(id).slot === 'weapon' && !story.completed.includes('meet-guide')))
+      return false
     if (hero.forged.includes(id) || save.camp.supplies < cost) return false
     const made = { ...hero, forged: [...hero.forged, id] }
     this.repository.saveExpedition({

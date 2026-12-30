@@ -24,9 +24,21 @@ export function signatureMove(e: TacticalEncounter): boolean {
   }
 }
 
-/** Only the mage and the tide advance without input. A tutorial never runs on a clock. */
-export function guardianWindow(kind: EncounterKind): number | null {
-  return kind === 'clock' ? 30000 : kind === 'tide' ? 45000 : null
+/** A deadline belongs to the current turn. Keep more time for multi-target forecasts. */
+export function guardianWindow(kind: EncounterKind): number {
+  return (
+    {
+      bastion: 40,
+      brood: 38,
+      mirror: 42,
+      magnetic: 36,
+      clock: 30,
+      echo: 40,
+      matrix: 42,
+      tide: 45,
+      keelcrab: 45,
+    }[kind] * 1000
+  )
 }
 
 /** Presentation time never enters a replay. An expiration issues one ordinary end-turn command. */

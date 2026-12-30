@@ -98,8 +98,8 @@ async function flatEncounter(page) {
     await fallback.locator('.traveler-sheet').tap()
     await fallback.locator('.gear-sheet[open]').waitFor()
     await fallback.keyboard.press('Escape')
-    await fallback.locator('.wild-track').press('Enter')
-    await fallback.locator('[data-move="begin"]').tap()
+    await fallback.locator('.wild-track[data-animal="1"]').press('Enter')
+    assert.equal(await fallback.locator('[data-move="begin"]').count(), 0)
     const grid = fallback.locator('.wild-grid')
     await grid.waitFor()
     assert.equal(await fallback.locator('.wild-ground canvas').count(), 0)
@@ -108,8 +108,7 @@ async function flatEncounter(page) {
     await fallback.locator('[data-move="flag"]').tap()
     await cell.tap()
     assert.equal(await grid.locator('.flag').count(), 1)
-    await fallback.locator('[data-move="leave"]').tap()
-    assert.equal(await fallback.locator('.wild-battle').count(), 0)
+    assert.equal(await fallback.locator('[data-move="leave"]').count(), 0)
   } finally {
     await fallback.close()
   }
@@ -117,7 +116,7 @@ async function flatEncounter(page) {
 
 /** Exercise keyboard entry, immediate re-entry after retreat, and settlement on the first trail. */
 async function encounter(page, language, width, touch) {
-  const track = page.locator('.wild-track')
+  const track = page.locator('.wild-track[data-animal="1"]')
   const panel = page.locator('dialog.wild-battle[open]')
   const move = (name) => panel.locator(`[data-move="${name}"]`)
   const surface = page.locator('.field-surface canvas').first()
@@ -143,7 +142,7 @@ async function encounter(page, language, width, touch) {
   assert.equal(await page.locator('.field-bestiary [data-species]').count(), 0)
   await page.keyboard.press('Escape')
   await track.press('Enter')
-  await move('begin').press('Enter')
+  await panel.waitFor()
   assert.equal(await panel.locator('canvas,details').count(), 0)
   const cell = (i) => panel.locator('[data-wild-cell="' + i + '"]')
   const animal = Number(await track.getAttribute('data-at'))
@@ -153,13 +152,14 @@ async function encounter(page, language, width, touch) {
   assert.equal(await move('attack').isDisabled(), true)
   await cell(animal - 4 * 208).press('f')
   await cell(animal + 1).press('Enter')
+  assert.equal(await panel.getAttribute('data-hp'), '8')
+  assert.equal(await move('begin').count(), 0)
+  assert.equal(await move('leave').count(), 0)
   await page.keyboard.press('Escape')
-  await book.click()
-  assert.equal(await page.locator('.field-bestiary [data-species]').count(), 0)
+  await page.locator('.field-settings[open]').waitFor()
   await page.keyboard.press('Escape')
-  assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(animal + 1))
-  await track.press('Enter')
-  await move('begin').press('Enter')
+  await page.locator('.field-settings[open]').waitFor({ state: 'detached' })
+  assert.equal(await panel.getAttribute('data-position'), String(animal + 1))
   assert.equal(await cell(animal - 4 * 208).evaluate((el) => el.classList.contains('flag')), true)
   assert.ok(
     await surface.evaluate(
@@ -170,15 +170,10 @@ async function encounter(page, language, width, touch) {
   await page.screenshot({
     path: '.native/story-lesson-screenshots/' + language + '-' + width + '-encounter.png',
   })
-  await cell(start).press('Enter')
   await move('end').press('Enter')
   if (touch) await move('attack').tap()
   else await move('attack').click()
-  await cell(animal + 1).press('Enter')
-  await move('end').press('Enter')
-  await move('attack').press('Enter')
-  assert.equal(await panel.locator('.wild-grid button:enabled').count(), 0)
-  await move('leave').press('Enter')
+  await panel.waitFor({ state: 'detached' })
   assert.equal(await track.count(), 0)
   assert.ok(await surface.evaluate((el, original) => el === original, canvas))
   await canvas.dispose()
@@ -272,11 +267,18 @@ try {
     await page.evaluate((key) => {
       const save = JSON.parse(localStorage.getItem(key))
       save.story.travel.trail.position = 24633
-      save.story.travel.trail.wildlife = { clock: 0, members: [[1, 24841, 13, 45, 0]] }
+      save.story.inventory.hero = { combatXP: 0, forged: ['paring'], worn: ['paring'] }
+      save.story.travel.trail.wildlife = {
+        clock: 0,
+        members: [
+          [1, 24841, 13, 45, 0],
+          [55, -1, 0, 200, 0],
+        ],
+      }
       localStorage.setItem(key, JSON.stringify(save))
     }, storageKey)
     await page.reload()
-    await page.locator('.in-field .wild-track').waitFor({ state: 'attached' })
+    await page.locator('.in-field .wild-track[data-animal="1"]').waitFor({ state: 'attached' })
     if (width === 390) await flatEncounter(page)
     await encounter(page, language, width, touch)
     assert.deepEqual(errors, [])

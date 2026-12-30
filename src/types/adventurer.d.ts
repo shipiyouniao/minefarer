@@ -1,4 +1,4 @@
-export type GearId = 'knife' | 'sabre' | 'coat' | 'mail' | 'shoes' | 'waders'
+export type GearId = 'paring' | 'knife' | 'sabre' | 'coat' | 'mail' | 'shoes' | 'waders'
 export type GearSlot = 'weapon' | 'armor' | 'boots'
 export interface Gear {
   readonly id: GearId

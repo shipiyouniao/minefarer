@@ -1,3 +1,4 @@
+import { surveyXP } from '../game/adventurer.js'
 import { message, translations } from '../i18n.js'
 import { beastHealth, species as roster } from '../game/ecology.js'
 import type { Adventurer } from '../types/adventurer.js'
@@ -148,7 +149,10 @@ export function bestiary(
               k === 'keelcrab' ? message(l, 'field.guardianStance') : tacticalCopy(l, k).hint,
             ]
       entry.innerHTML =
-        head + stat + `<p>${intro}</p><h4>${message(l, 'field.attackStyle')}</h4><p>${attack}</p>`
+        head +
+        stat +
+        (animal(k) ? `<b>${message(l, 'field.entryBonus', { n: surveyXP })}</b>` : '') +
+        `<p>${intro}</p><h4>${message(l, 'field.attackStyle')}</h4><p>${attack}</p>`
     }
     entry.scrollTop = 0
     if (field.active) field.portrait(slot, hero?.worn ?? [], k)
