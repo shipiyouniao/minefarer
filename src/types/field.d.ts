@@ -31,6 +31,7 @@ export interface FieldTile {
 }
 
 export interface MapPoint {
+  readonly sight?: import('./countryside.js').SightKind
   readonly id: string
   readonly x: number
   readonly z: number
@@ -46,6 +47,7 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
   readonly interior: number | null
   readonly animals: readonly import('./wildlife.js').Den[]
   readonly worn: readonly string[]

@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Countryside, globalCell, steps } from '../src/game/countryside.js'
+import { dens } from '../src/game/wildlife.js'
+import { Countryside, globalCell, steps, hike, inDistrict } from '../src/game/countryside.js'
+import { StorySession } from '../src/application/story-session.js'
+import { CampSession } from '../src/application/camp-session.js'
+import { MemoryStorage } from './helpers.js'
+import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { Trail, directions, canCross } from '../src/game/trail.js'
 import { STORY_ATLAS_SCENES } from '../src/game/story-atlas.js'
 import { buildStoryBoard } from '../src/game/story.js'
@@ -92,4 +97,87 @@ test('outdoor mine progress and paid rewards round-trip without serializing terr
   assert.ok(t.solved(ferry))
   assert.ok(ferry.deck.every((i) => t.safe(i)))
   assert.ok(new Trail(land, t.checkpoint()).safe(ferry.center))
+})
+
+test('all district approaches join the authored edge and discoveries pay only once', () => {
+  const t = new Trail(land)
+  const safe = (n: number) => t.safe(n) && !dens.some((d) => d.home === n)
+  for (const road of land.passages) {
+    const near = road.path.filter((i) => !land.cells[i]?.place)
+    const entries = STORY_ATLAS_SCENES.filter(
+      (s) => s.id !== road.from && near.some((i) => inDistrict(i, s.id, land.cells[i]?.plot?.city)),
+    )
+    assert.deepEqual(
+      entries.map((s) => s.id),
+      [road.to],
+      road.from + ' to ' + road.to,
+    )
+    const board = buildStoryBoard(STORY_ATLAS_SCENES.find((s) => s.id === road.to)!)
+    assert.equal(board.game.cells[road.end]?.visibility, 'revealed', road.to)
+    assert.ok(!board.walls.includes(road.end))
+    assert.ok(
+      road.path.filter((n) => !land.cells[n]?.place).every(safe),
+      road.from + ' to ' + road.to,
+    )
+  }
+  assert.equal(
+    new Set([...land.caches.values()].map((s) => s.area)).size,
+    STORY_ATLAS_SCENES.length,
+  )
+  assert.ok(land.detours.size >= 200)
+  for (const [target, s] of land.caches) {
+    assert.equal(land.cells[index(s.x, s.z)], undefined, s.kind)
+    const approach = land.passages
+      .filter((p) => p.from === s.area)
+      .flatMap((p) => p.path)
+      .filter(safe)
+      .find((n) => hike(n, target, safe))
+    assert.ok(approach, s.kind)
+    const action = t.plan(approach, target, false, safe)!
+    assert.equal(t.apply(action), 20, s.kind)
+  }
+  const restored = new Trail(
+    land,
+    decodeTrail(JsonObjectReader.from(parseJson(JSON.stringify(t.checkpoint()))))!,
+  )
+  for (const goal of land.caches.keys())
+    assert.equal(restored.apply(restored.plan(goal, goal, false)!), 0)
+})
+
+test('on-foot travel checks the lesson, keeps flags across reloads and records direct lift entry', () => {
+  const repo = new VariantRepository(new MemoryStorage())
+  const camp = new CampSession(repo)
+  const session = new StorySession(camp)
+  const road = land.passages.find((r) => r.from === 'awakening')!
+  const position = road.path.find((i) => !land.cells[i]?.place && inDistrict(i, road.to))!
+  const memory = { ...new Trail(land).checkpoint(), position }
+  session.completeDialogue('wake')
+  assert.equal(session.arriveOnFoot(road, memory), false)
+  assert.ok(session.dispatch({ type: 'flag', index: 22 }))
+  assert.ok(session.dispatch({ type: 'chord', index: 21 }))
+  assert.ok(session.dispatch({ type: 'visit', index: 32 }))
+  assert.ok(session.arriveOnFoot(road, memory))
+  assert.ok(session.dispatch({ type: 'flag', index: 12 }))
+  const restored = new StorySession(new CampSession(repo))
+  assert.equal(restored.camp.story.trail?.position, position)
+  assert.equal(restored.run?.board.game.cells[12]?.visibility, 'flagged')
+  assert.ok(restored.standOnGround(road.end))
+  assert.equal(restored.camp.story.trail?.position, null)
+
+  const north = land.passages.find((r) => r.from === 'camp' && r.to === 'north-road')!
+  const lift = land.passages.find((r) => r.from === 'north-road' && r.to === 'tower-landing')!
+  const campSession = new CampSession(new VariantRepository(new MemoryStorage()))
+  campSession.saveStory({
+    ...start,
+    arrived: true,
+    completed: ['reach-camp', 'meet-guide'],
+    mapOwned: true,
+  })
+  const survey = new StorySession(campSession)
+  assert.ok(survey.arriveOnFoot(north, { ...memory, position: north.path.at(-2)! }))
+  survey.completeDialogue('north-road-start')
+  survey.saveTrail({ ...memory, position: lift.path[1]! })
+  assert.ok(survey.standOnGround(lift.start))
+  assert.ok(campSession.story.facts?.includes('lift-discovered'))
+  assert.equal(survey.arriveOnFoot(lift, { ...memory, position: lift.path.at(-2)! }), false)
 })

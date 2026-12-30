@@ -1,4 +1,7 @@
 import type { Skirmish } from '../game/wildlife.js'
+import type { Passage } from '../types/countryside.js'
+import { canCross } from '../game/trail.js'
+import { NORTHWEST_PORTALS } from '../game/northwest-world.js'
 import { STARTER } from '../game/adventurer.js'
 import type { RegionalPerformanceId } from '../types/recollection.js'
 import {
@@ -227,6 +230,99 @@ export class StorySession {
       },
       reward,
     )
+  }
+
+  /** Change the active puzzle only after an outdoor walk reaches its district.
+   * The trail coordinate stays authoritative until a footstep actually lands on authored ground. */
+  arriveOnFoot(
+    link: Passage,
+    memory: import('../types/story.js').TrailMemory,
+    reward = 0,
+  ): boolean {
+    const old = this.camp.story
+    const from = this.current?.board.scene.id ?? regionalCamp(old.campId).id
+    if (
+      from !== link.from ||
+      memory.position === null ||
+      !old.world ||
+      !canCross(link, old) ||
+      (this.current && !storyPath(this.current.board, this.current.player, link.start)) ||
+      this.current?.phase === 'fallen'
+    )
+      return false
+    const dest = link.to
+    const portal = NORTHWEST_PORTALS.find((p) => p.scene === from && p.destination === dest)
+    const arrival = portal?.outcome ? [portal.outcome] : []
+    const world = this.current ? checkpointStory(this.current) : old.world
+    const travel = { ...old, world, journal: null, trail: memory }
+    if (isRegionalCamp(dest)) {
+      const delivered = old.facts?.includes('satchel-secured')
+      this.current = null
+      this.camp.saveStory(
+        recordStoryFacts(
+          {
+            ...travel,
+            world: { ...world, active: null },
+            arrived: true,
+            campId: dest,
+            campPosition: link.end,
+            trail: { ...memory, health: 3 },
+          },
+          [
+            ...arrival,
+            ...(dest === 'camp' ? ['camp-reached' as const] : []),
+            ...(delivered ? ['satchel-delivered' as const] : []),
+          ],
+        ),
+        reward,
+      )
+    } else {
+      const saved = restoreStoryWorld(world, dest) ?? {
+        ...createStoryRun(STORY_SCENES.findIndex((s) => s.id === dest)),
+        visited: storyWorldScenes(world),
+      }
+      const cell = saved.board.game.cells[link.end]
+      if (!cell || cell.visibility !== 'revealed' || saved.board.walls.includes(link.end))
+        return false
+      this.current = {
+        ...saved,
+        player: link.end,
+        health: memory.health,
+        phase: 'exploring',
+        rescuedSupplies: !!old.facts?.includes('satchel-secured') || saved.rescuedSupplies,
+      }
+      this.camp.saveStory(
+        recordStoryFacts(
+          { ...travel, world: checkpointStory(this.current), arrived: false },
+          arrival,
+        ),
+        reward,
+      )
+    }
+    this.camp.acceptDiscoveredRoutes()
+    return true
+  }
+
+  /** Transfer a footstep onto a surveyed cell without resolving a portal, pickup or NPC. */
+  standOnGround(index: number): boolean {
+    const p = this.camp.story
+    if (p.trail?.position == null) return false
+    const run = this.current
+    const board = run?.board ?? buildStoryBoard(regionalCamp(p.campId).scene)
+    if (
+      board.walls.includes(index) ||
+      board.game.cells[index]?.visibility !== 'revealed' ||
+      (!run && campResidents(p, this.camp.signalRescue.cleared).includes(index))
+    )
+      return false
+    const trail = { ...p.trail, position: null }
+    if (run) {
+      if (run.phase !== 'exploring' || !storyPath(board, run.player, index)) return false
+      this.current = { ...run, player: index }
+      // Landing directly on the lift still counts as finding it, even without another local step.
+      this.persist({ ...p, trail })
+    } else this.camp.saveStory({ ...p, campPosition: index, trail })
+    return true
   }
 
   /** Return to an unlocked camp without losing explored scenes or replaying arrival dialogue. */
@@ -491,11 +587,11 @@ export class StorySession {
   }
 
   /** Arrival, journal removal and one-time rewards share a single storage write. */
-  private persist(): void {
+  private persist(previous = this.camp.story): void {
     const run = this.current
     if (!run) return
 
-    const old = { ...this.camp.story }
+    const old = { ...previous }
 
     delete old.route
     delete old.routeLegacy

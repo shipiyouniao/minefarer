@@ -1,3 +1,4 @@
+import { waymark } from './waymarks.mjs'
 import { district } from './district.mjs'
 import * as T from 'three'
 import { size, width, height, index, hash, chunk, lodges, garden, valley } from './terrain.mjs'
@@ -306,6 +307,12 @@ function scenery(add, land, x, z) {
     rand = (k) => hash(x, z, k),
     r = rand(2),
     v = rand(4)
+  const mark = land.world?.sights?.get(i)
+  if (mark) {
+    add(cube, '#9e7856', x, -0.33, z, 1, 0.68, 1)
+    waymark(add, mark, x, z)
+    return
+  }
   const west = valley(x, z)
   const near = nearBoard(land, x, z)
   const site = garden(i)

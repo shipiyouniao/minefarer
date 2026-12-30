@@ -27,7 +27,6 @@ export class WorldChart {
     view: Field,
     frame: FieldFrame,
     l: Language,
-    walk: (i: number) => void,
     travel: (id: string) => void,
     initial?: string,
   ): void {
@@ -40,12 +39,11 @@ export class WorldChart {
     dialog.setAttribute('aria-label', message(l, 'field.realm'))
     dialog.innerHTML = `<header><h2>${message(l, 'field.realm')}</h2><button class="world-back" aria-label="${translations[l].close}">×</button></header>
      <section><canvas width="${width * 8}" height="${height * 8}"></canvas></section>
-     <footer><select aria-label="${message(l, 'field.realm')}"></select><button data-here>${message(l, 'field.here')}</button><button data-walk>${message(l, 'field.walk')}</button><button data-jump>${message(l, 'field.jump')}</button></footer>`
+     <footer><select aria-label="${message(l, 'field.realm')}"></select><button data-here>${message(l, 'field.here')}</button><button data-jump>${message(l, 'field.jump')}</button></footer>`
     const body = dialog.querySelector('section')!
     const canvas = dialog.querySelector('canvas')!
     const select = dialog.querySelector('select')!
     const jump = dialog.querySelector<HTMLButtonElement>('[data-jump]')!
-    const go = dialog.querySelector<HTMLButtonElement>('[data-walk]')!
     const choices = world.points.filter((p) => p.unlocked)
     let selected =
       choices.find((p) => p.id === initial) ?? choices.find((p) => p.current) ?? choices[0]!
@@ -62,7 +60,11 @@ export class WorldChart {
       select.add(new Option(p.name, p.id))
       const b = document.createElement('button')
       b.textContent = p.name
-      b.className = p.camp ? 'camp-pin' : ''
+      b.className = p.camp ? 'camp-pin' : p.sight ? 'sight-pin' : ''
+      if (p.sight) {
+        b.title = p.name
+        b.setAttribute('aria-label', p.name)
+      }
       b.style.left = ((p.x + 0.5) / width) * 100 + '%'
       b.style.top = ((p.z + 0.5) / height) * 100 + '%'
       const higher = [
@@ -83,10 +85,6 @@ export class WorldChart {
       body.append(b)
     }
     select.onchange = () => choose(choices[select.selectedIndex]!)
-    go.onclick = () => {
-      this.close()
-      walk(selected.goal)
-    }
     jump.onclick = () => {
       this.close()
       travel(selected.id)

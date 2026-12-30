@@ -30,7 +30,7 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
     !flagged ||
     !triggered ||
     !opened ||
-    opened.length > 16 ||
+    opened.length > 64 ||
     (position !== null && (typeof position !== 'number' || !valid(position))) ||
     !valid(lights) ||
     lights > 31 ||

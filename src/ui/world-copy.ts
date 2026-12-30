@@ -39,3 +39,53 @@ export function worldSceneName(language: Language, id: StoryScene['id']): string
       return message(language, 'finale.pass')
   }
 }
+
+/** Field caches, minimap and chart share the same map key and display name. */
+export function sightName(l: Language, kind: import('../types/countryside.js').SightKind): string {
+  switch (kind) {
+    case 'mill':
+      return message(l, 'field.sight-mill')
+    case 'oak':
+      return message(l, 'field.sight-oak')
+    case 'arch':
+      return message(l, 'field.sight-arch')
+    case 'bell':
+      return message(l, 'field.sight-bell')
+    case 'vane':
+      return message(l, 'field.sight-vane')
+    case 'crane':
+      return message(l, 'field.sight-crane')
+    case 'crystal':
+      return message(l, 'field.sight-crystal')
+    case 'gear':
+      return message(l, 'field.sight-gear')
+    case 'scope':
+      return message(l, 'field.sight-scope')
+    case 'ruin':
+      return message(l, 'field.sight-ruin')
+    case 'pikes':
+      return message(l, 'field.sight-pikes')
+    case 'beacon':
+      return message(l, 'field.sight-beacon')
+    case 'wheel':
+      return message(l, 'field.sight-wheel')
+    case 'hulk':
+      return message(l, 'field.sight-hulk')
+    case 'spire':
+      return message(l, 'field.sight-spire')
+    case 'willow':
+      return message(l, 'field.sight-willow')
+    case 'campfire':
+      return message(l, 'field.sight-campfire')
+    case 'viaduct':
+      return message(l, 'field.sight-viaduct')
+    case 'boat':
+      return message(l, 'field.sight-boat')
+    case 'cart':
+      return message(l, 'field.sight-cart')
+    case 'tent':
+      return message(l, 'field.sight-tent')
+    case 'obelisk':
+      return message(l, 'field.sight-obelisk')
+  }
+}

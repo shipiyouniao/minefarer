@@ -33,3 +33,33 @@ export interface TrailAction {
   readonly destination: number
   readonly action: 'walk' | 'reveal' | 'flag' | 'chord' | 'operate'
 }
+
+export type SightKind =
+  | 'mill'
+  | 'oak'
+  | 'arch'
+  | 'bell'
+  | 'vane'
+  | 'crane'
+  | 'crystal'
+  | 'gear'
+  | 'scope'
+  | 'ruin'
+  | 'pikes'
+  | 'beacon'
+  | 'wheel'
+  | 'hulk'
+  | 'spire'
+  | 'willow'
+  | 'campfire'
+  | 'viaduct'
+  | 'boat'
+  | 'cart'
+  | 'tent'
+  | 'obelisk'
+export interface Sight {
+  readonly kind: SightKind
+  readonly area: PlaceId
+  readonly x: number
+  readonly z: number
+}

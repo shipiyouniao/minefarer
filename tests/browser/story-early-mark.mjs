@@ -1,3 +1,4 @@
+import { walkCountry } from './walk-country.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { message } from '../../.native/tests/src/i18n.js'
@@ -69,8 +70,24 @@ try {
     await page.goto(`${base}?page=story&lang=${language}`)
     await dialogue(page)
     await page.locator('[data-story-cell="34"]').press('Enter')
+    await walkCountry(page, 'trail')
     await page.locator('[data-story-scene="trail"]').waitFor()
     await dialogue(page)
+    const outdoors = page.locator('.field-steps[data-outside]')
+    const position = await outdoors.getAttribute('data-position')
+    const flag = page.locator('[data-story-cell="12"]')
+    await flag.press('f')
+    await page.locator('[data-story-cell="12"].is-flagged').waitFor({ state: 'attached' })
+    assert.equal(await outdoors.getAttribute('data-position'), position)
+    await page.reload()
+    await page.locator('.field-surface canvas').first().waitFor()
+    assert.equal(await outdoors.getAttribute('data-position'), position)
+    await flag.press('f')
+    assert.equal(await page.locator('[data-story-cell="12"].is-flagged').count(), 0)
+    assert.equal(await outdoors.getAttribute('data-position'), position)
+    await page.locator('[data-story-cell="19"]').press('Enter')
+    await walkCountry(page, 'awakening')
+    await page.locator('[data-story-cell="22"].is-flagged').waitFor({ state: 'attached' })
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
     assert.deepEqual(errors, [])
     await page.close()

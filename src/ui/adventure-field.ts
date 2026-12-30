@@ -223,16 +223,10 @@ export class AdventureField {
     }
   }
 
-  /** Reuse the live surface for the crossing without duplicating toolbar nodes. */
-  crossing(frame: FieldFrame): void {
-    this.frame = frame
-    this.draw()
-  }
-
-  /** Keep map browsing distinct from walking and fast travel. */
-  map(walk: (i: number) => void, travel: (id: string) => void, initial?: string): boolean {
+  /** The chart moves only the camera unless a visited camp is explicitly chosen. */
+  map(travel: (id: string) => void, initial?: string): boolean {
     if (!this.view || !this.frame?.world) return false
-    this.chart.show(this.root, this.view, this.frame, this.language, walk, travel, initial)
+    this.chart.show(this.root, this.view, this.frame, this.language, travel, initial)
     return true
   }
   /** Anchor contextual actions in the panel, keeping all buttons reachable at the screen edge. */

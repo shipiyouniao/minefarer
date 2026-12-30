@@ -16,7 +16,6 @@ export interface MessageCatalog {
   readonly 'field.hint': string
   readonly 'field.touch': string
   readonly 'field.unavailable': string
-  readonly 'field.move': string
   readonly 'field.open': string
   readonly 'field.realm': string
   readonly 'field.jump': string
@@ -31,7 +30,6 @@ export interface MessageCatalog {
   readonly 'field.ferryHint': string
   readonly 'field.prize': string
   readonly 'field.finished': string
-  readonly 'field.return': string
   readonly 'field.help': string
   readonly 'field.markers': string
   readonly 'field.on': string
@@ -126,6 +124,32 @@ export interface MessageCatalog {
   readonly 'field.wildMine': string
   readonly 'field.wildSafe': string
   readonly 'field.shyMoth': string
+  readonly 'field.footstep': string
+  readonly 'field.lanternRegion': string
+  readonly 'field.reedRegion': string
+  readonly 'field.move': string
+  readonly 'field.sight-mill': string
+  readonly 'field.sight-oak': string
+  readonly 'field.sight-arch': string
+  readonly 'field.sight-bell': string
+  readonly 'field.sight-vane': string
+  readonly 'field.sight-crane': string
+  readonly 'field.sight-crystal': string
+  readonly 'field.sight-gear': string
+  readonly 'field.sight-scope': string
+  readonly 'field.sight-ruin': string
+  readonly 'field.sight-pikes': string
+  readonly 'field.sight-beacon': string
+  readonly 'field.sight-wheel': string
+  readonly 'field.sight-hulk': string
+  readonly 'field.sight-spire': string
+  readonly 'field.sight-willow': string
+  readonly 'field.sight-campfire': string
+  readonly 'field.sight-viaduct': string
+  readonly 'field.sight-boat': string
+  readonly 'field.sight-cart': string
+  readonly 'field.sight-tent': string
+  readonly 'field.sight-obelisk': string
   readonly 'field.loading': string
   readonly 'field.quickSpan': string
   readonly 'field.spanHelp': string

@@ -1,3 +1,4 @@
+import { walkCountry } from './walk-country.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
@@ -209,6 +210,11 @@ try {
       await page.locator(`[data-story-cell="${index}"]`).press('Enter')
       await dialogue(page)
     }
+    await walkCountry(page, 'trail')
+    await dialogue(page)
+    await page
+      .locator('.region-arrival[data-region=trail]')
+      .waitFor({ state: 'attached', timeout: 2200 })
     await page.locator('[data-story-scene="trail"]').waitFor()
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
