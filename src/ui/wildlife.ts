@@ -1,6 +1,6 @@
 import { beastHealth } from '../game/ecology.js'
 import { Skirmish } from '../game/wildlife.js'
-import { character } from '../game/adventurer.js'
+import { catalogued, character, STARTER, surveyXP } from '../game/adventurer.js'
 import { message } from '../i18n.js'
 import type { StorySession } from '../application/story-session.js'
 import type { Language } from '../types/localization.js'
@@ -149,6 +149,7 @@ export function fightWild(
   done: () => void,
 ): (language: Language) => void {
   const d = c.animal,
+    initialRecords = catalogued(session.camp.story.hero ?? STARTER),
     stats = character(session.camp.story),
     terrain = world.terrain,
     b = new Skirmish(
@@ -227,6 +228,7 @@ export function fightWild(
     status.hidden = false
     const finished = !b.life || !b.hp
     const rank = character(session.camp.story).level
+    const records = finished ? catalogued(session.camp.story.hero ?? STARTER) - initialRecords : 0
     const loot =
       message(l, 'field.foeXP', { n: b.xp }) + ' · ' + variantCopy(l).supplies + ' +' + b.supplies
     const target = b.focus.animal
@@ -269,9 +271,17 @@ export function fightWild(
     }
     if (finished) {
       status.innerHTML = `<span>${b.hp ? message(l, 'field.heroDown') : message(l, 'field.foeDown') + ' ' + loot}</span><small>${rank > stats.level ? message(l, 'field.rank', { n: stats.level }) + ' → ' + rank : ''}</small>`
+      if (records > 0) {
+        const credit = document.createElement('small')
+        credit.dataset['record'] = String(records)
+        credit.textContent = message(l, 'field.fieldCredit', { n: records * surveyXP })
+        if (Math.floor((records + initialRecords) / 4) > Math.floor(initialRecords / 4))
+          credit.textContent += ' · ' + message(l, 'field.defense') + ' +1'
+        status.append(credit)
+      }
       bar.replaceChildren()
       clearInterval(ticker)
-      notice = setTimeout(dismiss, 1350)
+      notice = setTimeout(dismiss, records ? 2350 : 1350)
     } else {
       status.innerHTML = '<span></span>'
       status.hidden = true

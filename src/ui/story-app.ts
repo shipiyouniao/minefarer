@@ -1,3 +1,5 @@
+import { ferryStops, keelRoute } from '../game/old-ferry.js'
+import { shipLog, dockLines, chooseBoat } from './ferry-story.js'
 import { lastCart, tomaAtCamp, tomaWork } from '../game/post-cart.js'
 import { cartOrder, confirmPass, tomaLine } from './post-cart.js'
 import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
@@ -59,7 +61,7 @@ import { waterwayLines } from './waterway-copy.js'
 import { observatoryLines } from './observatory-copy.js'
 import { SignalPerformance } from './signal-performance.js'
 import { message } from '../i18n.js'
-import { storyTaskName, storyTaskScene } from './story-quests.js'
+import { storyTaskName, storyTaskScene, valleyNotice } from './story-quests.js'
 import { CampSession } from '../application/camp-session.js'
 import { StorySession } from '../application/story-session.js'
 import { actStory, buildStoryBoard, storyPath } from '../game/story.js'
@@ -1169,6 +1171,42 @@ export class StoryApp implements MountedGame {
       this.render(),
     )
   }
+  /** Hearing both sides and deciding the fate of the keel are separate visits. */
+  private async oldBoat(visit: import('../types/adventurer.js').KeelVisit): Promise<void> {
+    const p = this.session.camp.story
+    const state = p.hero?.keel
+    const token = this.generation
+    const pick = state === 'both'
+    if (pick && !(await chooseBoat(this.root, this.language, visit))) return
+    if (token !== this.generation || this.listeners.signal.aborted) return
+    // Save an irreversible choice before playing its consequence. Hearing a story alone is reversible.
+    if (pick && !this.session.settleKeel(visit, state, true)) return
+    if (pick) this.render()
+    const ledger = buildings.find((b) => b.trade === 'fisher')!.chest!
+    this.signal.present(
+      this.root,
+      this.language,
+      'old-ferry',
+      [
+        ...dockLines(this.language, visit, state, p.trail?.opened.includes(ledger)),
+        ...(visit === 'boatshop' && tomaWork(p) === 'shipyard' && !pick
+          ? [{ speaker: 'boatshop' as const, text: message(this.language, 'field.tomaShipyard') }]
+          : []),
+      ],
+      this.session.camp.loadout.profession,
+      () => {
+        if (token !== this.generation || this.listeners.signal.aborted) return
+        if (!pick && !this.session.settleKeel(visit, state)) return
+        this.render()
+        const step = this.session.camp.story.hero?.keel
+        this.questReveal(
+          message(this.language, 'field.oldFerryTitle'),
+          shipLog(this.language, step),
+        )
+      },
+    )
+  }
+
   /** A keeper serves the player only from inside the building, next to the counter. */
   private counter(shop: Counter): void {
     if (this.world.exploration.position !== shop.service) return
@@ -1186,6 +1224,15 @@ export class StoryApp implements MountedGame {
         lastCart(p)
       ) {
         void this.cart(shop.trade === 'post' ? 'mail' : 'supper')
+        return
+      }
+      const trade = shop.trade
+      if (
+        (trade === 'post' || trade === 'loft' || trade === 'fisher' || trade === 'boatshop') &&
+        (ferryStops(p).includes(trade) ||
+          ((trade === 'fisher' || trade === 'boatshop') && keelRoute(p.hero?.keel)))
+      ) {
+        void this.oldBoat(trade)
         return
       }
       if (shop.trade === 'boatshop' && tomaWork(p) === 'shipyard') {
@@ -1271,7 +1318,7 @@ export class StoryApp implements MountedGame {
           ? message(this.language, 'field.guard')
           : message(this.language, 'field.workers'),
         gate.to === 'reed-camp' && state.progress.facts?.includes('chapter-one-cleared')
-          ? message(this.language, 'field.valleyRank', { n: character(state.progress).level })
+          ? valleyNotice(this.language, state.progress)
           : roadReason(this.language, gate),
       )
       return

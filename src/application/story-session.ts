@@ -1,5 +1,6 @@
 import { TOMA_CAMP_CELL } from '../game/rail-story.js'
 import { buildings } from '../game/towns.js'
+import { recordKeel } from '../game/old-ferry.js'
 import { dispatchCart, departPass } from '../game/post-cart.js'
 import { pastime } from '../game/pastimes.js'
 import { monsterXP } from '../game/adventurer.js'
@@ -270,6 +271,20 @@ export class StorySession {
       },
       reward,
     )
+  }
+
+  /** Record only the conversation the player finished at the active counter. */
+  settleKeel(
+    visit: import('../types/adventurer.js').KeelVisit,
+    expected: import('../types/adventurer.js').Keel | undefined,
+    confirm = false,
+  ): boolean {
+    const progress = this.camp.story
+    if (this.current || !progress.arrived || progress.hero?.keel !== expected) return false
+    const next = recordKeel(progress, visit, confirm)
+    if (!next) return false
+    this.camp.saveStory(next)
+    return true
   }
 
   /** The post car and the meal cart compete for one trip. */

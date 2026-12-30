@@ -31,7 +31,7 @@ export const enMessages: MessageCatalog = {
   'field.clockshop': 'Clockmaker’s',
   'field.loft': 'Sail Loft',
   'field.boatshop': 'Xiaoman’s Boatyard',
-  'field.fisher': 'Ferryman’s Cottage',
+  'field.fisher': 'Ferrywoman’s Cottage',
   'field.kitchenNPC': 'Toma’s mother',
   'field.postNPC': 'Postmaster',
   'field.clockshopNPC': 'Clockmaker',
@@ -143,7 +143,7 @@ export const enMessages: MessageCatalog = {
   'field.retreatLine': 'Lumi “Quick, follow me!”',
   'field.entryBonus': 'First record +{n} XP · +1 defense per four species',
   'field.valleyRank':
-    'The Reedbank caravan hires guards from level 8. You’re level {n}. Take a request or record a new species.',
+    'The captain leafs through your field notes. “You know what’s out there. Come ride with us at level 8.” Current level {n}.',
   'field.think': 'Not yet',
   'field.irreversible': 'Once the car leaves, today’s choice is final.',
   'field.waitLift':
@@ -248,6 +248,71 @@ export const enMessages: MessageCatalog = {
   'field.wildTitle': 'Field notes',
   'field.roomDetails': 'Stage details',
   'field.hideRoom': 'Close details',
+  'field.caravanLog':
+    'The Reedbank caravan needs a guard. The captain wants one page on a wild beast you’ve beaten. You need level 8. You’re level {n}.',
+  'field.fieldCredit': 'New bestiary record · +{n} XP',
+  'field.oldFerryTitle': 'The Six O’Clock Boat',
+  'field.boatNews':
+    'Oh, the crew’s paying you with that unclaimed ferry. Xiaoman and the ferrywoman have both been asking after you.',
+  'field.askKey':
+    'Feel how warm that key is. I’ve been holding it all morning. I worked that boat with my husband for forty years.',
+  'field.askFare':
+    'In the ledger, you paid for the first crossing every day. You bought tickets on your own boat?',
+  'field.answerFare':
+    'That was the market women’s boat. A fare cost a whole basket of greens. So we paid it, then argued all the way home about who’d put in more.',
+  'field.askFerry':
+    'Leave her with me and I’ll run her at six tomorrow. My boy wants me in town, four flights up. Try telling that to my knees.',
+  'field.askKeel':
+    'Lend me a hand. Hold these seven sheets down, will you? That window leaks wind.',
+  'field.askBunks': 'Seven plans for the bunks. Why does every top bunk say “mine”?',
+  'field.askSchool':
+    'One from each apprentice. Nobody wants the lower bunk getting splashed. Two weeks of bickering and we haven’t got a boat yet.',
+  'field.askNail':
+    'That old ferry’s keel is long enough. Let us have it. I want to take them out to sea. Say yes and you can pull the first nail.',
+  'field.backKey':
+    'She lays the key down. The worn brass tag still reads “6 a.m.” Return the ferry? Xiaoman is waiting at the boatyard.',
+  'field.pullNail':
+    'Xiaoman offers the pincers. Pull the first nail and the apprentices will take the ferry apart. You can still go back to the cottage.',
+  'field.keyAction': 'Give her the key',
+  'field.keelAction': 'Pull the first nail',
+  'field.boatWarning': 'This settles the boat’s fate and changes both households’ futures.',
+  'field.firstRun':
+    'Six sharp. You’re the first aboard. This one’s on me! Would you take this stack of tickets to Ridge Post in Lanternrest?',
+  'field.firstNail':
+    'Listen! Seven hammers in seven different keys. Before they deafen me, would you take this sail pattern to the loft?',
+  'field.boatVisitBoth':
+    'The old ferry is yours. Visit the Ferrywoman’s Cottage and Xiaoman’s Boatyard in Reedhaven to hear both offers.',
+  'field.boatVisitFisher':
+    'Seven children want to sail. Hear the ferrywoman’s side at her cottage.',
+  'field.boatVisitYard':
+    'The brass tag reads “6 a.m.” Ask Xiaoman at the boatyard why it has to be this boat.',
+  'field.boatDecide': 'Return the key at the cottage or pull the first nail at the boatyard.',
+  'field.boatPost':
+    'The dawn ferry is running again. Take the tickets to Ridge Post in Lanternrest.',
+  'field.boatLoft':
+    'The apprentices have started work. Take the sail pattern to the Sail Loft in Reedhaven.',
+  'field.boatDelivered':
+    'The dawn ferry carries letters again. The ferrywoman saved the old brass bell for you.',
+  'field.boatStitched':
+    'Seven bunk plans hang in the cabin. Xiaoman sent you a model ship with seven little flags.',
+  'field.boatBell': 'Dawn ferry bell',
+  'field.boatModel': 'Seven-flag sailboat',
+  'field.boatMail':
+    'Same-day mail again! She left you this. Don’t ring it indoors. Last time I tried, every horse outside trotted down to the river.',
+  'field.boatFinish':
+    'I’ll take the pattern. All seven made this little boat for you. Count the flags or they’ll follow you home to check.',
+  'field.boatNoSchool':
+    'The kids all squeezed onto the first ferry to see which plank was worth seven drawings.',
+  'field.boatNoFerry':
+    'I’ve kept the key. The kids say when their boat goes in the water I get the first ride.',
+  'field.boatBack':
+    'Vegetable sellers on the first boat, shoppers on the last. Fish for supper again!',
+  'field.boatSchoolBack': 'Seven top bunks. That’s right. I had them draw cupboards underneath.',
+  'field.earlyFare': 'They say you both paid for everyone on the first boat. Every day?',
+  'field.bellHome':
+    'I’ll take it home to Reedhaven. My cottage is a fair way from the stables. I think.',
+  'field.modelHome':
+    'One, two… seven. Hey, there’s a little wooden figure on deck wearing my hat! I’ll make room for it at home.',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',

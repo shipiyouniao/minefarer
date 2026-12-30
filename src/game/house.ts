@@ -6,7 +6,13 @@ export const cottageX = 104,
   cottageZ = 30
 export const extensionCost = 450
 export const cropTime = 60000
-export const furnishings: readonly Decoration[] = ['empty', 'desk', 'cabinet', 'vase', 'bed']
+const standard: readonly Decoration[] = ['empty', 'desk', 'cabinet', 'vase', 'bed']
+/** Each family makes one keepsake. The player can move it between alcoves. */
+export function furnishings(keel?: import('../types/adventurer.js').Keel): readonly Decoration[] {
+  if (keel === 'delivered') return [...standard, 'first-bell']
+  if (keel === 'stitched') return [...standard, 'seven-sails']
+  return standard
+}
 export const cottage: House = {
   extended: false,
   decor: ['bed', 'desk', 'empty', 'vase', 'empty', 'empty'],
@@ -59,11 +65,15 @@ export function improve(
     const decor = [...home.decor]
     if (
       a.slot >= (home.extended ? 6 : 4) ||
-      !furnishings.includes(a.piece) ||
+      !furnishings(p.hero?.keel).includes(a.piece) ||
       decor[a.slot] === a.piece
     )
       return null
     if (p.trail?.position === index(cottageX, cottageZ) + alcoves[a.slot]!) return null
+    if (a.piece === 'seven-sails' || a.piece === 'first-bell') {
+      const before = decor.indexOf(a.piece)
+      if (before >= 0) decor[before] = 'empty'
+    }
     decor[a.slot] = a.piece
     return { ...home, decor }
   }

@@ -60,7 +60,7 @@ export function fit(hero: Adventurer, id: GearId): Adventurer {
   return { ...hero, worn }
 }
 
-export const surveyXP = 24
+export const surveyXP = 40
 /** Individual records belonging to the same species share one discovery bonus. */
 export function catalogued(a: Adventurer): number {
   return new Set(species.filter((s) => a.bestiary?.includes(s.id)).map((s) => s.beast)).size

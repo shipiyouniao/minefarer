@@ -1,3 +1,4 @@
+import { ferryStops } from '../game/old-ferry.js'
 import { lastCart } from '../game/post-cart.js'
 import { TOMA_CAMP_CELL } from '../game/rail-story.js'
 import { buildings } from '../game/towns.js'
@@ -73,6 +74,13 @@ export function bearings(
 ): Objective[] {
   const list: Objective[] = []
   const p = state.progress
+  for (const stop of ferryStops(p)) {
+    const shop = buildings.find((b) => b.trade === stop)
+    if (!shop || shop.city !== state.board.scene.id) continue
+    // Inside, the door marker would cover the keeper's name and intercept taps.
+    if (p.trail?.position != null && shop.inside.has(p.trail.position)) continue
+    list.push({ i: shop.door, main: false, name: message(state.language, 'field.oldFerryTitle') })
+  }
   if (lastCart(p) && state.board.scene.id === 'camp') {
     const letter = p.hero?.letter
     if (letter === 'letter') {

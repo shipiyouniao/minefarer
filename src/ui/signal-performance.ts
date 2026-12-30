@@ -1,3 +1,4 @@
+import { counterPortrait, counterSpeaker } from './counter-portraits.js'
 import { sharedStyles } from './shared-styles.js'
 import { createDialogueBar } from './dialogue-bar.js'
 import type { RegionalPerformanceId } from '../types/recollection.js'
@@ -50,7 +51,7 @@ export class SignalPerformance {
   present(
     root: HTMLElement,
     language: Language,
-    scene: CampaignSceneId | RegionalPerformanceId,
+    scene: CampaignSceneId | RegionalPerformanceId | 'old-ferry',
     lines: readonly SignalLine[],
     profession: Profession,
     completed: () => void,
@@ -133,7 +134,9 @@ export class SignalPerformance {
               ? `<img src="${import.meta.env.BASE_URL}assets/story/guide.png" alt="" draggable="false">`
               : portraitSpeaker === 'guardian'
                 ? spriteImage('bastion')
-                : niaImage()
+                : portraitSpeaker === 'nia' || portraitSpeaker === 'player'
+                  ? niaImage()
+                  : counterPortrait(portraitSpeaker)
       // The first response has a silhouette; the face is revealed only after reconnecting the line.
 
       portrait.classList.toggle(
@@ -144,7 +147,14 @@ export class SignalPerformance {
       portrait.classList.toggle('is-speaking', line.speaker !== 'player')
       listener.classList.toggle('is-speaking', line.speaker === 'player')
       dialog.querySelector('#signal-speaker')!.textContent =
-        line.speaker === 'toma' ? message(language, 'rail.toma') : t[line.speaker]
+        line.speaker === 'toma'
+          ? message(language, 'rail.toma')
+          : line.speaker === 'fisher' ||
+              line.speaker === 'boatshop' ||
+              line.speaker === 'post' ||
+              line.speaker === 'loft'
+            ? counterSpeaker(language, line.speaker)
+            : t[line.speaker]
 
       const active = line.speaker === 'player' ? listener : portrait
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)

@@ -66,3 +66,7 @@ Sound generated the original instrumental recording for `rendering/riverbank.mp3
 The angular timber piers and floats use the same instanced geometry as other outdoor landmarks. The rhythm panel uses a hand-drawn SVG bobber and fish. The [old bank](screenshots/angling-before.jpg), [new pier](screenshots/angling-after.jpg) and [beat track](screenshots/angling-reel.jpg) show the same Reedbank save in Chrome at 1280 × 800. The [direction sequence](screenshots/angling-mobile.jpg) shows the touch controls at 320 × 780.
 
 Sound generated the original instrumental cue for `rendering/float.mp3`. A woodblock pulse marks each beat under flute and marimba. The 120 BPM loop runs from 0.25 to 32.25 seconds, covering 64 beats. A cast uses six eight-beat phrases. The scan line and input windows follow the same audio clock.
+
+## The Six O’Clock Boat
+
+The four residents in the ferry story use inline SVG portraits from [counter-portraits.ts](../src/ui/counter-portraits.ts). The ferry, the apprentices’ sailboat, the two counters and the cottage keepsakes use the district’s existing Three.js shapes. The [original conversation](screenshots/keel-before.jpg) and [new ferrywoman portrait](screenshots/keel-after.jpg) show the same post-rescue visit in Chrome at 960 × 640 with reduced motion enabled.

@@ -9,7 +9,8 @@ export type SignalSceneId =
   | 'prison'
   | 'rescued'
   | 'camp'
-export type SignalSpeaker = 'player' | 'lumi' | 'nia' | 'guardian' | 'toma'
+export type SignalSpeaker =
+  import('./adventurer.js').KeelVisit | 'player' | 'lumi' | 'nia' | 'guardian' | 'toma'
 
 /** A compact localized exchange uses the existing chibi and voiced typewriter language. */
 export interface SignalLine {

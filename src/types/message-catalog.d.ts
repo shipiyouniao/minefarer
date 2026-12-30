@@ -203,6 +203,44 @@ export interface MessageCatalog {
   readonly 'field.wildTitle': string
   readonly 'field.roomDetails': string
   readonly 'field.hideRoom': string
+  readonly 'field.caravanLog': string
+  readonly 'field.fieldCredit': string
+  readonly 'field.oldFerryTitle': string
+  readonly 'field.boatNews': string
+  readonly 'field.askKey': string
+  readonly 'field.askFare': string
+  readonly 'field.answerFare': string
+  readonly 'field.askFerry': string
+  readonly 'field.askKeel': string
+  readonly 'field.askBunks': string
+  readonly 'field.askSchool': string
+  readonly 'field.askNail': string
+  readonly 'field.backKey': string
+  readonly 'field.pullNail': string
+  readonly 'field.keyAction': string
+  readonly 'field.keelAction': string
+  readonly 'field.boatWarning': string
+  readonly 'field.firstRun': string
+  readonly 'field.firstNail': string
+  readonly 'field.boatVisitBoth': string
+  readonly 'field.boatVisitFisher': string
+  readonly 'field.boatVisitYard': string
+  readonly 'field.boatDecide': string
+  readonly 'field.boatPost': string
+  readonly 'field.boatLoft': string
+  readonly 'field.boatDelivered': string
+  readonly 'field.boatStitched': string
+  readonly 'field.boatBell': string
+  readonly 'field.boatModel': string
+  readonly 'field.boatMail': string
+  readonly 'field.boatFinish': string
+  readonly 'field.boatNoSchool': string
+  readonly 'field.boatNoFerry': string
+  readonly 'field.boatBack': string
+  readonly 'field.boatSchoolBack': string
+  readonly 'field.earlyFare': string
+  readonly 'field.bellHome': string
+  readonly 'field.modelHome': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

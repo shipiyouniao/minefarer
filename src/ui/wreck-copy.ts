@@ -33,6 +33,7 @@ export function wreckLines(language: Language, scene: CampaignSceneId): readonly
                       message(language, 'keelcrab.end-1'),
                       message(language, 'keelcrab.end-2'),
                       message(language, 'convoy.ending'),
+                      message(language, 'field.boatNews'),
                     ]
   return lines.map((text, i) => ({ speaker: i === 1 ? 'player' : 'nia', text }))
 }

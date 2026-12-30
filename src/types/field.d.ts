@@ -13,6 +13,7 @@ export interface FieldTile {
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
+  readonly wharf?: 'school' | 'ferry'
   readonly decor?: import('./town.js').Decoration | 'partition'
   readonly sprout?: 'bare' | 'growing' | 'ready'
   readonly footing?: boolean

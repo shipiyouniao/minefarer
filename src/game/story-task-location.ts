@@ -1,3 +1,4 @@
+import { ferryStops } from './old-ferry.js'
 import type { StoryProgress, StoryScene, StoryTask } from '../types/story.js'
 
 /** Task locations follow accepted world outcomes and remain independent of atlas display order. */
@@ -5,8 +6,11 @@ export function storyTaskLocation(progress: StoryProgress, task: StoryTask): Sto
   switch (task) {
     case 'cross-causeway':
       return 'split-bank'
-    case 'silence-wreck':
-      return 'driftwood-bank'
+    case 'silence-wreck': {
+      // While the log names a household or a delivery, show that town on the map.
+      const stop = ferryStops(progress)[0]
+      return !stop ? 'driftwood-bank' : stop === 'post' ? 'camp' : 'reed-camp'
+    }
     case 'investigate-pressure':
       return 'old-ferry'
     case 'investigate-ferry':

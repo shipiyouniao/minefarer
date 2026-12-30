@@ -239,6 +239,7 @@ async function encounter(page, language, width, touch) {
   await move('end').press('Enter')
   if (touch) await move('attack').tap()
   else await move('attack').click()
+  assert.match(await panel.locator('[data-record="1"]').innerText(), /40/)
   await panel.waitFor({ state: 'detached' })
   assert.equal(await track.count(), 0)
   assert.ok(await surface.evaluate((el, original) => el === original, canvas))
