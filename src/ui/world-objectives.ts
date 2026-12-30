@@ -4,6 +4,7 @@ import type { Passage } from '../types/countryside.js'
 import { orderedStoryTasks, storyTaskCategory } from '../game/story-quests.js'
 import { storyTaskLocation } from '../game/story-task-location.js'
 import { globalCell, Countryside } from '../game/countryside.js'
+import { width } from '../game/wild-country.js'
 import { directions } from '../game/trail.js'
 import { storyTaskName } from './story-quests.js'
 import { message } from '../i18n.js'
@@ -58,14 +59,31 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
 }
 
 /** Keep both quest categories visible when the next step is the same doorway. */
-export function bearings(state: StoryViewState, land: Countryside): Objective[] {
+export function bearings(
+  state: StoryViewState,
+  land: Countryside,
+  roads: readonly Passage[] = [],
+): Objective[] {
   const list: Objective[] = []
   const p = state.progress
   for (const id of orderedStoryTasks(p)) {
     if (p.completed.includes(id) || !p.pinned?.includes(id)) continue
     const cell = targetCell(state, id, land)
     if (cell === null || state.board.walls.includes(cell)) continue
-    const i = globalCell(state.board.scene, cell)
+    let i = globalCell(state.board.scene, cell)
+    const road = roads.find((r) => r.start === cell)
+    const at = p.trail?.position ?? globalCell(state.board.scene, state.player)
+    if (road && (p.trail?.position != null || state.player === cell)) {
+      /** Place the marker a short walk ahead, never back on the old district boundary. */
+      const distance = (n: number) =>
+        Math.hypot((n % width) - (at % width), Math.floor(n / width) - Math.floor(at / width))
+      const nearest = road.path.reduce((a, b) => (distance(a) < distance(b) ? a : b))
+      const next = road.path
+        .slice(road.path.indexOf(nearest), road.path.indexOf(nearest) + 8)
+        .reverse()
+        .find((n) => !land.cells[n]?.place)
+      if (next !== undefined) i = next
+    }
     const main = storyTaskCategory(id) === 'main'
     if (!list.some((x) => x.i === i && x.main === main))
       list.push({

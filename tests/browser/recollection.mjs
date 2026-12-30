@@ -1,3 +1,4 @@
+import { walkCountry } from './walk-country.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
@@ -125,6 +126,7 @@ try {
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
     await page.locator('.field-surface').waitFor()
     await page.locator('[data-story-cell="16"]').press('Enter')
+    await walkCountry(page, 'reed-camp')
     await page.locator('[data-story-scene="reed-camp"]').waitFor()
     await page.locator('[data-signal-scene="reed-arrival"]').waitFor()
     await geometry(page, `arrival-${width}`)
@@ -235,6 +237,7 @@ try {
     await geometry(page, `map-${width}`)
     await page.locator('.world-back').click()
     await page.locator('[data-story-cell="102"]').press('Enter')
+    await walkCountry(page, 'blockade-pass')
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
     await context.close()
   }

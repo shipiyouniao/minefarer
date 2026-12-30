@@ -1,3 +1,4 @@
+import { walkCountry } from './walk-country.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { message } from '../../.native/tests/src/i18n.js'
@@ -69,6 +70,7 @@ try {
     await page.goto(`${base}?page=story&lang=${language}`)
     await dialogue(page)
     await page.locator('[data-story-cell="34"]').press('Enter')
+    await walkCountry(page, 'trail')
     await page.locator('[data-story-scene="trail"]').waitFor()
     await dialogue(page)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')

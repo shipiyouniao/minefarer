@@ -18,6 +18,12 @@ export function mountStoryLesson(root: HTMLElement, state: StoryViewState): () =
   const target = storyTeachingTarget(run)
   const frame = root.querySelector<HTMLElement>('.story-stage')
   if (!step || target === null || !frame) return () => {}
+  if (
+    step === 'travel' &&
+    state.progress.trail?.position != null &&
+    root.classList.contains('in-field')
+  )
+    return () => {}
 
   const projected =
     root.classList.contains('in-field') && frame.querySelector<HTMLElement>('.field-anchor')

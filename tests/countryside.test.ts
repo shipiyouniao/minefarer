@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Countryside, globalCell, steps } from '../src/game/countryside.js'
+import { dens } from '../src/game/wildlife.js'
+import { Countryside, globalCell, steps, hike } from '../src/game/countryside.js'
 import { Trail, directions, canCross } from '../src/game/trail.js'
 import { STORY_ATLAS_SCENES } from '../src/game/story-atlas.js'
 import { buildStoryBoard } from '../src/game/story.js'
@@ -92,4 +93,40 @@ test('outdoor mine progress and paid rewards round-trip without serializing terr
   assert.ok(t.solved(ferry))
   assert.ok(ferry.deck.every((i) => t.safe(i)))
   assert.ok(new Trail(land, t.checkpoint()).safe(ferry.center))
+})
+
+test('all district approaches join the authored edge and discoveries pay only once', () => {
+  const t = new Trail(land)
+  const safe = (n: number) => t.safe(n) && !dens.some((d) => d.home === n)
+  for (const road of land.passages) {
+    const board = buildStoryBoard(STORY_ATLAS_SCENES.find((s) => s.id === road.to)!)
+    assert.equal(board.game.cells[road.end]?.visibility, 'revealed', road.to)
+    assert.ok(!board.walls.includes(road.end))
+    assert.ok(
+      road.path.filter((n) => !land.cells[n]?.place).every(safe),
+      road.from + ' to ' + road.to,
+    )
+  }
+  assert.equal(
+    new Set([...land.caches.values()].map((s) => s.area)).size,
+    STORY_ATLAS_SCENES.length,
+  )
+  assert.ok(land.detours.size >= 200)
+  for (const [target, s] of land.caches) {
+    assert.equal(land.cells[index(s.x, s.z)], undefined, s.kind)
+    const approach = land.passages
+      .filter((p) => p.from === s.area)
+      .flatMap((p) => p.path)
+      .filter(safe)
+      .find((n) => hike(n, target, safe))
+    assert.ok(approach, s.kind)
+    const action = t.plan(approach, target, false, safe)!
+    assert.equal(t.apply(action), 20, s.kind)
+  }
+  const restored = new Trail(
+    land,
+    decodeTrail(JsonObjectReader.from(parseJson(JSON.stringify(t.checkpoint()))))!,
+  )
+  for (const goal of land.caches.keys())
+    assert.equal(restored.apply(restored.plan(goal, goal, false)!), 0)
 })

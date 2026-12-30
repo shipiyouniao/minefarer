@@ -9,7 +9,7 @@ import {
 } from './story-world-access.js'
 import { NORTHWEST_PORTALS } from './northwest-world.js'
 
-/** Automatic travel still stops at every plot gate, teaching requirement and unopened door. */
+/** The campaign, field and map use the same checks for access to adjacent regions. */
 export function canCross(r: Passage, p: StoryProgress): boolean {
   const portal = NORTHWEST_PORTALS.find(
     (link) => link.scene === r.from && link.destination === r.to,
@@ -18,6 +18,8 @@ export function canCross(r: Passage, p: StoryProgress): boolean {
   if (r.from === 'camp' && r.to === 'north-road') return canEnterNorthRoad(p)
   if (r.from === 'north-road' && r.to === 'quarry-yard') return canEnterQuarry(p)
   if (r.from === 'north-road' && r.to === 'tower-landing') return canUseStoryLift(p)
+  if (r.from === 'quarry-yard' && r.to === 'quarry-passage')
+    return !!p.world?.scenes.find((s) => s.id === 'quarry-yard')?.operated.includes(22)
   if (r.from === 'quarry-machine' && r.to === 'north-road') {
     const mine = p.world?.scenes.find((s) => s.id === 'quarry-machine')
     return !!mine && canUseHaulTrack(mine.collected, mine.operated)
@@ -69,6 +71,7 @@ export class Trail {
     for (const i of m.flagged) if (land.covered.has(i)) this.flags.add(i)
     for (const i of m.triggered) if (this.flags.has(i) && land.mines.has(i)) this.triggered.add(i)
     for (const s of land.sites) if (m.opened.includes(s.reward)) this.opened.add(s.reward)
+    for (const i of m.opened) if (land.caches.has(i)) this.opened.add(i)
     this.health = m.health
     if (m.position !== null && this.safe(m.position)) this.position = m.position
   }
@@ -119,6 +122,7 @@ export class Trail {
     i: number,
     secondary: boolean,
     access: (n: number) => boolean = () => true,
+    through: (n: number) => boolean = () => false,
   ): TrailAction | null {
     const c = this.land.cells[i]
     if (!access(i)) return null
@@ -129,7 +133,7 @@ export class Trail {
     if (this.flags.has(i)) return null
     const station = c?.station !== undefined && !this.deck(i)
     if (secondary && (station || !this.land.nearby.get(i))) return null
-    const path = hike(start, i, (n) => this.safe(n) && access(n), closed || station)
+    const path = hike(start, i, (n) => through(n) || (this.safe(n) && access(n)), closed || station)
     if (!path) return null
     return {
       path,
@@ -185,6 +189,14 @@ export class Trail {
       this.position = null
       this.health = 3
       return 0
+    }
+    if (
+      this.position !== null &&
+      this.land.caches.has(this.position) &&
+      !this.opened.has(this.position)
+    ) {
+      this.opened.add(this.position)
+      return 20
     }
     for (const site of this.land.sites)
       if (site.reward === this.position && this.solved(site) && !this.opened.has(site.reward)) {

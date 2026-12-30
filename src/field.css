@@ -618,7 +618,9 @@
 }
 
 /* The saved stage entrance is behind the traveler while walking outside or visiting a shop. */
-.in-field:has(.trail-return, .city-actions [data-talk]) .story-dock-inner > .signal-stage-links {
+.in-field:has(.field-steps[data-outside], .city-actions [data-talk])
+  .story-dock-inner
+  > .signal-stage-links {
   display: none;
 }
 .world-mini,
@@ -758,7 +760,6 @@
 .world-sheet section button:active {
   transform: translate(-50%, 14%);
 }
-.world-sheet [data-walk],
 .world-sheet [data-jump] {
   color: #1e2b3f;
   background: #eec174;
@@ -818,9 +819,6 @@
   }
 }
 
-.in-field .trail-return {
-  bottom: 155px;
-}
 .world-sheet section button.pin-above {
   transform: translate(-50%, -120%);
 }
@@ -1787,4 +1785,134 @@ dialog.wild-battle.fighting {
 }
 .in-dungeon .guardian-shot .field-surface > span {
   display: none;
+}
+/* Directional controls stay available to keyboard users without covering the terrain. */
+.field-steps {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  z-index: 14;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  width: min(94%, 36rem);
+}
+.field-steps:not(:focus-within) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.field-steps button {
+  background: #142740;
+  color: #fff2d4;
+  border: 1px solid #c09e69;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+}
+.region-arrival {
+  --gold: #f0c77e;
+  position: fixed;
+  inset: clamp(54px, 17dvh, 200px) 0 auto;
+  margin: auto;
+  max-width: min(100vw, 56rem);
+  padding: 0.8em 12px 1em;
+  z-index: 24;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.38rem;
+  pointer-events: none;
+  user-select: none;
+  font-family: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  color: #fffaea;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(14, 24, 40, 0.69) 30%,
+    rgba(14, 24, 40, 0.77) 50%,
+    rgba(14, 24, 40, 0.69) 70%,
+    transparent
+  );
+  text-shadow:
+    0 2px 6px #101929,
+    0 0 16px #101929;
+  animation: district-name 2.9s both;
+}
+.region-arrival small {
+  display: flex;
+  align-items: center;
+  color: #ffe4ac;
+  font-size: clamp(0.84rem, 1.6vmin, 1.15rem);
+  letter-spacing: 0.14em;
+  gap: 0.85rem;
+}
+.region-arrival small::before,
+.region-arrival small::after {
+  content: '';
+  height: 1px;
+  width: clamp(32px, 11vw, 160px);
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.region-arrival small::after {
+  transform: scaleX(-1);
+}
+.region-arrival strong {
+  font-size: clamp(1.48rem, min(6.3vw, 5.5vh), 3.65rem);
+  line-height: 1.23;
+  letter-spacing: 0.1em;
+  text-wrap: balance;
+}
+.region-arrival::after {
+  content: '✦';
+  color: var(--gold);
+  font-size: 1rem;
+  line-height: 1;
+  width: 70%;
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--gold) 45%,
+      transparent 45%,
+      transparent 55%,
+      var(--gold) 55%,
+      transparent
+    )
+    center / 100% 1px no-repeat;
+}
+@keyframes district-name {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  75% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .region-arrival {
+    animation: none;
+  }
+}
+
+.world-sheet section button.sight-pin:not([aria-pressed='true']):not(:focus-visible) {
+  transform: translate(-50%, -50%);
+  font-size: 0;
+  width: 14px;
+  height: 14px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.world-sheet section button.sight-pin[aria-pressed='true'] {
+  z-index: 5;
+}
+.in-field:has(.region-arrival) .story-quest-reveal,
+.in-field .story-quest-reveal.during-arrival {
+  inset: auto auto 18% 50%;
+  pointer-events: none;
 }

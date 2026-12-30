@@ -164,6 +164,19 @@ export function survey(scene, canvas, mini, north) {
   for (const p of view.world.points) {
     const [x, y] = pos(p.x, p.z)
     ctx.beginPath()
+    if (p.sight) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(Math.PI / 4)
+      ctx.rect(-r * 0.69, -r * 0.69, r * 1.38, r * 1.38)
+      ctx.fillStyle = '#ffe396'
+      ctx.fill()
+      ctx.lineWidth = r * 0.26
+      ctx.strokeStyle = '#8a4726'
+      ctx.stroke()
+      ctx.restore()
+      continue
+    }
     ctx.arc(x, y, r * (p.camp ? 1.6 : 0.7), 0, 2 * Math.PI)
     ctx.fillStyle = p.camp ? '#bc4d24' : '#7c563b'
     ctx.fill()

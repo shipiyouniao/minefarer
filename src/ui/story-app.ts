@@ -9,8 +9,8 @@ import { isRegionalCamp } from '../game/regional-camps.js'
 import { WorldField, siteName } from './world-field.js'
 import { travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
-import { canCross } from '../game/trail.js'
-import { globalCell } from '../game/countryside.js'
+import { worldSceneName } from './world-copy.js'
+import { width as worldWidth } from '../game/wild-country.js'
 import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
 import type { PlaceId } from '../types/countryside.js'
 import { variantCopy } from './variant-copy.js'
@@ -95,6 +95,9 @@ export class StoryApp implements MountedGame {
   private suppressClickUntil = 0
   private animation: Animation | null = null
   private generation = 0
+  private readonly visits = new Map<PlaceId, number>()
+  private arrival: PlaceId | null = null
+  private arrivalTimer: ReturnType<typeof setTimeout> | null = null
   private moving = false
   private selectedTask: NonNullable<StoryViewState['selectedTask']> | null = null
   private panel: 'tasks' | 'map' | null = null
@@ -173,6 +176,7 @@ export class StoryApp implements MountedGame {
 
   /** Cancel presentation only; accepted movement was already checkpointed by the session. */
   dispose(): void {
+    if (this.arrivalTimer) clearTimeout(this.arrivalTimer)
     this.field.dispose()
     this.releaseBoard?.()
     this.recollection?.dispose()
@@ -243,6 +247,7 @@ export class StoryApp implements MountedGame {
     const control = active?.dataset['storyAction']
     const task = active?.dataset['task']
     const banner = this.root.querySelector('.story-quest-reveal')
+    const region = this.root.querySelector('.region-arrival')
     const expanded = [...this.root.querySelectorAll<HTMLDetailsElement>('.story-quest[open]')].map(
       (details) => ({
         id: details.dataset['task'],
@@ -309,6 +314,7 @@ export class StoryApp implements MountedGame {
       { once: true },
     )
     if (banner) this.root.append(banner)
+    if (region) this.root.append(region)
 
     for (const details of this.root.querySelectorAll<HTMLDetailsElement>('.story-quest'))
       details.open = expanded.some(
@@ -560,6 +566,7 @@ export class StoryApp implements MountedGame {
       this.presentRegional('ferry-lead')
 
     this.disposeLesson = mountStoryLesson(this.root, state)
+    if (this.arrival && !this.root.querySelector('dialog[open]')) this.announceArrival(this.arrival)
   }
 
   /** Regional exchanges reuse the voiced cast; only physically reached facilities grant access. */
@@ -689,6 +696,49 @@ export class StoryApp implements MountedGame {
     notebook.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6V4q0-2 4-2t4 2v2M5 8q0-3 7-3t7 3l2 11q0 3-4 3H7q-4 0-4-3Z"/><path d="M4 11q8 6 16 0m-8 2v4M8 21v-5m8 5v-5"/></svg><b>${message(state.language, 'field.rank', { n: character(state.progress).level })}</b>`
     notebook.onclick = () => this.openGear(false)
     stage.append(notebook)
+    const footsteps = document.createElement('div')
+    footsteps.className = 'field-steps'
+    footsteps.dataset['position'] = String(i)
+    if (trail.position !== null) footsteps.dataset['outside'] = ''
+    for (const [delta, arrow] of [
+      [-worldWidth, '↑'],
+      [-1, '←'],
+      [1, '→'],
+      [worldWidth, '↓'],
+    ] as const) {
+      const at = i + delta
+      const step = document.createElement('button')
+      step.textContent = arrow
+      step.dataset['footstep'] = String(at)
+      step.setAttribute('aria-label', message(state.language, 'field.footstep') + ' ' + arrow)
+      step.onclick = () => {
+        void this.explore(at, false)
+      }
+      footsteps.append(step)
+    }
+    for (const path of this.world.paths) {
+      /** Prefer the nearest section of a known road, including when walking off the path. */
+      const distance = (p: number) =>
+        Math.abs((p % worldWidth) - (i % worldWidth)) +
+        Math.abs(Math.floor(p / worldWidth) - Math.floor(i / worldWidth))
+      const nearest = path.path.reduce((a, b) => (distance(a) < distance(b) ? a : b))
+      if (distance(nearest) > 5) continue
+      const at = path.path
+        .slice(path.path.indexOf(nearest), path.path.indexOf(nearest) + 8)
+        .reverse()
+        .find((n) => !this.world.land.cells[n]?.place && this.world.exploration.safe(n))
+      if (at === undefined || at === i || footsteps.querySelector('[data-footstep="' + at + '"]'))
+        continue
+      const step = document.createElement('button')
+      step.textContent = '↝ ' + worldSceneName(state.language, path.to)
+      step.dataset['footstep'] = String(at)
+      step.dataset['toward'] = path.to
+      step.onclick = () => {
+        void this.explore(at, false)
+      }
+      footsteps.append(step)
+    }
+    stage.append(footsteps)
     const localDen = this.world.nearby(city)
     if (localDen) {
       const spot = document.createElement('button')
@@ -734,15 +784,7 @@ export class StoryApp implements MountedGame {
       }
       stage.append(actions)
     }
-    if (trail.position !== null && !this.world.land.cells[i]?.plot?.shop) {
-      const back = document.createElement('button')
-      back.textContent = message(state.language, 'field.return')
-      back.className = 'trail-help trail-return'
-      back.onclick = () => {
-        void this.backToRoad()
-      }
-      stage.append(back)
-    }
+
     if (this.world.land.cells[i]?.plot?.shop) return
     const site = this.world.land.sites.find(
       (s) =>
@@ -769,66 +811,53 @@ export class StoryApp implements MountedGame {
     stage.append(b)
   }
 
-  /** The map always opens over the scene. Only explicit Walk and Camp commands move the traveler. */
+  /** Announce only physical entries, after dialogue, without stealing focus or pausing movement. */
+  private announceArrival(id: PlaceId): void {
+    this.arrival = null
+    if (!this.field.active || this.snapshot().board.scene.id !== id) return
+    const now = performance.now()
+    if (now - (this.visits.get(id) ?? -Infinity) < 18000) return
+    this.visits.set(id, now)
+    if (this.arrivalTimer) clearTimeout(this.arrivalTimer)
+    this.root.querySelector('.region-arrival')?.remove()
+    const el = document.createElement('div')
+    el.className = 'region-arrival'
+    el.setAttribute('role', 'status')
+    el.dataset['region'] = id
+    const title = document.createElement('strong')
+    title.textContent = worldSceneName(this.language, id)
+    const region = document.createElement('small')
+    region.textContent = [
+      'reed-camp',
+      'old-ferry',
+      'driftwood-bank',
+      'split-bank',
+      'upstream-steps',
+    ].includes(id)
+      ? message(this.language, 'field.reedRegion')
+      : message(this.language, 'field.lanternRegion')
+    el.append(region, title)
+    this.root.append(el)
+    this.arrivalTimer = setTimeout(() => {
+      el.remove()
+      this.arrivalTimer = null
+    }, 2900)
+  }
+  /** The chart moves the camera. Only a separate, explicit camp transfer moves the traveler. */
   private survey(initial?: string): boolean {
     if (this.moving || !this.field.active || !this.session.camp.story.mapOwned) return false
     if (this.panel) {
       this.panel = null
       this.render()
     }
-    return this.field.map(
-      (i) => {
-        void this.explore(i, false, true)
-      },
-      (id) => {
-        if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
-        this.inspected = null
-        this.flagMode = false
-        this.feedback = 'none'
-        this.conversation = null
-        this.render()
-      },
-      initial,
-    )
-  }
-
-  /** Walking back to the saved foothold must not interact with its portal or facility. */
-  private async backToRoad(): Promise<boolean> {
-    if (this.world.exploration.position === null) return true
-    const path = this.world.returnPath(this.snapshot())
-    if (!path || this.moving) {
-      this.sounds.play('blocked')
-      return false
-    }
-    const generation = ++this.generation
-    this.moving = true
-    await this.field.walk(path)
-    if (this.generation !== generation) return false
-    this.moving = false
-    this.world.exploration.position = null
-    this.session.saveTrail(this.world.exploration.checkpoint())
-    this.render()
-    return !this.root.querySelector('dialog[open]')
-  }
-
-  /** Cross only physical exits. Stop on a new conversation, unsolved gate or facility. */
-  private async visitPlace(to: PlaceId): Promise<void> {
-    for (let count = 0; count < STORY_ATLAS_SCENES.length; count++) {
-      const state = this.snapshot()
-      if (
-        state.board.scene.id === to ||
-        this.root.querySelector('dialog[open]') ||
-        this.listeners.signal.aborted
-      )
-        return
-      const next = this.world.route(to, state)[0]
-      if (!next) {
-        this.sounds.play('blocked')
-        return
-      }
-      await this.activate(next.start, false)
-      if (this.listeners.signal.aborted || this.snapshot().board.scene.id !== next.to) return
-    }
+    return this.field.map((id) => {
+      if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
+      this.inspected = null
+      this.flagMode = false
+      this.feedback = 'none'
+      this.conversation = null
+      this.render()
+    }, initial)
   }
 
   /** Keep the existing field and camera alive through a loadout swap. */
@@ -865,7 +894,7 @@ export class StoryApp implements MountedGame {
   }
 
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
-  private async explore(i: number, secondary: boolean, navigation = false): Promise<void> {
+  private async explore(i: number, secondary: boolean): Promise<void> {
     if (
       this.moving ||
       this.panel ||
@@ -889,33 +918,14 @@ export class StoryApp implements MountedGame {
       )
       return
     }
-    if (tile.place && tile.place !== here) {
-      const target = STORY_ATLAS_SCENES.find((s) => s.id === tile.place)
-      if (target && !secondary) await this.visitPlace(target.id)
-      return
-    }
+    if (tile.place && tile.place !== here) return
     if (tile.local !== undefined) {
-      if (navigation && tile.place === here) {
-        await this.backToRoad()
-        return
-      }
       await this.activate(tile.local, secondary)
       return
     }
-    const plot = tile.plot
-    const shop = plot?.shop
-    if (plot && here !== plot.city) {
-      if (secondary) return
-      await this.visitPlace(plot.city)
-      if (
-        this.listeners.signal.aborted ||
-        this.snapshot().board.scene.id !== plot.city ||
-        this.root.querySelector('dialog[open]')
-      )
-        return
-      await this.explore(i, false)
-      return
-    }
+    const plot = tile.plot,
+      shop = plot?.shop
+    if (plot?.shop && here !== plot.city) return
     if (secondary && plot) return
     const talking =
       !!shop &&
@@ -949,7 +959,17 @@ export class StoryApp implements MountedGame {
     this.moving = false
     const before = trail.triggered.size
     const earned = trail.apply(a)
-    this.session.saveTrail(trail.checkpoint(), earned)
+    const link =
+      trail.position !== null && a.action !== 'flag' && !earned
+        ? this.world.district(trail.position)
+        : undefined
+    const arrived = !!link && this.session.arriveOnFoot(link, trail.checkpoint())
+    if (arrived) {
+      this.arrival = link.to
+      this.flagMode = false
+      this.inspected = null
+      this.conversation = null
+    } else this.session.saveTrail(trail.checkpoint(), earned)
     this.feedback = trail.triggered.size > before ? 'hurt' : 'none'
     this.sounds.play(
       earned
@@ -964,7 +984,13 @@ export class StoryApp implements MountedGame {
     )
     this.render()
     if (shop && talking) this.counter(shop)
-    if (!earned && !shop && a.action === 'walk' && !this.root.querySelector('dialog[open]')) {
+    if (
+      !arrived &&
+      !earned &&
+      !shop &&
+      a.action === 'walk' &&
+      !this.root.querySelector('dialog[open]')
+    ) {
       const contact = den ? { den, route: [den.home] } : this.world.hunt(a.path.length - 1)
       if (contact)
         fightWild(
@@ -1003,8 +1029,26 @@ export class StoryApp implements MountedGame {
     if (this.session.run?.floor === 0 && !this.session.camp.story.accepted?.includes('reach-camp'))
       return
 
-    const state = this.snapshot()
-    if (this.world.exploration.position !== null && !(await this.backToRoad())) return
+    let state = this.snapshot()
+    const cameFromTrail = this.world.exploration.position !== null
+    if (cameFromTrail) {
+      const path = this.world.entry(state, index)
+      const edge = path ? this.world.land.cells[path.at(-1)!]?.local : undefined
+      if (!path || edge === undefined) {
+        this.sounds.play('blocked')
+        return
+      }
+      const token = ++this.generation
+      this.moving = true
+      await this.field.walk(path)
+      if (token !== this.generation) return
+      this.moving = false
+      if (!this.session.standOnGround(edge)) return
+      this.world.exploration.position = null
+      this.render()
+      if (this.root.querySelector('dialog[open]')) return
+      state = this.snapshot()
+    }
     if (!state.run && this.field.active && !flag) {
       const site = regionalCamp(state.progress.campId).sites.find((s) => s.index === index)
       const shop = buildings.find(
@@ -1022,7 +1066,7 @@ export class StoryApp implements MountedGame {
     const cell = state.board.game.cells[index]
     if (!cell || state.board.walls.includes(index)) return
 
-    if (!flag && state.player === index) {
+    if (!cameFromTrail && !flag && state.player === index) {
       const entry = this.root.querySelector<HTMLAnchorElement>('[data-story-campaign]')
       if (entry) {
         entry.click()
@@ -1118,7 +1162,17 @@ export class StoryApp implements MountedGame {
     this.moving = false
     this.inspected = null
     this.feedback = hurt ? 'hurt' : 'none'
-    if (state.run && state.run.floor >= 3 && !chord) {
+    if (this.field.active) {
+      // The lift itself remains an interaction. Passage tiles never initiate a transfer.
+      if (
+        state.run?.floor === 3 &&
+        index === state.board.exit &&
+        !chord &&
+        state.progress.facts?.includes('spindle-secured') &&
+        !state.progress.facts.includes('lift-restored')
+      )
+        this.session.travelWorld()
+    } else if (state.run && state.run.floor >= 3 && !chord) {
       if (this.session.travelWorld()) {
         this.inspected = null
         this.flagMode = false
@@ -1154,13 +1208,13 @@ export class StoryApp implements MountedGame {
     }
 
     if (!state.run) {
-      if (index === state.board.exit && this.session.leaveCamp()) {
+      if (!this.field.active && index === state.board.exit && this.session.leaveCamp()) {
         this.conversation = null
         this.inspected = null
         this.panel = null
       }
 
-      if (this.session.travelNorthwest()) {
+      if (!this.field.active && this.session.travelNorthwest()) {
         this.conversation = null
         this.inspected = null
         this.panel = null
@@ -1170,38 +1224,23 @@ export class StoryApp implements MountedGame {
       if (site?.destination === 'guide') {
         this.session.meetGuide()
         this.conversation = 'guide'
-      } else if (site?.destination === 'road') {
+      } else if (site?.destination === 'road' && !this.field.active) {
         if (this.session.enterNorthRoad()) {
           this.conversation = null
           this.inspected = null
           this.panel = null
         } else this.conversation = 'road'
-      } else if (site && site.destination !== 'recollection' && !this.field.active)
+      } else if (
+        !this.field.active &&
+        site &&
+        site.destination !== 'recollection' &&
+        site.destination !== 'road'
+      )
         this.service = { page: site.destination, category: 'all', selected: 'surveyor' }
     }
 
     const after = this.snapshot()
     const crossing = state.board.scene.id !== after.board.scene.id
-    const link = this.world.land.passages.find(
-      (r) => r.from === state.board.scene.id && r.to === after.board.scene.id,
-    )
-    if (crossing && link && this.field.active) {
-      const start = link.path[0]!
-      const markup = document.createElement('div')
-      markup.innerHTML = storyTemplate(after)
-      const next = this.world.project(after, markup)
-      const final = globalCell(after.board.scene, after.player)
-      const extra = storyPath(after.board, link.end, after.player) ?? [link.end]
-      const route = [...link.path, ...extra.slice(1).map((j) => globalCell(after.board.scene, j))]
-      if (route.at(-1) !== final) route.push(final)
-      if (route.every((i) => next.tiles[i])) {
-        this.moving = true
-        this.field.crossing({ ...next, player: start, lesson: null })
-        await this.field.walk(route)
-        if (generation !== this.generation) return
-        this.moving = false
-      }
-    }
     this.render()
     if (crossing && !this.field.active) {
       this.moving = true
@@ -1211,23 +1250,6 @@ export class StoryApp implements MountedGame {
       this.moving = false
     }
 
-    if (
-      !crossing &&
-      !chord &&
-      !flag &&
-      this.field.active &&
-      !this.root.querySelector('dialog[open]') &&
-      !this.root.querySelector('[data-story-campaign]')
-    ) {
-      const obstacle = this.world.gate(this.world.global(index))
-      if (obstacle && !canCross(obstacle, after.progress) && state.run?.floor !== 0)
-        travelNote(
-          this.root,
-          this.language,
-          message(this.language, 'field.workers'),
-          roadReason(this.language, obstacle),
-        )
-    }
     if (state.board.scene.id === 'reed-camp' && index === RECOLLECTION_LANTERN_CELL) {
       if (this.session.camp.story.facts?.includes('recollection-awakened')) this.openRecollection()
       else this.presentRegional('recollection-light')
@@ -1348,6 +1370,8 @@ export class StoryApp implements MountedGame {
 
     label.textContent = subtitle
     banner.append(label, heading)
+    if (this.arrival || this.root.querySelector('.region-arrival'))
+      banner.classList.add('during-arrival')
     this.root.append(banner)
     this.sounds.play('confirm')
     this.questTimer = setTimeout(() => {

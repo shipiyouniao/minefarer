@@ -227,7 +227,7 @@ function cellTemplate(state: StoryViewState, index: number): string {
   }
 
   if (!fieldIcon) {
-    if (site) fieldIcon = site.destination
+    if (site && site.destination !== 'road') fieldIcon = site.destination
     else if (treasure) fieldIcon = 'treasure'
     else if (control) fieldIcon = run?.operated.includes(index) ? 'winch-off' : 'winch'
     else if (
@@ -235,13 +235,14 @@ function cellTemplate(state: StoryViewState, index: number): string {
       causewayGate ||
       pressureGate ||
       ferryGate ||
-      bastionGate ||
+      (bastionGate && !portal) ||
       waterwayGate ||
       ridgeGate ||
       (board.scene.id === 'tower-landing' && exit)
     )
       fieldIcon = 'stage'
-    else if (portal || exit || entrance || quarryGate) fieldIcon = 'exit'
+    else if (run?.floor === 3 && exit && !state.progress.facts?.includes('lift-restored'))
+      fieldIcon = 'winch'
   }
   const fieldTitle = label
   if (
