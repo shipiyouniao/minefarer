@@ -261,9 +261,10 @@ dialog.angling {
   right: auto;
   transform: translateX(-50%);
 }
-@media (max-width: 670px) {
+/* A side panel can leave less room for the camera controls than the window width suggests. */
+@media (max-width: 1180px) {
   .variant-board-panel[data-guardian='keelcrab'] > .guardian-window {
-    top: 51px;
+    top: calc(12px + 48px * var(--ui-scale, 1));
     right: 7px;
     left: auto;
     transform: none;
@@ -276,7 +277,7 @@ dialog.angling {
   margin-left: auto;
   white-space: normal;
 }
-@media (max-width: 740px) {
+@media (max-width: 1180px) {
   .in-dungeon .sun-guide {
     left: 9px;
     transform: none;
@@ -285,4 +286,23 @@ dialog.angling {
     font-size: 12px;
     padding: 6px 9px;
   }
+}
+
+.variant-board-panel:not(.dungeon-field) .sunlit {
+  background-color: #fbd783;
+}
+.sun-object {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  color: #6f4309;
+  font-size: max(10px, calc(var(--cell) * 0.35));
+  line-height: 1;
+  pointer-events: none;
+}
+.variant-board-panel:not(.dungeon-field) .sun-guide {
+  position: static;
+  transform: none;
+  display: block;
+  margin: 6px auto;
 }

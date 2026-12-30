@@ -234,7 +234,7 @@ export class VariantApp implements VariantInputActions {
       stage.append(headsUp)
     }
   }
-  /** Keep the timer on the end-turn button, shared by the field and keyboard view. */
+  /** The crab resolves a turn by sailing, so its timer belongs on the board itself. */
   private watchTurn(run: Expedition | null): void {
     window.clearInterval(this.countdown)
     this.countdown = undefined

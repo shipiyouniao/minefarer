@@ -64,6 +64,16 @@ try {
       slot,
     )
   const first = await read()
+  for (const [width, height] of [
+    [810, 600],
+    [320, 780],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const bar = await page.locator('.dungeon-field .field-tools').boundingBox()
+    const box = await meter.boundingBox()
+    assert.ok(box.y >= bar.y + bar.height || box.x + box.width <= bar.x)
+  }
   await page.clock.runFor(46100)
   assert.deepEqual(await read(), [...first, { type: 'end-turn' }])
   assert.ok(Number(await meter.getAttribute('data-seconds')) > 40)

@@ -115,7 +115,7 @@ export function dungeonField(
       node,
     )
   }
-  if (run.phase === 'exploring' && run.prism)
+  if (run.phase === 'exploring' && run.prism) {
     projectLight(
       tiles,
       run.prism,
@@ -123,6 +123,40 @@ export function dungeonField(
       starlight(run, run.prism),
       l,
     )
+    // Keyboard players inspect the same public mirrors, including when WebGL is unavailable.
+    for (const tile of tiles) {
+      if (!tile || tile.kind !== 'open' || tile.rays === undefined) continue
+      const node = board.querySelector<HTMLElement>(`[data-side="a"] [data-cell="${tile.i}"]`)
+      if (!node) continue
+      if (tile.rays) node.classList.add('sunlit')
+      const symbol =
+        tile.icon === 'sun'
+          ? '☀'
+          : tile.icon === 'reflector'
+            ? tile.heading
+              ? '╲'
+              : '╱'
+            : tile.icon === 'splitter'
+              ? '△'
+              : tile.icon === 'amber'
+                ? tile.lit
+                  ? '◆'
+                  : '◇'
+                : ''
+      if (!symbol || !tile.tip) continue
+      const text = tile.tip + ' ' + symbol
+      node.title = [node.title, text].filter(Boolean).join(' · ')
+      node.setAttribute(
+        'aria-label',
+        [node.getAttribute('aria-label'), text].filter(Boolean).join(', '),
+      )
+      const glyph = document.createElement('span')
+      glyph.className = 'sun-object'
+      glyph.setAttribute('aria-hidden', 'true')
+      glyph.textContent = symbol
+      node.append(glyph)
+    }
+  }
   return {
     ...routesForField(run, board, plans, selected),
     dungeon: true,

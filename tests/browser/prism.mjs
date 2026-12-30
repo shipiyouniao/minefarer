@@ -90,6 +90,19 @@ try {
   await page.goto(base + '?page=campaign&stage=ridge-observatory&lang=zh')
   const guide = page.locator('.sun-guide')
   await page.locator('.dungeon-field .field-surface canvas').first().waitFor()
+  for (const [width, height] of [
+    [810, 600],
+    [320, 780],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const bar = await page.locator('.dungeon-field .field-tools').boundingBox()
+    const box = await guide.boundingBox()
+    assert.ok(box.y >= bar.y + bar.height || box.x + box.width <= bar.x)
+  }
+  const mirror = page.locator('[data-side="a"] [data-cell="84"]')
+  assert.match(await mirror.getAttribute('aria-label'), /转动镜面/)
+  assert.equal(await page.locator('[data-state="hidden"] .sun-object').count(), 0)
   await guide.click()
   await page.locator('.sun-sheet').waitFor()
   await page.keyboard.press('Escape')
@@ -103,7 +116,7 @@ try {
         slot,
       )
     const old = await journal()
-    await page.locator('[data-side="a"] [data-cell="' + i + '"]').dispatchEvent('click')
+    await page.locator('[data-side="a"] [data-cell="' + i + '"]').press('Enter')
     await page.waitForFunction(
       ({ slot, l }) =>
         JSON.parse(localStorage.getItem(slot)).campaign.stages.find(
