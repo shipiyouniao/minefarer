@@ -41,6 +41,19 @@ export function improve(
     return home.radishes && p.trail && p.trail.health < 3
       ? { ...home, radishes: home.radishes - 1 }
       : null
+  if (a.type === 'plot') {
+    const at = p.trail?.position
+    if (!p.hero?.pastimes?.tools.includes('hoe') || p.campId !== 'reed-camp' || at == null)
+      return null
+    const x = (at % width) - cottageX,
+      z = Math.floor(at / width) - cottageZ
+    if (
+      !(Math.abs(x) <= 2 && Math.abs(z) <= 2) &&
+      !(z === 3 && x === 0) &&
+      !(z === 4 && [1, 2].includes(Math.abs(x)))
+    )
+      return null
+  }
   if (!Number.isInteger(a.slot) || a.slot < 0) return null
   if (a.type === 'place') {
     const decor = [...home.decor]

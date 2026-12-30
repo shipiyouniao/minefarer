@@ -33,6 +33,7 @@
 @import './title.css';
 @import './free.css';
 @import './codex.css';
+@import './pastimes.css';
 
 /* Resets stay below component styles and opt-in utilities. */
 @layer base {

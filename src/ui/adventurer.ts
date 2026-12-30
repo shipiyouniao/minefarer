@@ -6,6 +6,8 @@ import { buildingName, memento } from './town.js'
 import { character, GEAR, STARTER } from '../game/adventurer.js'
 import { showFieldSheet, type AdventureField } from './adventure-field.js'
 import type { CampSession } from '../application/camp-session.js'
+import { recipes } from '../game/pastimes.js'
+import { label as meal } from './trade-copy.js'
 import type { Gear, GearId } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
 import type { SoundEffects } from '../types/audio.js'
@@ -62,6 +64,8 @@ export function gearSheet(
   sounds: SoundEffects,
   field: AdventureField,
   changed: () => void,
+  serve: (dish: import('../types/pastimes.js').Dish) => boolean,
+  life: () => number,
 ): void {
   const dialog = document.createElement('dialog')
   dialog.className = 'field-settings gear-sheet'
@@ -135,6 +139,20 @@ export function gearSheet(
     const list = dialog.querySelector<HTMLElement>('.gear-list')!
     list.replaceChildren()
     if (!forge) {
+      for (const r of recipes) {
+        const n = hero.pastimes?.stock[r.name] ?? 0
+        if (!n) continue
+        const row = document.createElement('article')
+        row.innerHTML = `<span aria-hidden="true">♨</span><div><small>${message(l, 'field.onPlate')}</small><strong>${meal(l, r.name)} × ${n}</strong></div><button type="button">${message(l, 'field.eatPlate')}</button>`
+        const b = row.querySelector('button')!
+        b.disabled = life() >= 3
+        b.onclick = () => {
+          if (!serve(r.name)) return
+          sounds.play('confirm')
+          paint()
+        }
+        list.append(row)
+      }
       const shown = new Set<Gear['slot']>()
       for (const piece of GEAR) {
         if (shown.has(piece.slot)) continue

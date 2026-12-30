@@ -148,6 +148,48 @@ export interface MessageCatalog {
   readonly 'field.acceptLetter': string
   readonly 'field.returnLetter': string
   readonly 'field.tomaShipyard': string
+  readonly 'field.fishing': string
+  readonly 'field.cookbook': string
+  readonly 'field.chores': string
+  readonly 'field.tackle': string
+  readonly 'field.cast': string
+  readonly 'field.caught': string
+  readonly 'field.castMiss': string
+  readonly 'field.castWait': string
+  readonly 'field.castHook': string
+  readonly 'field.castStart': string
+  readonly 'field.castLeft': string
+  readonly 'field.castKeys': string
+  readonly 'field.castPulse': string
+  readonly 'field.castReload': string
+  readonly 'field.castReady': string
+  readonly 'field.castLimit': string
+  readonly 'field.noPole': string
+  readonly 'field.noHoe': string
+  readonly 'field.ponds': string
+  readonly 'field.fishNames': string
+  readonly 'field.kitchenNames': string
+  readonly 'field.firstDish': string
+  readonly 'field.dishBonus': string
+  readonly 'field.workTools': string
+  readonly 'field.lockReel': string
+  readonly 'field.cook': string
+  readonly 'field.taste': string
+  readonly 'field.eatPlate': string
+  readonly 'field.onPlate': string
+  readonly 'field.buyCard': string
+  readonly 'field.jobAction': string
+  readonly 'field.takeGift': string
+  readonly 'field.jointHelp': string
+  readonly 'field.jointName': string
+  readonly 'field.jobTitles': string
+  readonly 'field.jobReady': string
+  readonly 'field.jobDone': string
+  readonly 'field.jobVisit': string
+  readonly 'field.jobStart': string
+  readonly 'field.anglerClues': string
+  readonly 'field.growClues': string
+  readonly 'field.chefClues': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

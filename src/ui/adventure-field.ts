@@ -408,6 +408,10 @@ export class AdventureField {
     return this.view?.walk(path)
   }
 
+  /** Keep the fishing clock on the transport owned by this field. */
+  fishClock(signal: AbortSignal): Promise<import('../types/pastimes.js').SongClock> {
+    return this.preferences.fishClock(signal)
+  }
   /** Cancel pending resource loads and release the entire scene on navigation. */
   dispose(): void {
     this.chart.close()

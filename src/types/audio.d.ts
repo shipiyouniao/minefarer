@@ -90,6 +90,7 @@ export interface SoundEffects {
 }
 
 export interface Soundtrack {
+  readonly float: string
   readonly woodland: string
   readonly reedbank: string
   readonly battle: string

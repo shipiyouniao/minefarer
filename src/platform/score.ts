@@ -80,6 +80,59 @@ export class Score {
     }
     return pending
   }
+  /** Use the sound device as the judge. A silent game still freezes on tab changes. */
+  async fishClock(signal: AbortSignal): Promise<import('../types/pastimes.js').SongClock> {
+    this.start()
+    const ctx = this.context,
+      bus = this.level
+    if (ctx && bus && this.bank && this.volume) {
+      const sample = await this.buffer(ctx, this.bank.float).catch(() => null)
+      if (sample && !signal.aborted && !this.signal.aborted && ctx.state === 'running') {
+        this.loading++
+        const ambient = this.active?.bus.gain,
+          now = ctx.currentTime,
+          when = now + 0.07
+        ambient?.cancelScheduledValues(now)
+        ambient?.setTargetAtTime(0, now, 0.025)
+        const src = ctx.createBufferSource()
+        src.buffer = sample
+        src.loop = true
+        src.loopStart = 0.25
+        src.loopEnd = 32.25
+        src.connect(bus)
+        src.start(when, src.loopStart)
+        let closed = false
+        /** Reopen the scene mix only once, including cancellation during a struggle. */
+        const stop = (): void => {
+          if (closed) return
+          closed = true
+          signal.removeEventListener('abort', stop)
+          src.stop()
+          src.disconnect()
+          if (this.signal.aborted) return
+          if (this.active?.name === this.name) ambient?.setTargetAtTime(1, ctx.currentTime, 0.1)
+          else void this.play()
+        }
+        signal.addEventListener('abort', stop, { once: true })
+        return { elapsed: () => Math.max(0, (ctx.currentTime - when) * 1000), stop }
+      }
+    }
+    let base = performance.now(),
+      paused = document.hidden ? base : null
+    /** Subtract only time actually spent in the background. */
+    const visibility = (): void => {
+      if (document.hidden) paused ??= performance.now()
+      else if (paused !== null) {
+        base += performance.now() - paused
+        paused = null
+      }
+    }
+    document.addEventListener('visibilitychange', visibility, { signal })
+    return {
+      elapsed: () => (paused ?? performance.now()) - base,
+      stop: () => document.removeEventListener('visibilitychange', visibility),
+    }
+  }
   /** Resolve a new cue first. Old requests cannot displace a newer selection. */
   private async play(): Promise<void> {
     const ctx = this.context,

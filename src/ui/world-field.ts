@@ -16,6 +16,8 @@ import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
 import { buildingName, counterName } from './town.js'
+import { waters } from '../game/pastimes.js'
+import { label } from './trade-copy.js'
 import { bearings } from './world-objectives.js'
 import { message } from '../i18n.js'
 import { storyField } from './story-field.js'
@@ -587,6 +589,23 @@ export class WorldField {
             number: 0,
             bridge: { vertical: true },
           }
+    }
+    for (const s of waters) {
+      const i = s.cell,
+        tile = tiles[i]
+      if (!tile || !this.visible[i]) continue
+      const name = label(l, s.id)
+      tiles[i] = { ...tile, icon: 'angling', heading: s.facing, title: name }
+      points.push({
+        id: 'pool-' + s.id,
+        name,
+        x: tile.x,
+        z: tile.z,
+        camp: false,
+        unlocked: true,
+        current: trail.position === i,
+        goal: i,
+      })
     }
     this.population ??= new Ecology(this.land, trail.wildlife)
     if (scene.id !== 'awakening')

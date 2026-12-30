@@ -7,6 +7,7 @@ import { clamp } from './geometry.mjs'
 export { openTitle } from './title.mjs'
 export { openBoards } from './table.mjs'
 export const soundtrack = {
+  float: new URL('./float.mp3', import.meta.url).href,
   woodland: new URL('./riverbank.mp3', import.meta.url).href,
   reedbank: new URL('./meadow.mp3', import.meta.url).href,
   battle: new URL('./redoubt.mp3', import.meta.url).href,

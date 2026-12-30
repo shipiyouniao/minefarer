@@ -9,6 +9,7 @@ export interface Gear {
 export type Dispatch = 'letter' | 'returned' | 'mail' | 'supper'
 export type Letter = Dispatch | 'missed' | 'late' | 'slept'
 export interface Adventurer {
+  readonly pastimes?: import('./pastimes.js').Pastimes
   readonly letter?: Letter
   readonly house?: import('./town.js').House
   readonly bestiary?: readonly number[]

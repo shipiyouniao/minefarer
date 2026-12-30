@@ -1,6 +1,7 @@
 import { TOMA_CAMP_CELL } from '../game/rail-story.js'
 import { buildings } from '../game/towns.js'
 import { dispatchCart, departPass } from '../game/post-cart.js'
+import { pastime } from '../game/pastimes.js'
 import { monsterXP } from '../game/adventurer.js'
 import type { Skirmish } from '../game/wildlife.js'
 import type { Passage } from '../types/countryside.js'
@@ -237,6 +238,25 @@ export class StorySession {
     return this.current.health
   }
 
+  /** Consume the meal and heal the currently active scene in the same checkpoint. */
+  serve(dish: import('../types/pastimes.js').Dish): boolean {
+    if (this.current && this.current.phase !== 'exploring') return false
+    const progress = this.camp.story
+    const life = this.current?.health ?? progress.trail?.health ?? 3
+    if (!progress.trail || life >= 3) return false
+    const trail = { ...progress.trail, health: life }
+    const result = pastime({ ...progress, trail }, 0, { type: 'serve', dish })
+    if (!result) return false
+    const next = this.current ? { ...this.current, health: life + 1 } : null
+    this.camp.saveStory({
+      ...progress,
+      hero: result.hero,
+      trail: { ...trail, health: life + 1 },
+      ...(next ? { world: checkpointStory(next) } : {}),
+    })
+    this.current = next
+    return true
+  }
   /** Outdoor progress and one-time rewards share the same write as the current hearts. */
   saveTrail(memory: import('../types/story.js').TrailMemory, reward = 0): void {
     const progress = this.camp.story

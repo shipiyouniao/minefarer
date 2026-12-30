@@ -1,3 +1,4 @@
+import { tradeFolio } from './trade-folio.js'
 import { surveyXP } from '../game/adventurer.js'
 import { message, translations } from '../i18n.js'
 import { beastHealth, species as roster } from '../game/ecology.js'
@@ -95,7 +96,7 @@ export function bestiary(
   const headings = [message(l, 'field.wildChapter'), message(l, 'field.riverChapter')]
   const missing = message(l, 'field.silhouette')
   book.innerHTML = `<form method="dialog">
- <header><h2 id="bestiary-heading">${message(l, 'field.codex')}</h2><strong>${message(l, 'field.bestiary')}</strong><span>${message(l, 'field.catalogue')} <b data-total>${seen.length} / ${all.length}</b></span><button aria-label="${translations[l].close}">×</button></header>
+ <header><h2 id="bestiary-heading">${message(l, 'field.codex')}</h2><select aria-label="${message(l, 'field.codex')}"><option>${message(l, 'field.bestiary')}</option><option>${message(l, 'field.chores')}</option><option>${message(l, 'field.fishing')}</option><option>${message(l, 'field.cookbook')}</option></select><span>${message(l, 'field.catalogue')} <b data-total>${seen.length} / ${all.length}</b></span><button aria-label="${translations[l].close}">×</button></header>
  <div class="pages"><div class="folio"><nav aria-label="${message(l, 'field.bestiary')}"></nav><div class="contents"></div></div>
  <article class="folio"><div class="specimen-model"><button type="button" aria-label="${message(l, 'field.turnLeft')}">↶</button><button type="button" aria-label="${message(l, 'field.turnRight')}">↷</button></div><section aria-live="polite"></section></article></div>
  </form>`
@@ -161,6 +162,7 @@ export function bestiary(
   /** Keep the selection per chapter. The first unlocked entry is the default landing. */
   const chapter = (i: number): void => {
     const pages = chapters[i]!
+    last = i
     for (const [j, tab] of tabs.querySelectorAll('button').entries())
       tab.setAttribute('aria-pressed', String(i === j))
     list.replaceChildren()
@@ -200,6 +202,19 @@ export function bestiary(
     button.innerHTML = `<strong>${chapterNames[i]}</strong><small>${items.filter((k) => seen.includes(k)).length} / ${items.length}</small>`
     button.onclick = () => chapter(i)
     tabs.append(button)
+  }
+  const category = book.querySelector('select')!
+  let last = 0
+  category.onchange = () => {
+    const kind = category.selectedIndex
+    book.classList.toggle('trade-folio', !!kind)
+    if (!kind) {
+      book.querySelector('[data-total]')!.textContent = seen.length + ' / ' + all.length
+      chapter(last)
+      return
+    }
+    if (field.active) field.portrait(null, hero?.worn ?? [])
+    tradeFolio(book, l, kind, hero?.pastimes)
   }
   root.append(book)
   showFieldSheet(book, () => {
