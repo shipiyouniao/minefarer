@@ -75,26 +75,71 @@ async function mark(page, index, touch) {
   await cdp.detach()
 }
 
+/** A device without WebGL must still have a visible, playable tactical board. */
+async function flatEncounter(page) {
+  const fallback = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 390, height: 720 },
+    reducedMotion: 'reduce',
+    storageState: await page.context().storageState(),
+  })
+  try {
+    await fallback.addInitScript(() => {
+      Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
+    })
+    await fallback.goto(page.url())
+    await fallback.locator('.field-tools small').waitFor()
+    await fallback.locator('.wild-track').press('Enter')
+    await fallback.locator('[data-move="begin"]').tap()
+    const grid = fallback.locator('.wild-grid')
+    await grid.waitFor()
+    assert.equal(await fallback.locator('.wild-ground canvas').count(), 0)
+    assert.ok((await grid.boundingBox()).width > 240)
+    const cell = grid.locator('[data-wild-cell="12"]')
+    await fallback.locator('[data-move="flag"]').tap()
+    await cell.tap()
+    assert.ok(await cell.evaluate((el) => el.classList.contains('flag')))
+    await fallback.locator('[data-move="leave"]').tap()
+    assert.equal(await fallback.locator('.wild-battle').count(), 0)
+  } finally {
+    await fallback.close()
+  }
+}
+
 /** Exercise keyboard entry, immediate re-entry after retreat, and settlement on the first trail. */
 async function encounter(page, language, width, touch) {
   const track = page.locator('.wild-track')
   const panel = page.locator('dialog.wild-battle[open]')
   const move = (name) => panel.locator(`[data-move="${name}"]`)
+  const surface = panel.locator('.wild-ground.rendered canvas').first()
 
   await track.press('Enter')
   await move('begin').press('Enter')
+  const arena = await surface.evaluateHandle((canvas) => canvas.getContext('webgl2'))
   await page.keyboard.press('Escape')
+  assert.ok(await arena.evaluate((gl) => gl.isContextLost()))
+  await arena.dispose()
   await track.press('Enter')
   await move('begin').press('Enter')
   assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await surface.waitFor()
   await page.screenshot({
     path: `.native/story-lesson-screenshots/${language}-${width}-encounter.png`,
   })
-  for (const command of ['trick', 'dodge', 'strike', 'trick', 'dodge', 'strike']) {
-    if (touch) await move(command).tap()
-    else await move(command).press('Enter')
-  }
-  assert.equal(await panel.locator('button').count(), 1)
+  const cell = (i) => panel.locator('[data-wild-cell="' + i + '"]')
+  assert.equal(await move('attack').isDisabled(), true)
+  await cell(12).press('f')
+  await cell(20).press('f')
+  assert.ok(await cell(13).evaluate((el) => el.classList.contains('open')))
+  await cell(11).press('Enter')
+  await move('end').press('Enter')
+  await cell(10).press('Enter')
+  await cell(9).press('Enter')
+  await cell(2).press('Enter')
+  await move('end').press('Enter')
+  if (touch) await move('attack').tap()
+  else await move('attack').press('Enter')
+  assert.equal(await panel.locator('.wild-grid button:enabled').count(), 0)
   await move('leave').press('Enter')
   assert.equal(await track.count(), 0)
   await page.reload()
@@ -167,6 +212,7 @@ try {
     await page.locator('[data-story-scene="trail"]').waitFor()
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
+    if (language === 'en') await flatEncounter(page)
     await encounter(page, language, width, touch)
     assert.deepEqual(errors, [])
     await page.close()

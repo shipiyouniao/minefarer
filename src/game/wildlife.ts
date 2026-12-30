@@ -1,5 +1,9 @@
 import type { CharacterSheet } from '../types/adventurer.js'
-import type { Contact, Den, Tactic, Tell } from '../types/wildlife.js'
+import { generateBattle } from './battle-arena.js'
+import { adjacentSteps } from './variant-board.js'
+import { act, chordTargets, neighbors } from './engine.js'
+import type { Game } from '../types/game.js'
+import type { Contact, Den, WildPlan, WildBlock } from '../types/wildlife.js'
 import { hike } from './countryside.js'
 import { index, width } from './wild-country.js'
 import { monsterXP } from './adventurer.js'
@@ -48,103 +52,177 @@ export function pursue(
   return { den, route: path }
 }
 
-/** A skirmish has no clock. Stamina limits evasion and telling the foe's next move is free. */
+/** Small arenas use the same generator and public-clue solver as the guardian battles. */
 export class Skirmish {
   readonly maxLife: number
   readonly maxFoe: number
   readonly xp: number
   readonly supplies: number
-  readonly maxStamina: number
-  life: number
-  hp: number
-  stamina: number
-  tell: Tell
-  left = true
-  dealt = 0
-  taken = 0
-  private tide = 0
-
+  readonly budget: number
   readonly den: Den
   readonly stats: CharacterSheet
-  /** The player's worn gear affects strike, armor and stamina independently. */
+  readonly enemy: number
+  readonly lamp: number
+  readonly walls: readonly number[]
+  readonly scorched = new Set<number>()
+  game: Game
+  player: number
+  life: number
+  hp: number
+  points: number
+  turn = 1
+  dealt = 0
+  taken = 0
+  struck = false
+  exposed = false
+  targets: number[] = []
+  flash: readonly number[] = []
+  /** Worn gear improves melee, incoming damage and the distance that can be covered per turn. */
   constructor(den: Den, stats: CharacterSheet) {
     this.den = den
     this.stats = stats
     this.maxLife = this.life = 13 + stats.level * 2
     this.maxFoe = this.hp = 10 + den.level * 3
-    this.maxStamina = this.stamina = stats.speed
+    this.budget = this.points = Math.min(6, 2 + stats.speed)
     this.xp = monsterXP(42 + den.level * 3, den.level, stats.level)
     this.supplies = 9 + den.level * 3
-    this.tell =
-      den.beast === 'fox'
-        ? 'listen'
-        : den.beast === 'stag'
-          ? 'shell'
-          : den.beast === 'ray'
-            ? 'left'
-            : 'glow'
+    const width = den.level >= 9 ? 8 : 7
+    const board = generateBattle({ width, height: width, mines: width + 1 }, den.home, 1)
+    this.game = board.game
+    this.player = board.entrance
+    this.enemy = board.boss
+    this.lamp = den.beast === 'moth' ? board.objectives[0]! : -1
+    this.walls = board.walls
+    this.announce()
   }
 
-  /** There is no damage roll. The prompt always describes the next exchange. */
-  act(move: Tactic): boolean {
-    if (!this.life || !this.hp || (move === 'dodge' && !this.stamina)) return false
-    const { beast, level } = this.den
-    const dodge = move === 'dodge',
-      hit = move === 'strike',
-      trick = move === 'trick'
-    this.stamina = Math.min(this.maxStamina, this.stamina + (dodge ? -1 : 1))
-    const power = this.stats.attack,
-      danger = Math.max(2, 4 + level - this.stats.armor)
-    let deal = hit ? power : 0,
-      harm = 0
-    const tell = this.tell
-    if (tell === 'winded') {
-      deal *= 2
-      this.tell =
-        beast === 'fox' ? 'listen' : beast === 'stag' ? 'shell' : beast === 'ray' ? 'right' : 'glow'
-    } else if (beast === 'fox') {
-      if (tell === 'listen') {
-        // Throw a pebble to draw a pounce away from the traveler.
-        this.tell = trick ? 'winded' : 'leap'
-      } else {
-        harm = dodge ? 0 : danger * 2
-        this.tell = dodge ? 'winded' : 'listen'
+  /** Attack lanes stay frozen until the player ends the turn. */
+  private announce(): void {
+    const { player, turn, game, den } = this
+    const w = game.config.width
+    this.targets = game.cells.flatMap((_, i) => {
+      if (this.walls.includes(i)) return []
+      const dx = (i % w) - (player % w),
+        dz = Math.floor(i / w) - Math.floor(player / w)
+      const hit =
+        den.beast === 'stag'
+          ? turn % 2
+            ? dz === 0
+            : dx === 0
+          : den.beast === 'fox'
+            ? Math.abs(dx) + Math.abs(dz) <= 1
+            : den.beast === 'ray'
+              ? Math.abs(turn % 2 ? dx : dz) <= 1
+              : Math.abs(dx) === Math.abs(dz)
+      return hit ? [i] : []
+    })
+  }
+
+  /** Route to the last open tile before digging. No path or cost can inspect hidden mines. */
+  private path(target: number): number[] | null {
+    const queue = [this.player],
+      parents = new Map([[this.player, this.player]])
+    for (const i of queue) {
+      if (i === target) {
+        const route = [i]
+        while (route[0] !== this.player) route.unshift(parents.get(route[0]!)!)
+        return route
       }
-    } else if (beast === 'stag') {
-      if (tell === 'shell') {
-        deal = 0
-        harm = hit ? danger : 0
-        this.tell = trick ? 'charge' : 'shell'
-      } else {
-        harm = dodge ? 0 : danger * 2
-        this.tell = dodge ? 'winded' : 'shell'
-      }
-    } else if (beast === 'ray') {
-      // A change of bank persists. Dodge evades one hit but leaves the traveler in the same lane.
-      if (trick) this.left = !this.left
-      if (tell === 'dive') {
-        harm = dodge ? 0 : danger * 2
-        this.tell = dodge ? 'winded' : 'left'
-        this.tide = 0
-      } else {
-        if (!dodge && this.left === (tell === 'left')) harm = danger
-        this.tell = ++this.tide === 3 ? 'dive' : this.tide === 2 ? 'right' : 'left'
-      }
-    } else {
-      // Attacking a veiled moth heals it. Reflect the flash with a lantern to expose it.
-      if (tell === 'veil') {
-        deal = hit ? -Math.min(power, this.maxFoe - this.hp) : 0
-        harm = dodge ? 0 : danger
-        this.tell = 'glow'
-      } else {
-        harm = trick ? 0 : danger
-        this.tell = trick ? 'winded' : 'veil'
+      for (const j of adjacentSteps(this.game, i)) {
+        if (parents.has(j) || this.walls.includes(j)) continue
+        if (j !== target && this.game.cells[j]!.visibility !== 'revealed') continue
+        parents.set(j, i)
+        queue.push(j)
       }
     }
-    this.dealt = Math.min(this.hp, deal)
-    this.hp -= this.dealt
-    this.taken = this.hp ? Math.min(this.life, harm) : 0
-    this.life -= this.taken
+    return null
+  }
+
+  /** Direct clicks share one planning rule with the keyboard and the melee shortcut. */
+  plan(i: number, secondary = false): WildPlan | WildBlock {
+    if (!this.life || !this.hp) return 'over'
+    const cell = this.game.cells[i]
+    const base = { target: i, cost: 0, path: [this.player] }
+    if (i === -1) return { ...base, action: 'end' }
+    if (i === this.enemy && !secondary) {
+      if (!adjacentSteps(this.game, this.player).includes(i)) return 'range'
+      if (this.den.beast === 'moth' && !this.exposed) return 'glow'
+      if (this.den.beast === 'stag' && !this.exposed) return 'shell'
+      if (this.struck) return 'spent'
+      return this.points < 2 ? 'points' : { ...base, action: 'attack', cost: 2 }
+    }
+    if (!cell || this.walls.includes(i) || this.scorched.has(i)) return 'approach'
+    if (secondary && cell.visibility !== 'revealed') return { ...base, action: 'flag' }
+    if (secondary) {
+      return chordTargets(this.game, i).some((j) => !this.walls.includes(j))
+        ? { ...base, action: 'chord' }
+        : 'flags'
+    }
+    if (cell.visibility === 'flagged' || i === this.player) return 'approach'
+    const path = this.path(i)
+    if (!path) return 'approach'
+    if (path.length - 1 > this.points) return 'points'
+    return {
+      ...base,
+      path,
+      action: cell.visibility === 'hidden' ? 'open' : 'step',
+      cost: path.length - 1,
+    }
+  }
+
+  /** Resolve a mine once and leave its flag in place. Blank floods never pass through the foe. */
+  private dig(indices: readonly number[]): void {
+    const cells = [...this.game.cells]
+    const queue = [...indices]
+    for (const i of queue) {
+      const c = cells[i]!
+      if (this.walls.includes(i) || c.visibility !== 'hidden') continue
+      if (c.mine) {
+        this.scorched.add(i)
+        cells[i] = { ...c, visibility: 'flagged' }
+        this.taken = Math.min(this.life, 5 + Math.floor(this.den.level / 2))
+        this.life -= this.taken
+        break
+      }
+      cells[i] = { ...c, visibility: 'revealed' }
+      if (!c.adjacent) queue.push(...neighbors(this.game.config, i))
+    }
+    this.game = { ...this.game, cells }
+  }
+
+  /** Commit only after arrival. A missed fox pounce doubles the next strike. */
+  act(i: number, secondary = false): boolean {
+    const order = this.plan(i, secondary)
+    if (typeof order === 'string') return false
+    this.flash = []
+    this.dealt = this.taken = 0
+    this.points -= order.cost
+    if (order.action === 'end') {
+      this.flash = this.targets
+      const hit = this.targets.includes(this.player)
+      const species = this.den.beast
+      if (hit) {
+        const danger = 4 + this.den.level + (species === 'fox' ? 2 : 0)
+        this.taken = Math.min(this.life, Math.max(1, danger - this.stats.armor))
+        this.life -= this.taken
+      }
+      if (species === 'stag' || species === 'fox') this.exposed = !hit
+      this.turn++
+      this.struck = false
+      this.points = this.budget
+      this.announce()
+    } else if (order.action === 'attack') {
+      const bonus = this.exposed && this.den.beast !== 'moth'
+      this.dealt = Math.min(this.hp, this.stats.attack * (bonus ? 2 : 1))
+      this.hp -= this.dealt
+      this.struck = true
+    } else if (order.action === 'flag') this.game = act(this.game, { type: 'flag', index: i })
+    else if (order.action === 'chord') this.dig(chordTargets(this.game, i))
+    else {
+      if (order.action === 'open') this.dig([i])
+      this.player = this.scorched.has(i) ? order.path.at(-2)! : i
+      if (order.path.includes(this.lamp)) this.exposed = true
+    }
     return true
   }
 }

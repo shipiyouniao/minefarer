@@ -100,6 +100,7 @@ export interface BattleProjection {
   readonly orders?: readonly (readonly [number, number])[]
 }
 export interface FieldFrame {
+  readonly wild?: import('./wildlife.js').WildProjection
   readonly battle?: BattleProjection
   readonly collision?: number
   readonly convoy?: boolean
@@ -139,7 +140,7 @@ export interface Field {
   walk(path: readonly number[]): Promise<void>
   portrait(slot: HTMLElement | null, worn: readonly string[]): void
   turnPortrait(direction: number): void
-  clash(state: import('./wildlife.js').Clash | null): void
+  clash(state: import('./wildlife.js').Contact | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void
   survey(

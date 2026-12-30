@@ -93,30 +93,11 @@ export interface MessageCatalog {
   readonly 'field.stag': string
   readonly 'field.ray': string
   readonly 'field.moth': string
-  readonly 'field.hitFoe': string
-  readonly 'field.dodge': string
   readonly 'field.leaveFoe': string
   readonly 'field.closeFoe': string
-  readonly 'field.lureFox': string
-  readonly 'field.baitStag': string
-  readonly 'field.swapBank': string
-  readonly 'field.mirrorMoth': string
   readonly 'field.hunter': string
   readonly 'field.shyStag': string
   readonly 'field.currentRay': string
-  readonly 'field.shyMoth': string
-  readonly 'field.listen': string
-  readonly 'field.leap': string
-  readonly 'field.shell': string
-  readonly 'field.charge': string
-  readonly 'field.rayLeft': string
-  readonly 'field.rayRight': string
-  readonly 'field.bankLeft': string
-  readonly 'field.bankRight': string
-  readonly 'field.dive': string
-  readonly 'field.glow': string
-  readonly 'field.veil': string
-  readonly 'field.winded': string
   readonly 'field.foeDown': string
   readonly 'field.heroDown': string
   readonly 'field.foeStats': string
@@ -124,7 +105,27 @@ export interface MessageCatalog {
   readonly 'field.wildLife': string
   readonly 'field.track': string
   readonly 'field.readyFoe': string
-  readonly 'field.feint': string
+  readonly 'field.wildStep': string
+  readonly 'field.wildStag': string
+  readonly 'field.wildFox': string
+  readonly 'field.wildRay': string
+  readonly 'field.wildMoth': string
+  readonly 'field.wildLit': string
+  readonly 'field.wildRange': string
+  readonly 'field.wildSpent': string
+  readonly 'field.wildPath': string
+  readonly 'field.wildDanger': string
+  readonly 'field.wildLamp': string
+  readonly 'field.wildFlag': string
+  readonly 'field.wildRetreat': string
+  readonly 'field.wildCovered': string
+  readonly 'field.wildTile': string
+  readonly 'field.wildHere': string
+  readonly 'field.wildLearn': string
+  readonly 'field.wildBreak': string
+  readonly 'field.wildMine': string
+  readonly 'field.wildSafe': string
+  readonly 'field.shyMoth': string
   readonly 'field.loading': string
   readonly 'field.quickSpan': string
   readonly 'field.spanHelp': string

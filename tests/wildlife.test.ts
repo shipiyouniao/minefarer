@@ -9,7 +9,9 @@ import { MemoryStorage } from './helpers.js'
 import { StorySession } from '../src/application/story-session.js'
 import { CampSession } from '../src/application/camp-session.js'
 import { width, valley } from '../src/game/wild-country.js'
-import type { Den, Tactic } from '../src/types/wildlife.js'
+import { solveBattle } from '../src/game/battle-arena.js'
+import { adjacentSteps } from '../src/game/variant-board.js'
+import type { Den } from '../src/types/wildlife.js'
 
 const base = character({ completed: [] })
 
@@ -42,56 +44,107 @@ test('pursuit respects slow walking, lanes, walls and a bounded leash', () => {
   }
 })
 
+/** Walk through cells proved safe by the same clue solver used for boss arena validation. */
 function win(d: Den): Skirmish {
-  const battle = new Skirmish(d, base)
-  for (let i = 0; i < 60 && battle.hp; i++) {
-    const t = battle.tell
-    let move: Tactic = 'trick'
-    if (t === 'winded') move = 'strike'
-    if (t === 'charge' || t === 'dive') move = 'dodge'
-    if ((t === 'left' || t === 'right') && battle.left !== (t === 'left')) move = 'strike'
-    assert.ok(battle.act(move))
+  const b = new Skirmish(
+    d,
+    character({
+      completed: [],
+      hero: { combatXP: (d.level - 1) * (78 + 6 * d.level), forged: [], worn: [] },
+    }),
+  )
+  const solved = solveBattle(b.game, b.walls, b.player)
+  for (let turn = 0; turn < 90 && b.hp > 0; turn++) {
+    const destination = b.lamp >= 0 && !b.exposed ? b.lamp : b.enemy
+    const distance = new Map([[destination, 0]])
+    const queue = [destination]
+    for (const i of queue)
+      for (const n of adjacentSteps(b.game, i)) {
+        if (distance.has(n) || solved.cells[n]!.visibility !== 'revealed') continue
+        distance.set(n, distance.get(i)! + 1)
+        queue.push(n)
+      }
+    for (let k = 0; k < 6; k++) {
+      if (typeof b.plan(b.enemy) !== 'string') {
+        assert.ok(b.act(b.enemy))
+        if (!b.hp) break
+      }
+      if (b.player === b.lamp && destination === b.lamp) break
+      const best = adjacentSteps(b.game, b.player).find(
+        (n) => distance.get(n) === distance.get(b.player)! - 1,
+      )
+      if (best === undefined || !distance.get(best) || b.points <= 1) break
+      assert.ok(b.act(best))
+    }
+    if (!b.hp) break
+    if (b.targets.includes(b.player)) {
+      const safe = [...distance.keys()].filter(
+        (i) => i !== b.enemy && !b.targets.includes(i) && typeof b.plan(i) !== 'string',
+      )
+      if (safe.length) assert.ok(b.act(safe[0]!))
+    }
+    assert.ok(b.act(-1), d.beast)
   }
-  assert.equal(battle.hp, 0)
-  assert.equal(battle.life, battle.maxLife)
-  assert.ok(!battle.act('strike'))
-  return battle
+  assert.equal(b.hp, 0, d.beast + ' ' + d.home)
+  assert.ok(!b.act(-1))
+  return b
 }
 
-test('every animal can be countered, though blindly striking breaks against shells and heals a veiled moth', () => {
-  for (const d of dens) win(d)
-  const a = new Skirmish(dens[0]!, base)
-  a.act('strike')
-  assert.equal(a.dealt, 0)
-  assert.ok(a.taken > 0)
-  const b = new Skirmish(
-    dens.find((d) => d.beast === 'moth')!,
-    base,
-  )
-  b.act('strike')
-  b.act('strike')
-  assert.equal(b.hp, b.maxFoe)
+test('all dens use solvable guardian minefields and require real contact for a strike', () => {
+  for (const d of dens) {
+    const b = new Skirmish(d, base)
+    assert.ok(b.game.cells.some((c) => c.visibility === 'hidden' && c.mine))
+    assert.equal(b.plan(b.enemy), 'range')
+    assert.ok(!b.act(b.enemy))
+    assert.ok(!b.act(b.player))
+    assert.ok(!b.act(999))
+    const won = win(d)
+    assert.ok(won.turn > 1)
+    assert.ok(won.exposed || d.beast === 'ray')
+  }
 })
-test('equipped gear changes combat values and exhausted dodges leave the turn untouched', () => {
+
+test('the forecast freezes through movement, flags and quick opening, and AP limits walking', () => {
+  const b = new Skirmish(dens[0]!, base)
+  const danger = b.targets
+  assert.ok(b.act(12, true))
+  assert.ok(b.act(20, true))
+  assert.equal(b.points, 4)
+  assert.equal(b.game.cells[13]?.visibility, 'revealed')
+  assert.ok(b.act(11))
+  assert.equal(b.player, 11)
+  assert.equal(b.points, 1)
+  assert.equal(b.plan(25), 'points')
+  assert.deepEqual(b.targets, danger)
+  assert.ok(b.act(-1))
+  assert.ok(b.exposed)
+  assert.equal(b.life, b.maxLife)
+  assert.ok(b.act(10) && b.act(9) && b.act(b.enemy))
+  assert.equal(b.dealt, 2 * base.attack)
+  assert.ok(!b.act(b.enemy))
+  assert.ok(b.act(-1))
+  assert.equal(b.taken, 0)
+  assert.ok(b.act(-1))
+  assert.ok(b.taken > 0)
+  assert.equal(b.plan(b.enemy), 'shell')
+})
+
+test('boots add AP, armor reduces incoming hits, and triggering a mine locks its flag', () => {
   const hero = character({
     completed: [],
     hero: { combatXP: 0, forged: ['knife', 'coat', 'shoes'], worn: ['knife', 'coat', 'shoes'] },
   })
   const d = dens[0]!,
-    battle = new Skirmish(d, hero),
-    unarmed = new Skirmish(d, base)
-  assert.equal(battle.stamina, unarmed.stamina + 1)
-  for (const b of [battle, unarmed]) b.act('strike')
-  assert.equal(battle.taken, unarmed.taken - 1)
-  for (let i = 0; i < battle.maxStamina; i++) assert.ok(battle.act('dodge'))
-  assert.equal(battle.stamina, 0)
-  assert.ok(!battle.act('dodge'))
-  assert.equal(battle.tell, 'shell')
-  assert.ok(battle.act('trick'))
-  assert.equal(battle.stamina, 1)
-  assert.ok(battle.act('dodge'))
-  assert.ok(battle.act('strike'))
-  assert.equal(battle.dealt, 2 * (base.attack + 2))
+    b = new Skirmish(d, hero),
+    plain = new Skirmish(d, base)
+  assert.equal(b.points, plain.points + 1)
+  for (const t of [b, plain]) t.act(-1)
+  assert.equal(b.taken, plain.taken - 1)
+  assert.ok(b.act(12))
+  assert.equal(b.player, 19)
+  assert.equal(b.game.cells[12]!.visibility, 'flagged')
+  assert.ok(!b.act(12, true))
+  assert.equal(b.taken, 5)
 })
 
 test('win, replay protection, XP, loss of a heart and a bounded den history persist through the repository', () => {
@@ -119,7 +172,7 @@ test('win, replay protection, XP, loss of a heart and a bounded den history pers
       .map((d) => d.home),
   )
   const loss = new Skirmish(den, base)
-  for (let i = 0; i < 6; i++) loss.act('strike')
+  for (let i = 0; i < 6; i++) loss.act(-1)
   const before = next.story.hero?.combatXP
   assert.ok(session.settleFight(loss))
   assert.ok(!session.settleFight(loss))
