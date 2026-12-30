@@ -125,13 +125,18 @@ export const zhMessages: MessageCatalog = {
     '芦湾商队只带 8 级以上的护卫过关。你现在是 {n} 级。接一份委托，或给图鉴添几页吧。',
   'field.think': '再想想',
   'field.irreversible': '车一开，今天的安排就定了。',
+  'field.waitLift': '我娘留了两碗面，趁热吃。等山上的路通了，帮我瞧瞧这封信成不成？',
+  'field.closeWindow': '过了关，就赶不上今晚这趟车了。',
+  'field.tomaSupper': '把碗放这个筐里。……怎么样？你这头一松手，我娘那头的饭车就上去了。',
+  'field.tomaMissed': '信还在吧？还我得了。招工的日子过了，背面倒还能画个轮子。',
+  'field.kitchenLate': '矿队把他背回来的。手上使不了劲，还非要替我揉面。你说说他。',
   'field.lastTrain': '最后一趟上山的车',
   'field.crossPass': '现在过关',
   'field.passRescue':
     '露米把耳朵贴在铁管上。「还有人敲呢。咱们先走的话，得等明天换班的矿工去接他了。」',
   'field.passCarry': '信还在你口袋里。现在走，山邮局的末班车就赶不上了。',
   'field.passReturn': '托马把信收回去了。过了关，今晚就赶不上他的邮车了。',
-  'field.passForgot': '露米拽住你的披风。「托马在坡道饭铺门口等你。现在过关，天黑前可回不来。」',
+  'field.passForgot': '露米拽住你的披风。「托马还在营地等你。现在过关，天黑前可回不来。」',
   'field.holdLetter':
     '「信呢？别急着塞给我，我娘刚出来。……上坡的车还剩一趟，你去山邮局问问。要是先推饭车，就找我娘。」',
   'field.backLetter': '「给我张白纸。信我不写了，我把样车画给他们看。」',
@@ -145,7 +150,7 @@ export const zhMessages: MessageCatalog = {
   'field.postQuestion':
     '邮差看了眼坡顶。「信能赶上船厂招工。你想好了？邮车上去，今晚的饭就得他娘挑上山。」',
   'field.foodQuestion':
-    '「几十份呢，真肯帮我推？」托马把手里的信折了一折。「饭车先上去，船厂的师傅可就走了。」',
+    '「几十份呢，真肯帮我推？」托马他娘掀起锅盖。「可饭车要是先上去，托马那封信就赶不上了。」',
   'field.giveLetter':
     '「能替我跑趟山邮局吗？我怕我娘一喊饭好了，我又舍不得走。……你要是愿意推车，咱们也能先去饭铺。」',
   'field.takeBack': '「想让我自己投？……行，把信给我吧。」',

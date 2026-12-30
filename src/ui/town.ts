@@ -79,6 +79,10 @@ export function conversation(
 ): string {
   switch (t) {
     case 'kitchen':
+      if (p.hero?.letter === 'mail') return message(l, 'field.mailResult')
+      if (p.hero?.letter === 'supper') return message(l, 'field.supperResult')
+      if (p.hero?.letter === 'missed') return message(l, 'field.noLetter')
+      if (p.hero?.letter === 'late') return message(l, 'field.kitchenLate')
       return p.facts?.includes('toma-rescued')
         ? message(l, 'field.kitchenAfter')
         : message(l, 'field.kitchenBefore')

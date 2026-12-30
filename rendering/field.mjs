@@ -349,6 +349,11 @@ export function createField(hooks, initial) {
     },
     draw(frame, options) {
       this.configure(options)
+      // Rebuilding the story root can detach an open bar without mutating its open attribute.
+      if (cue && !cue.isConnected) {
+        cue = null
+        scene.dramaticCue = null
+      }
       const same = scene.view?.id === frame.id
       if (!same || !frame.tiles[keyboard]) keyboard = null
       area = []

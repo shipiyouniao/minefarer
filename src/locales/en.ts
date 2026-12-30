@@ -146,6 +146,14 @@ export const enMessages: MessageCatalog = {
     'The Reedbank caravan hires guards from level 8. You’re level {n}. Take a request or record a new species.',
   'field.think': 'Not yet',
   'field.irreversible': 'Once the car leaves, today’s choice is final.',
+  'field.waitLift':
+    'Mum put aside two bowls of noodles. Dig in. When the pass opens, could you look over a letter for me?',
+  'field.closeWindow': 'Once you cross the pass, you’ll miss the last car tonight.',
+  'field.tomaSupper': 'Put your bowl in this basket. Now let go. See Mum’s cart go up?',
+  'field.tomaMissed':
+    'Still got my letter? I’ll take it back. They’ve hired someone by now. I can sketch a wheel on the back.',
+  'field.kitchenLate':
+    'The crew carried him back. He can barely grip a spoon and he still wants to knead the dough. Talk some sense into him, will you?',
   'field.lastTrain': 'Last car up the hill',
   'field.crossPass': 'Cross now',
   'field.passRescue':
@@ -154,7 +162,7 @@ export const enMessages: MessageCatalog = {
     'The letter is still in your pocket. Leave now and it will miss the last mail car.',
   'field.passReturn': 'Toma took back the letter. You won’t make his last mail car if you go on.',
   'field.passForgot':
-    'Lumi tugs at your cape. “Toma’s waiting by the lunch shop. Cross now and we won’t get back before dark.”',
+    'Lumi tugs at your cape. “Toma’s waiting back at camp. Cross now and we won’t get back before dark.”',
   'field.holdLetter':
     '“Still got the letter? Don’t wave it about. Mum’s here. Try the post office. If you want to take supper first, talk to her.”',
   'field.backLetter': '“Got a clean sheet? I’ll draw the cart for them instead.”',
@@ -171,7 +179,7 @@ export const enMessages: MessageCatalog = {
   'field.postQuestion':
     'The postman looks uphill. “The shipyard will get his letter in time. If I take the car, his mother carries supper up on foot. Still want me to go?”',
   'field.foodQuestion':
-    '“You’ll help me push? There are dozens of tins.” Toma folds his letter. “If supper goes first, the shipwright will have left.”',
+    '“You’ll help me push? There are dozens of tins.” His mother lifts a lid. “But if supper goes first, Toma’s letter won’t make it.”',
   'field.giveLetter':
     '“Will you take this to the post office? Once Mum calls me in to eat I’ll never leave. Unless you want to help push her cart first?”',
   'field.takeBack': '“You think I should post it myself? All right. Hand it over.”',

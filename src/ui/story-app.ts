@@ -1,4 +1,4 @@
-import { lastCart, tomaWork } from '../game/post-cart.js'
+import { lastCart, tomaAtCamp, tomaWork } from '../game/post-cart.js'
 import { cartOrder, confirmPass, tomaLine } from './post-cart.js'
 import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
@@ -1040,14 +1040,22 @@ export class StoryApp implements MountedGame {
   }
   /** Carry, return or dispatch the letter without changing the mineral rescue reward. */
   private async cart(move: import('../types/adventurer.js').Dispatch): Promise<void> {
-    if (!(await cartOrder(this.root, this.language, move)) || this.listeners.signal.aborted) return
+    const token = this.generation
+    if (
+      !(await cartOrder(this.root, this.language, move)) ||
+      token !== this.generation ||
+      this.listeners.signal.aborted
+    )
+      return
     if (!this.session.dispatchCart(move)) return
     this.render()
     travelNote(
       this.root,
       this.language,
       message(this.language, 'field.lastTrain'),
-      tomaLine(this.language, move),
+      move === 'supper'
+        ? message(this.language, 'field.supperResult')
+        : tomaLine(this.language, move),
     )
   }
 
@@ -1093,10 +1101,6 @@ export class StoryApp implements MountedGame {
         lastCart(p)
       ) {
         void this.cart(shop.trade === 'post' ? 'mail' : 'supper')
-        return
-      }
-      if (letter && shop.trade === 'kitchen' && letter !== 'letter') {
-        travelNote(this.root, l, counterName(l, shop), tomaLine(l, letter))
         return
       }
       if (shop.trade === 'boatshop' && tomaWork(p) === 'shipyard') {
@@ -1153,7 +1157,12 @@ export class StoryApp implements MountedGame {
     } else if (trail.safe(i)) {
       trail.position = i
       const link = this.world.district(i)
-      if (!link || link.to === 'reed-camp' || !this.session.arriveOnFoot(link, trail.checkpoint()))
+      if (
+        !link ||
+        (link.to === 'reed-camp' &&
+          !this.session.camp.story.facts?.includes('reed-camp-reached')) ||
+        !this.session.arriveOnFoot(link, trail.checkpoint())
+      )
         this.session.saveTrail(trail.checkpoint())
     }
     this.render()
@@ -1201,12 +1210,12 @@ export class StoryApp implements MountedGame {
       if (token !== this.generation) return
       this.moving = false
       const trail = this.world.exploration
-      const reward = trail.apply(approach)
       const link = this.world.district(approach.destination)
       if (link?.to === 'reed-camp' && !(await this.approvePass())) {
         if (!this.listeners.signal.aborted) this.render()
         return
       }
+      const reward = trail.apply(approach)
       if (
         !link ||
         link.to !== destination ||
@@ -1277,13 +1286,6 @@ export class StoryApp implements MountedGame {
     this.moving = false
     const before = trail.triggered.size
     const earned = trail.apply(a, a.action === 'chord' ? this.world.borderFlags(i) : 0)
-    let hitBorder = false
-    if (a.action === 'chord' && trail.position === i) {
-      const hp = this.session.revealFromTrail(this.world.border(i), trail.health)
-      hitBorder = hp < trail.health
-      if (hp === 0) trail.position = null
-      trail.health = hp || 3
-    }
     const waitingEnemy =
       animal && a.action === 'walk' && trail.position !== null && steps(i).includes(trail.position)
     const link =
@@ -1293,6 +1295,13 @@ export class StoryApp implements MountedGame {
     if (link?.to === 'reed-camp' && !(await this.approvePass())) {
       if (!this.listeners.signal.aborted) this.render()
       return
+    }
+    let hitBorder = false
+    if (a.action === 'chord' && trail.position === i) {
+      const hp = this.session.revealFromTrail(this.world.border(i), trail.health)
+      hitBorder = hp < trail.health
+      if (hp === 0) trail.position = null
+      trail.health = hp || 3
     }
     const arrived = !!link && this.session.arriveOnFoot(link, trail.checkpoint(), earned)
     if (arrived) {
@@ -1599,41 +1608,19 @@ export class StoryApp implements MountedGame {
       return
     }
 
-    if (
-      state.board.scene.id === 'camp' &&
-      index === TOMA_CAMP_CELL &&state.progress.hero?.letter!=='mail'&&
-      state.progress.facts?.includes('toma-rescued')
-    ) {
+    if (state.board.scene.id === 'camp' && index === TOMA_CAMP_CELL && tomaAtCamp(state.progress)) {
       const letter = state.progress.hero?.letter
-      if (
-        lastCart(state.progress) &&
-        !letter &&
-        !this.session.camp.stageProgress('quarry-rescue').scenes.includes('rail-camp')
-      ) {
-        this.signal.present(
-          this.root,
-          this.language,
-          'rail-camp',
-          railLines(this.language, 'rail-camp'),
-          state.loadout.profession,
-          () => {
-            this.session.camp.completeStageScene('quarry-rescue', 'rail-camp')
-            void this.cart('letter')
-          },
-        )
-        return
-      }
-      if (lastCart(state.progress) && (!letter || letter === 'letter' || letter === 'returned')) {
-        void this.cart(letter === 'letter' ? 'returned' : 'letter')
-        return
-      }
-      if (letter) {
+      if (!lastCart(state.progress)) {
         travelNote(
           this.root,
           this.language,
           message(this.language, 'rail.toma'),
-          tomaLine(this.language, letter),
+          letter ? tomaLine(this.language, letter) : message(this.language, 'field.waitLift'),
         )
+        return
+      }
+      if (letter || this.session.camp.stageProgress('quarry-rescue').scenes.includes('rail-camp')) {
+        void this.cart(letter === 'letter' ? 'returned' : 'letter')
         return
       }
       this.signal.present(
@@ -1644,9 +1631,10 @@ export class StoryApp implements MountedGame {
         state.loadout.profession,
         () => {
           this.session.camp.completeStageScene('quarry-rescue', 'rail-camp')
-          this.render()
+          void this.cart('letter')
         },
       )
+      return
     }
 
     if (state.board.scene.id === 'camp' && index === 51) this.performance.react('greet')
@@ -1835,7 +1823,7 @@ export class StoryApp implements MountedGame {
           )
         else if (map)
           this.questReveal(
-            message(this.language, 'story.map')+' · '+message(this.language,'field.paring'),
+            message(this.language, 'story.map') + ' · ' + message(this.language, 'field.paring'),
             message(this.language, 'story.map-received'),
           )
       } else this.session.checkpointDialogue(id, this.performance.currentBeat)

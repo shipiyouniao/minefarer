@@ -2,11 +2,17 @@ import type { StoryProgress } from '../types/story.js'
 import type { Letter, Dispatch } from '../types/adventurer.js'
 import { STARTER } from './adventurer.js'
 
+/** A sent application moves Toma to the shipyard in both maps and in camp pathfinding. */
+export function tomaAtCamp(p: StoryProgress): boolean {
+  return !!p.facts?.includes('toma-rescued') && p.hero?.letter !== 'mail'
+}
+
 /** Only a rescued passenger with a working lift can ask for the last seat. */
 export function lastCart(p: StoryProgress): boolean {
   return (
     !!p.facts?.includes('chapter-one-cleared') &&
-    p.facts.includes('toma-rescued') &&
+    tomaAtCamp(p) &&
+    (!p.hero?.letter || p.hero.letter === 'returned' || p.hero.letter === 'letter') &&
     !p.facts.includes('reed-camp-reached')
   )
 }

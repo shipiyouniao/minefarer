@@ -116,7 +116,23 @@ try {
     for (const chapter of [1, 2]) {
       await journal.locator('[data-chapter="' + chapter + '"]').tap()
       const rows = journal.locator('[data-species]')
-      assert.equal(await rows.count(), chapter === 1 ? 8 : 2)
+      // The crossing fixture includes a journal entry for the stag encountered on the trail.
+      assert.deepEqual(
+        await rows.evaluateAll((entries) => entries.map((row) => row.dataset.species)),
+        chapter === 1
+          ? [
+              'stag',
+              'hatchling',
+              'bastion',
+              'brood',
+              'mirror',
+              'magnetic',
+              'clock',
+              'echo',
+              'matrix',
+            ]
+          : ['tide', 'keelcrab'],
+      )
       for (const row of await rows.all()) {
         await row.tap()
         await journal.locator('.specimen-model button').last().tap()

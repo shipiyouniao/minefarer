@@ -1,3 +1,4 @@
+import { tomaAtCamp } from '../game/post-cart.js'
 import { atlasRegionForScene } from '../game/atlas-regions.js'
 import { boardZoomTemplate } from './board-zoom.js'
 import { raftImage } from './pressure-view.js'
@@ -124,12 +125,7 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
     label = signalCopy(language).nia
     content = niaImage()
     fieldIcon = 'resident'
-  } else if (
-    !run &&
-    camp.id === 'camp' &&
-    index === TOMA_CAMP_CELL &&
-    state.progress.hero?.letter!=='mail'&&state.progress.facts?.includes('toma-rescued')
-  ) {
+  } else if (!run && camp.id === 'camp' && index === TOMA_CAMP_CELL && tomaAtCamp(state.progress)) {
     label = message(language, 'rail.toma')
     content = tomaImage()
     fieldIcon = 'resident'

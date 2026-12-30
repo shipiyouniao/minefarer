@@ -121,6 +121,11 @@ export interface MessageCatalog {
   readonly 'field.valleyRank': string
   readonly 'field.think': string
   readonly 'field.irreversible': string
+  readonly 'field.waitLift': string
+  readonly 'field.closeWindow': string
+  readonly 'field.tomaSupper': string
+  readonly 'field.tomaMissed': string
+  readonly 'field.kitchenLate': string
   readonly 'field.lastTrain': string
   readonly 'field.crossPass': string
   readonly 'field.passRescue': string

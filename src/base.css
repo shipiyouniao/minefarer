@@ -265,7 +265,7 @@ dialog {
   max-height: calc(100dvh - 40px);
   box-shadow: 0 24px 100px #161e2630;
 }
-dialog:not(.dialogue-bar)::backdrop {
+dialog:where(:not(.dialogue-bar))::backdrop {
   background: #222d3145;
   backdrop-filter: blur(5px);
 }

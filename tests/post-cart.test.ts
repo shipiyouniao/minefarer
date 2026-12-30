@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Countryside, inDistrict } from '../src/game/countryside.js'
+import { buildings } from '../src/game/towns.js'
+import { Trail } from '../src/game/trail.js'
+import { campResidents } from '../src/game/regional-camps.js'
+import { TOMA_CAMP_CELL } from '../src/game/rail-story.js'
 import { departPass, dispatchCart, tomaWork, lastCart } from '../src/game/post-cart.js'
 import { StorySession } from '../src/application/story-session.js'
 import { CampSession } from '../src/application/camp-session.js'
@@ -49,4 +54,55 @@ test('a saved promise survives an inspection and seals on either physical or fas
     assert.ok(!resumed.dispatchCart('mail'))
     assert.equal(resumed.camp.story.hero?.letter, 'missed')
   }
+})
+
+test('the last car needs the right person, camp and counter even after restoring a slot', () => {
+  const land = new Countryside()
+  for (const move of ['mail', 'supper'] as const) {
+    const repo = new VariantRepository(new MemoryStorage())
+    const camp = readyChapterTwo(repo)
+    camp.saveStory({ ...camp.story, facts: [...camp.story.facts!, 'toma-rescued'] })
+    const session = new StorySession(camp)
+    assert.ok(!session.dispatchCart('letter'))
+    assert.ok(session.fastTravelCamp('camp'))
+    assert.ok(!session.dispatchCart('letter'))
+    assert.ok(session.moveCamp(TOMA_CAMP_CELL))
+    assert.ok(session.dispatchCart('letter'))
+    assert.ok(session.dispatchCart('returned'))
+    const back = new StorySession(new CampSession(repo))
+    assert.equal(back.camp.story.hero?.letter, 'returned')
+    assert.ok(back.dispatchCart('letter'))
+    assert.ok(!back.dispatchCart(move))
+    const shop = buildings.find((b) => b.trade === (move === 'mail' ? 'post' : 'kitchen'))!
+    back.saveTrail({ ...new Trail(land).checkpoint(), position: shop.counters[0]!.service })
+    assert.ok(!back.dispatchCart('returned'))
+    assert.ok(!back.dispatchCart(move === 'mail' ? 'supper' : 'mail'))
+    assert.ok(back.dispatchCart(move))
+    const fresh = new StorySession(new CampSession(repo))
+    assert.equal(fresh.camp.story.hero?.letter, move)
+    assert.equal(lastCart(fresh.camp.story), false)
+    assert.ok(fresh.fastTravelCamp('reed-camp'))
+    assert.ok(fresh.fastTravelCamp('camp'))
+    const restored = new CampSession(repo).story
+    assert.equal(restored.hero?.letter, move)
+    assert.equal(restored.hero?.combatXP, 46)
+    assert.equal(campResidents(restored, true).includes(TOMA_CAMP_CELL), move === 'supper')
+  }
+})
+
+test('walking into the valley only closes the opportunity on a successful crossing', () => {
+  const land = new Countryside()
+  const route = land.passages.find((r) => r.from === 'blockade-pass' && r.to === 'reed-camp')!
+  const position = route.path.find((i) => !land.cells[i]?.place && inDistrict(i, route.to))!
+  const repo = new VariantRepository(new MemoryStorage())
+  const camp = readyChapterTwo(repo)
+  const session = new StorySession(camp)
+  const memory = new Trail(land).checkpoint()
+  assert.ok(!session.arriveOnFoot(route, memory))
+  assert.equal(camp.story.hero?.letter, undefined)
+  assert.ok(session.arriveOnFoot(route, { ...memory, position }))
+  const saved = new CampSession(repo).story
+  assert.ok(saved.facts?.includes('reed-camp-reached'))
+  assert.equal(saved.hero?.letter, 'late')
+  assert.equal(departPass(saved), saved)
 })

@@ -1,3 +1,5 @@
+import { TOMA_CAMP_CELL } from '../game/rail-story.js'
+import { buildings } from '../game/towns.js'
 import { dispatchCart, departPass } from '../game/post-cart.js'
 import { monsterXP } from '../game/adventurer.js'
 import type { Skirmish } from '../game/wildlife.js'
@@ -253,7 +255,20 @@ export class StorySession {
   /** The post car and the meal cart compete for one trip. */
   dispatchCart(move: import('../types/adventurer.js').Dispatch): boolean {
     const current = this.camp.story
-    if (this.current || regionalCamp(current.campId).id !== 'camp') return false
+    if (this.current || !current.arrived || regionalCamp(current.campId).id !== 'camp') return false
+    const position = current.trail?.position
+    if (move === 'mail' || move === 'supper') {
+      const trade = move === 'mail' ? 'post' : 'kitchen'
+      const shop = buildings.find((b) => b.city === 'camp' && b.trade === trade)
+      if (!shop?.counters.some((c) => c.service === position)) return false
+    } else if (
+      position != null ||
+      !adjacentSteps(buildStoryBoard(CAMP_SCENE).game, current.campPosition).includes(
+        TOMA_CAMP_CELL,
+      )
+    )
+      return false
+
     const next = dispatchCart(current, move)
     if (!next) return false
     this.camp.saveStory(next)

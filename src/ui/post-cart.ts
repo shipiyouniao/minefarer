@@ -11,7 +11,7 @@ export function decide(
   title: string,
   text: string,
   accept: string,
-  final = false,
+  warning?: string,
 ): Promise<boolean> {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog')
@@ -21,9 +21,9 @@ export function decide(
     dialog.querySelector('h2')!.textContent = title
     dialog.querySelector('p')!.textContent = text
     dialog.querySelector('.field-accept')!.textContent = accept
-    if (final) {
+    if (warning) {
       const note = document.createElement('strong')
-      note.textContent = message(l, 'field.irreversible')
+      note.textContent = warning
       dialog.querySelector('section')!.append(note)
     }
     dialog.onclose = () => {
@@ -52,7 +52,14 @@ export function confirmPass(root: HTMLElement, l: Language, p: StoryProgress): P
       : p.hero?.letter === 'returned'
         ? message(l, 'field.passReturn')
         : message(l, 'field.passForgot')
-  return decide(root, l, message(l, 'field.lastTrain'), prompt, message(l, 'field.crossPass'), true)
+  return decide(
+    root,
+    l,
+    message(l, 'field.lastTrain'),
+    prompt,
+    message(l, 'field.crossPass'),
+    message(l, 'field.closeWindow'),
+  )
 }
 
 /** Give each missed opportunity a visible outcome when the player visits the family later. */
@@ -65,9 +72,9 @@ export function tomaLine(l: Language, state: Letter): string {
     case 'mail':
       return message(l, 'field.mailResult')
     case 'supper':
-      return message(l, 'field.supperResult')
+      return message(l, 'field.tomaSupper')
     case 'missed':
-      return message(l, 'field.noLetter')
+      return message(l, 'field.tomaMissed')
     case 'slept':
       return message(l, 'field.noVisit')
     case 'late':
@@ -100,6 +107,6 @@ export function cartOrder(root: HTMLElement, l: Language, move: Dispatch): Promi
     departure ? message(l, 'field.lastTrain') : message(l, 'rail.toma'),
     prompt,
     action,
-    departure,
+    departure ? message(l, 'field.irreversible') : undefined,
   )
 }
