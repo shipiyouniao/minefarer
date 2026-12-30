@@ -23,11 +23,10 @@ export function reliefDetail(add, t) {
   }
   if (!y) return
   if (stairs.has(i)) {
-    const d = stairs.get(i)
     for (const k of [-1, 1]) add(cube, '#fbe2aa', x + k * 0.255, y + 0.071, z, 0.078, 0.025, 0.94)
   }
   for (const d of [width, -width, 1, -1]) {
-    const drop = y - shelfHeight(i + d)
+    const drop = y - (chasm.has(i + d) ? 0 : shelfHeight(i + d))
     if (drop < 0.73 || !shelfHeight(i)) continue
     const a = d % width,
       b = Math.trunc(d / width)

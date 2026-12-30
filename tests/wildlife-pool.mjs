@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { gully, reliefDetail } from '../rendering/world/crags.mjs'
 import { Wildlife } from '../rendering/world/wildlife.mjs'
 import { Journey } from '../rendering/world/journey.mjs'
 import { chunk, width, ladders, shelfHeight } from '../rendering/world/terrain.mjs'
@@ -68,6 +69,16 @@ animals.sync([])
 assert.equal(releases, crowd.length - 3)
 animals.dispose()
 assert.equal(releases, crowd.length)
+
+// The visible ravine must continue under the bridge and expose a real cliff face.
+const pieces = []
+const collect = (...piece) => pieces.push(piece)
+gully(collect, 89 * width + 143, 143, 89)
+assert.ok(pieces.some(([, , , y, , , h]) => y + h / 2 > -0.315 && y + h / 2 < 0))
+pieces.length = 0
+const lip = 80 * width + 141
+reliefDetail(collect, { i: lip, x: 141, z: 80, rise: shelfHeight(lip) })
+assert.ok(pieces.some(([, , , , z]) => z > 80.4))
 
 // A ladder may join two elevated decks. Stop and branch from the actual traversed step.
 for (const top of ladders) {

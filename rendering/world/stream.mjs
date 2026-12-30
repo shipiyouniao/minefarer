@@ -1,5 +1,5 @@
 import { reliefDetail, gully } from './crags.mjs'
-import { chasm, shelfHeight } from './terrain.mjs'
+import { chasm, highBridge, shelfHeight } from './terrain.mjs'
 import { refreshBounds } from '../bevel.mjs'
 import { waymark } from './waymarks.mjs'
 import { district } from './district.mjs'
@@ -155,6 +155,8 @@ class ChunkSlot {
           continue
         }
         if (t) {
+          // A suspended deck still needs the ravine floor under it at an oblique angle.
+          if (t.bridge && highBridge.has(i)) gully(this.add, i, x, z)
           this.tiles.push(t)
           this.owner = i
           if (!t.bridge) {
