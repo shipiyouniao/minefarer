@@ -176,8 +176,10 @@ export class VariantApp implements VariantInputActions {
         this.language,
         this.sounds,
         this.selectLanguage,
-        (i, secondary) => this.input.pick(i, secondary),
-        () => this.paused || this.moving || !!this.root.querySelector('dialog[open]'),
+        (i, secondary) => {
+          if (!this.moving) this.input.pick(i, secondary)
+        },
+        () => this.paused || !!this.root.querySelector('dialog[open]'),
         () => {
           this.root.querySelector('.dungeon-field')?.dispatchEvent(new Event('project-lesson'))
           if (this.session instanceof ExpeditionSession && this.session.run?.causeway)

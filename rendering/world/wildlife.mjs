@@ -1,5 +1,8 @@
 import * as T from 'three'
+import { guardian } from '../guardians.mjs'
+import { poseGuardian } from '../guardian-motion.mjs'
 import { terrainHeight } from '../valley.mjs'
+import { directionAngle } from '../geometry.mjs'
 
 const round = new T.SphereGeometry(0.5, 18, 12),
   tip = new T.ConeGeometry(0.5, 1, 9)
@@ -24,7 +27,7 @@ export function miniature(d) {
     const m = new T.Mesh(g, paint(color))
     m.position.set(x, y, z)
     m.scale.set(w, h, b)
-    m.castShadow = true
+    m.castShadow = d.id === -1
     m.userData.animal = d.id
     body.add(m)
     return m
@@ -116,6 +119,7 @@ export class Wildlife {
     this.scene = scene
     this.models = new Map()
     this.current = null
+    this.moving = false
   }
   sync(animals) {
     const now = performance.now()
@@ -143,13 +147,15 @@ export class Wildlife {
         m.travel = null
         m.root.position.copy(end)
       } else if (m.cell !== d.position) {
+        const facing = Math.atan2(t.x - m.root.position.x, t.z - m.root.position.z)
         m.travel = {
           from: m.root.position.clone(),
           to: end,
           start: now,
+          yaw: m.root.rotation.y,
+          turn: directionAngle(facing, m.root.rotation.y),
           duration: d.activity === 'escape' ? 320 : d.activity === 'stalk' ? 465 : 810,
         }
-        m.root.rotation.y = Math.atan2(t.x - m.root.position.x, t.z - m.root.position.z)
       }
       m.hp = d.hp
       m.cell = d.position
@@ -158,23 +164,39 @@ export class Wildlife {
       m.pulse.visible = false
     }
     this.scene.dirty = true
-    this.scene.renderer.shadowMap.needsUpdate = true
   }
   /** Reuse the model and turntable in the journal without moving the live animal. */
   preview(beast) {
     const s = this.scene
     if (this.specimen) {
       s.scene.remove(this.specimen.root)
-      this.specimen.pulse.material.dispose()
+      this.specimen.pulse?.material.dispose()
       this.specimen = null
     }
     s.hero.visible = !beast
     if (!beast) return
-    const m = (this.specimen = miniature({ beast, id: -1 }))
+    const field = ['stag', 'fox', 'ray', 'moth'].includes(beast)
+    const m = (this.specimen = field
+      ? miniature({ beast, id: -1 })
+      : beast === 'hatchling'
+        ? loomling()
+        : guardian(beast, 'dawn'))
+    m.kind = beast
     m.root.position.copy(s.hero.position)
-    m.root.scale.setScalar(1.21)
+    m.root.scale.setScalar(field ? 1.21 : beast === 'hatchling' ? 1.66 : 0.8)
     m.root.rotation.y = s.portrait.yaw + 0.46
+    s.dirty = true
     s.scene.add(m.root)
+  }
+  poseSpecimen(now) {
+    const m = this.specimen
+    if (!m) return
+    const t = this.scene.reduced ? 0 : now / 1000
+    if (m.figure) poseGuardian(m, { kind: m.kind }, 0, null, 0, 0, t, false, this.scene.reduced)
+    else if (m.body) {
+      m.body.position.y = 0.04 * Math.sin(t * 2.1)
+      m.wings.forEach((w, i) => (w.rotation.y = (i ? 1 : -1) * (0.45 + 0.22 * Math.sin(t * 4))))
+    }
   }
   pick(ray) {
     const bodies = []
@@ -213,18 +235,30 @@ export class Wildlife {
     const s = this.scene,
       t = s.reduced ? 0 : now / 1000,
       c = this.current
+    this.moving = false
     for (const [home, m] of this.models) {
       if (!m.root.visible) continue
       if (m.travel) {
         const p = Math.max(0, Math.min(1, (now - m.travel.start) / m.travel.duration))
+        const turn = Math.min(1, p * 3.5)
+        m.root.rotation.y = m.travel.yaw + m.travel.turn * turn * turn * (3 - 2 * turn)
         m.root.position.lerpVectors(m.travel.from, m.travel.to, p * p * (3 - 2 * p))
         if (m.kind !== 'moth' && m.kind !== 'ray')
           m.root.position.y += 0.074 * Math.abs(Math.sin(3 * Math.PI * p))
-        if (p >= 1) {
-          m.travel = null
-          s.renderer.shadowMap.needsUpdate = true
+        const pos = m.root.position
+        const point = s.screen(pos.x, pos.y + 0.55, pos.z)
+        const pad = (s.h / s.distance()) * 3
+        if (
+          point.visible &&
+          point.x > -pad &&
+          point.x < s.w + pad &&
+          point.y > -pad &&
+          point.y < s.h + pad
+        ) {
+          s.dirty = true
+          if (p < 1) this.moving = true
         }
-        s.dirty = true
+        if (p >= 1) m.travel = null
       }
       const f = t * 4 + home
       m.body.position.y = (m.kind === 'moth' || m.kind === 'ray' ? 0.093 : 0.019) * Math.sin(f)
@@ -262,6 +296,7 @@ export class Wildlife {
     const last = s.view.tiles[c.route.at(-1)],
       p = s.hero.position
     const u = s.reduced ? 1 : T.MathUtils.clamp((now - this.start) / 420, 0, 1)
+    if (u < 1) this.moving = true
     const q = u * (c.route.length - 1),
       a = s.view.tiles[c.route[Math.floor(q)]],
       b = s.view.tiles[c.route[Math.ceil(q)]]
@@ -332,4 +367,23 @@ export class Wildlife {
     }
     ctx.restore()
   }
+}
+
+const leg = new T.BoxGeometry()
+function loomling() {
+  const root = new T.Group()
+  function add(g, color, x, y, z, w, h, d, roll = 0) {
+    const piece = new T.Mesh(g, paint(color))
+    piece.position.set(x, y, z)
+    piece.scale.set(w, h, d)
+    piece.rotation.z = roll
+    root.add(piece)
+  }
+  add(round, '#38194e', 0, 0.38, 0, 0.72, 0.54, 0.7)
+  for (const k of [-1, 1]) {
+    add(round, '#fd965f', k * 0.121, 0.437, 0.3, 0.109, 0.113, 0.106)
+    for (let i = -1; i <= 1; i++)
+      add(leg, '#672c83', k * 0.328, 0.22, i * 0.182, 0.525, 0.085, 0.086, -k * 0.68)
+  }
+  return { root }
 }

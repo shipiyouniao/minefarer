@@ -1,3 +1,4 @@
+import { width, height } from '../game/wild-country.js'
 import type { TrailMemory } from '../types/story.js'
 import type { JsonObjectReader } from './json-reader.js'
 
@@ -5,11 +6,11 @@ import type { JsonObjectReader } from './json-reader.js'
 export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemory | null {
   if (!raw) return null
   /** Only integer coordinates inside the authored world can be restored. */
-  const valid = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < 208 * 144
+  const valid = (n: number): boolean => Number.isInteger(n) && n >= 0 && n < width * height
   /** Positions are global tile IDs. Never allocate to a length taken from storage. */
   function ids(key: string): number[] | null {
     const items = raw?.array(key)
-    if (!items || items.length > 208 * 144) return null
+    if (!items || items.length > width * height) return null
     const result = new Set<number>()
     for (const i of items) {
       if (typeof i !== 'number' || !valid(i) || result.has(i)) return null

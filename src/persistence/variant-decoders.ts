@@ -228,6 +228,7 @@ function decodeMilestones(value: JsonValue, completed: number): MilestoneProgres
     claimed: [...new Set(claimed)],
     relics: [...new Set(relics)],
     bossKinds,
+    ...(reader?.value('hatchling') === true ? { hatchling: true } : {}),
   }
 }
 

@@ -27,6 +27,7 @@ export function createField(hooks, initial) {
   const scene = initial.world
     ? new Journey(canvas, labels, initial, redraw)
     : new Valley(canvas, labels, redraw)
+  scene.inputBlocked = () => !!scene.view?.world && hooks.blocked()
   const follow = scene.followCenter.bind(scene)
   scene.followCenter = () => {
     const p = follow()
@@ -43,6 +44,8 @@ export function createField(hooks, initial) {
     drag,
     pinch,
     hold,
+    hoverFrame = 0,
+    hoverPoint,
     hovered = null,
     keyboard = null,
     finish,
@@ -56,15 +59,15 @@ export function createField(hooks, initial) {
       hooks.projected(t.i, p.x, p.y, (scene.h / scene.distance()) * 1.3)
     }
     const ctx = scene.ctx
-    const names = (scene.visibleTiles ?? scene.view.tiles).filter(
-      (t) => t.title && t.station == null,
-    )
+    const names = scene.labelsInView
+      ? scene.labelsInView.slice()
+      : (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.title && t.station == null)
     if (scene.view.world)
       for (const a of scene.view.world.animals) {
         const model = scene.combat.models.get(a.id)
         if (!model?.root.visible) continue
         const p = model.root.position
-        names.push({ i: a.position, title: a.name, x: p.x, z: p.z })
+        names.push({ i: a.position, title: a.name, kind: 'open', rise: p.y - 0.06, x: p.x, z: p.z })
       }
     // The world fills the viewport. Skip both drawing and picking labels behind its controls.
     const hud =
@@ -81,6 +84,12 @@ export function createField(hooks, initial) {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const occupied = []
+    const actor = scene.screen(
+      scene.hero.position.x,
+      scene.hero.position.y + 0.85,
+      scene.hero.position.z,
+    )
+    const unit = scene.h / scene.distance()
     for (const tile of names) {
       if (
         !tile.title ||
@@ -93,20 +102,16 @@ export function createField(hooks, initial) {
         tile.x,
         terrainHeight(tile) +
           (tile.plot?.shop && tile.i === tile.plot.shop.door
-            ? 2.45
-            : tile.icon === 'treasure' || tile.icon === 'waypost'
+            ? tile.plot.shop.landing
+              ? 4.22
+              : 2.45
+            : tile.icon === 'waypost'
               ? 0.71
               : 1.41),
         tile.z,
       )
       const w = ctx.measureText(tile.title).width + 18,
         h = size + 10
-      const actor = scene.screen(
-        scene.hero.position.x,
-        scene.hero.position.y + 0.85,
-        scene.hero.position.z,
-      )
-      const unit = scene.h / scene.distance()
       const x = p.x,
         y =
           Math.abs(actor.x - p.x) < w / 2 + unit * 0.6 && Math.abs(actor.y - p.y) < unit * 1.7
@@ -166,7 +171,12 @@ export function createField(hooks, initial) {
       : (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.scope).map((t) => t.i)
     scene.highlight(i ?? keyboard, route, lesson != null ? [lesson] : [], marks, '#ffe09b')
   }
+  function cancelHover() {
+    cancelAnimationFrame(hoverFrame)
+    hoverFrame = 0
+  }
   function reset() {
+    cancelHover()
     points.clear()
     drag = pinch = null
     scene.panKeys.clear()
@@ -195,6 +205,7 @@ export function createField(hooks, initial) {
   const blocked = () => !scene.portrait && hooks.blocked()
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onpointerdown = (e) => {
+    cancelHover()
     element.parentElement?.querySelector('.field-choice')?.remove()
     if (blocked()) return
     canvas.setPointerCapture(e.pointerId)
@@ -249,6 +260,13 @@ export function createField(hooks, initial) {
       return
     }
     if (scene.portrait || points.size || e.pointerType !== 'mouse' || scene.motion) return
+    hoverPoint = p
+    if (!hoverFrame) hoverFrame = requestAnimationFrame(updateHover)
+  }
+  function updateHover() {
+    hoverFrame = 0
+    if (points.size || scene.portrait || scene.motion || blocked()) return
+    const p = hoverPoint
     const index = pick(p)
     if (index !== hovered) hover(index)
     const text = scene.view.tiles[index]?.tip ?? scene.view.tiles[index]?.title
@@ -307,11 +325,15 @@ export function createField(hooks, initial) {
       area = []
       route = []
       reset()
-      finish?.()
-      scene.motion = null
+      // A UI update must never resolve an outstanding walk as if it had arrived.
+      const moving = same && frame.world && scene.motion && scene.view.player === frame.player
+      if (!moving) {
+        finish?.()
+        scene.motion = null
+      }
       scene.resize()
       scene.draw(frame, same)
-      if (same && scene.follow && frame.lesson !== null && scene.w < 700)
+      if (!moving && same && scene.follow && frame.lesson !== null && scene.w < 700)
         scene.focus.copy(scene.followCenter())
       if (!same && !frame.world) {
         scene.pitch = 55
@@ -325,6 +347,18 @@ export function createField(hooks, initial) {
         }
       }
       hover(null)
+    },
+    stopWalk() {
+      const m = scene.motion
+      if (!m || !scene.view.world) return null
+      const index =
+        m.path[
+          Math.min(m.path.length - 1, Math.floor((m.elapsed / m.duration) * (m.path.length - 1)))
+        ]
+      scene.motion = null
+      finish?.()
+      scene.dirty = true
+      return index
     },
     walk(path) {
       reset()
@@ -355,7 +389,8 @@ export function createField(hooks, initial) {
     turnPortrait(direction) {
       if (scene.portrait) scene.orbit(direction * 78, 0)
     },
-    populate(animals) {
+    populate(animals, changed = []) {
+      if (changed.length) scene.stream.invalidate(changed)
       if (!scene.view.world) return
       scene.view = { ...scene.view, world: { ...scene.view.world, animals } }
       scene.combat.sync(animals)

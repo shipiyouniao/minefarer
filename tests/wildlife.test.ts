@@ -110,7 +110,7 @@ test('short pursuit checks route, noise and escape room', () => {
       null,
     )
   }
-  const d = animalAt(8, 13868),
+  const d = animalAt(8, index(123, 48)),
     trail = new Trail(land)
   const clear = (n: number) => trail.safe(n) && n !== d.position
   for (const i of [d.position - 3, d.position - width - 1])
@@ -295,10 +295,10 @@ test('the independent wave clock never advances the player turn or hits while pa
 })
 
 test('a patrolling predator joins at the turn boundary and attacks the prey only after its warning', () => {
-  const moth = animalAt(22, 6277)
-  const ray = animalAt(10, 6695)
+  const moth = animalAt(22, index(43, 36))
+  const ray = animalAt(10, index(45, 38))
   const t = new Trail(land)
-  t.position = 6069
+  t.position = moth.position - width
   const pop = flock(moth, ray)
   const b = new Skirmish(
     { animal: moth, route: [moth.position] },
@@ -322,9 +322,9 @@ test('a patrolling predator joins at the turn boundary and attacks the prey only
 })
 test('a mid-fight kill grants a single journal entry and reward before retreat', () => {
   const t = new Trail(land)
-  t.position = 17163
-  const beetle = animalAt(14, 17371),
-    fox = animalAt(2, 17994)
+  const beetle = animalAt(14, index(100, 133)),
+    fox = animalAt(2, index(99, 136))
+  t.position = beetle.position - width
   beetle.hp = 1
   const pop = flock(beetle, fox)
   const session = new StorySession(new CampSession(new VariantRepository(new MemoryStorage())))

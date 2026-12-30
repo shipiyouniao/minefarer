@@ -29,7 +29,7 @@ export function storyField(state: StoryViewState, root: HTMLElement): FieldFrame
       return { ...tile, kind: 'closed', number: 0, scope, frontier: !!storyPath(board, player, i) }
     const bridge = board.scene.bridge?.includes(i)
     const special = b?.dataset['fieldIcon']
-    const title = b?.dataset['fieldTitle']
+    const title = special === 'treasure' ? undefined : b?.dataset['fieldTitle']
     return {
       ...tile,
       kind: bridge ? 'bridge' : 'open',

@@ -125,6 +125,16 @@ async function encounter(page, language, width, touch) {
   const rail = page.locator('.field-tools')
   const book = rail.locator('.bestiary-control')
   await rail.locator('.traveler-sheet').waitFor()
+  // Another input can rebuild the stage before the queued native close event fires.
+  assert.ok(
+    await book.evaluate((button, original) => {
+      button.click()
+      const journal = document.querySelector('.field-bestiary')
+      if (!journal.contains(original)) return false
+      journal.querySelector('header button').click()
+      return !!original.closest('.field-surface') && !document.querySelector('.boardStill')
+    }, canvas),
+  )
   const banner = await page.locator('.story-banner').boundingBox()
   const tasks = await page.locator('.story-sidebar').boundingBox()
   assert.ok(banner.x + banner.width < tasks.x)

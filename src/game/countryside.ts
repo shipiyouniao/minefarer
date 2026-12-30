@@ -1,5 +1,5 @@
 import { landmarks as waymarks } from './waymarks.js'
-import { cityLots } from './towns.js'
+import { cityLots, terrace } from './towns.js'
 import { isRegionalCamp } from './regional-camps.js'
 import { buildStoryBoard } from './story.js'
 import { STORY_ATLAS_SCENES } from './story-atlas.js'
@@ -14,6 +14,7 @@ import {
   wilderness,
   river,
   groundTone,
+  relief,
   layout,
   garden,
 } from './wild-country.js'
@@ -94,13 +95,19 @@ export function hike(
 /** Small optional puzzles on the ground between chapters, never required for the critical path. */
 function landmarks(): Site[] {
   const quarry = new Set<number>()
-  for (let z = 109; z <= 113; z++) for (let x = 169; x <= 175; x++) quarry.add(index(x, z))
+  for (let z = 146; z <= 150; z++) for (let x = 169; x <= 175; x++) quarry.add(index(x, z))
   return [
     {
       id: 'lights',
-      center: index(122, 90),
-      reward: index(122, 91),
-      stations: [index(122, 87), index(125, 89), index(124, 92), index(120, 92), index(119, 89)],
+      center: index(124, 153),
+      reward: index(124, 154),
+      stations: [
+        index(124, 150),
+        index(127, 152),
+        index(126, 155),
+        index(122, 155),
+        index(121, 152),
+      ],
       deck: [],
       claims: new Set(),
     },
@@ -114,8 +121,8 @@ function landmarks(): Site[] {
     },
     {
       id: 'quarry',
-      center: index(172, 111),
-      reward: index(176, 111),
+      center: index(172, 148),
+      reward: index(176, 148),
       stations: [],
       deck: [],
       claims: quarry,
@@ -150,7 +157,17 @@ export class Countryside {
           this.water.add(i)
           continue
         }
-        if (marks[j] === '#') continue
+        if (marks[j] === '#') {
+          // Only the outer padding merges into the meadow. Interior walls stay solid.
+          const w = scene.rows[0]!.length
+          const rim = j < w || j >= marks.length - w || j % w === 0 || j % w === w - 1
+          if (rim && !river(i % width, Math.floor(i / width))) {
+            this.cells[i] = this.ground(i)
+            this.protected.add(i)
+          } else if (rim) this.water.add(i)
+          else this.scenery.add(i)
+          continue
+        }
         this.cells[i] = { ...this.ground(i), place: scene.id, local: j }
         if (marks[j] === '*') this.mines.add(i)
         if (marks[j] === '.' || scene.mechanisms?.some((m) => m.gate === j)) this.scenery.add(i)
@@ -171,10 +188,17 @@ export class Countryside {
       this.cells[i] = { ...this.ground(i), plot }
       this.protected.add(i)
       for (const k of this.around(i)) this.protected.add(k)
-      if (plot.blocked || plot.shop) this.scenery.add(i)
+      if (plot.blocked || plot.shop || plot.garden !== undefined) this.scenery.add(i)
     }
     for (const site of this.sites) this.prepare(site)
-    for (const s of waymarks) this.scenery.add(index(s.x, s.z))
+    for (const s of waymarks) {
+      for (const dx of s.kind === 'viaduct' ? [-8, -4, 0, 4, 8] : [0]) {
+        const i = index(s.x + dx, s.z)
+        this.scenery.add(i)
+        delete this.cells[i]
+        this.water.delete(i)
+      }
+    }
     for (const link of ATLAS_ROUTES) {
       const from = STORY_ATLAS_SCENES.find((s) => s.id === link.from)!,
         to = STORY_ATLAS_SCENES.find((s) => s.id === link.to)!
@@ -197,7 +221,7 @@ export class Countryside {
       const road = this.passages.find((r) => r.from === p)!
       this.survey(
         road.path[0]!,
-        s.id === 'ferry' ? index(64, 43) : s.id === 'quarry' ? index(176, 111) : s.center,
+        s.id === 'ferry' ? index(64, 43) : s.id === 'quarry' ? index(176, 148) : s.center,
       )
     }
     this.layByways()
@@ -214,6 +238,24 @@ export class Countryside {
         if (hash(x, z, 21) < 0.17) this.mines.add(i)
       }
     }
+    // Ease every terrace into bridge decks, water and town floors. The same heights
+    // are used for sight lines, hit tests, walking, creatures and tile annotations.
+    const levels = new Float32Array(width * height)
+    const queue: number[] = []
+    for (const t of this.cells)
+      if (t) {
+        if (!t.bridge && !t.site && !t.place)
+          levels[t.i] = Math.max(terrace(t.x, t.z), t.plot ? 0 : relief(t.x, t.z))
+        if (!levels[t.i]) queue.push(t.i)
+      }
+    for (const i of queue)
+      for (const n of steps(i)) {
+        if (!this.cells[n]?.plot && levels[n]! > levels[i]! + 0.191) {
+          levels[n] = levels[i]! + 0.19
+          queue.push(n)
+        }
+      }
+    for (const t of this.cells) if (t && levels[t.i]) this.cells[t.i] = { ...t, rise: levels[t.i]! }
     for (const i of this.mines)
       for (const n of this.around(i)) this.nearby.set(n, (this.nearby.get(n) ?? 0) + 1)
   }
@@ -367,7 +409,7 @@ export class Countryside {
         const i = index(x, z),
           a = x - cx,
           b = z - cz
-        if (this.authored.has(i)) continue
+        if (this.authored.has(i) || this.lots.get(i)?.shop) continue
         if (site.id === 'lights' && Math.abs(a) + Math.abs(b) > 6) continue
         if (site.id === 'quarry' && (Math.abs(a) > 4 || Math.abs(b) > 3)) continue
         if (site.id === 'ferry' && Math.abs(b) < 2) {

@@ -225,3 +225,28 @@ test('a zero clue in an authored district supports the same shortcut as an outdo
   assert.equal(opened.player, 49)
   assert.equal(opened.health, 3)
 })
+
+test('a numbered verge counts the local flags and an incorrect one can still hurt', () => {
+  const trail = new Trail(land)
+  const outside = land.cells.find(
+    (t) =>
+      t &&
+      !t.place &&
+      trail.safe(t.i) &&
+      land.nearby.get(t.i) === 1 &&
+      land.around(t.i).some((n) => land.cells[n]?.place && land.mines.has(n)),
+  )
+  assert.ok(outside)
+  const n = outside.i
+  assert.equal(trail.plan(n, n, true, undefined, undefined, true, 0), null)
+  const chord = trail.plan(n, n, true, undefined, undefined, true, 1)
+  assert.equal(chord?.action, 'chord')
+  const run = createStoryRun(0)
+  const mine = run.board.game.cells.findIndex((t) => t.mine && t.visibility === 'hidden')
+  assert.ok(mine >= 0)
+  const after = revealBorder(run, [mine])
+  assert.equal(after.health, run.health - 1)
+  assert.ok(after.triggered.includes(mine))
+  assert.equal(after.player, run.player)
+  assert.equal(revealBorder(after, [mine]), after)
+})

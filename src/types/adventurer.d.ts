@@ -7,6 +7,7 @@ export interface Gear {
   readonly cost: number
 }
 export interface Adventurer {
+  readonly house?: import('./town.js').House
   readonly bestiary?: readonly number[]
   readonly combatXP: number
   readonly forged: readonly GearId[]

@@ -178,21 +178,41 @@ function revealStoryGround(board: StoryBoard, target: number): StoryBoard {
   return { ...board, game: { ...board.game, cells } }
 }
 
-/** Open the active scene's share of a zero clue centered on the outdoor path.
- * Leave both the stored foothold and the player's outdoor coordinate untouched. */
+/** Resolve a quick-open across the edge, with the same damage and flags as any other clue. */
 export function revealBorder(run: StoryRun, locals: readonly number[]): StoryRun {
   if (run.phase !== 'exploring' || !locals.length) return run
   let board = run.board
-  for (const i of locals) {
-    const cell = board.game.cells[i]
-    if (cell?.visibility === 'hidden' && !cell.mine && !board.walls.includes(i))
-      board = revealStoryGround(board, i)
+  let health = run.health
+  const triggered = [...run.triggered]
+  for (const index of locals) {
+    const target = board.game.cells[index]!
+    if (!target || board.walls.includes(index) || target.visibility !== 'hidden' || !health)
+      continue
+
+    if (target.mine) {
+      health--
+      triggered.push(index)
+      board = {
+        ...board,
+        game: {
+          ...board.game,
+          cells: board.game.cells.map((entry, at) =>
+            at === index ? { ...entry, visibility: 'flagged' } : entry,
+          ),
+        },
+      }
+    } else board = revealStoryGround(board, index)
   }
+
   if (board === run.board) return run
   const safe = board.scene.teachingSafe
+
   return {
     ...run,
     board,
+    health,
+    triggered,
+    phase: health ? 'exploring' : 'fallen',
     practicedReveal:
       run.practicedReveal || (safe !== null && board.game.cells[safe]?.visibility === 'revealed'),
   }
@@ -271,40 +291,7 @@ export function actStory(run: StoryRun, action: StoryAction): StoryRun {
       return run
     // Approach the clue, then open its neighbors without walking onto pickups or exits.
 
-    let board = run.board
-    let health = run.health
-    const triggered = [...run.triggered]
-    for (const index of around) {
-      const target = board.game.cells[index]!
-      if (target.visibility !== 'hidden' || !health) continue
-
-      if (target.mine) {
-        health--
-        triggered.push(index)
-        board = {
-          ...board,
-          game: {
-            ...board.game,
-            cells: board.game.cells.map((entry, at) =>
-              at === index ? { ...entry, visibility: 'flagged' } : entry,
-            ),
-          },
-        }
-      } else board = revealStoryGround(board, index)
-    }
-
-    const safe = board.scene.teachingSafe
-
-    return {
-      ...run,
-      board,
-      health,
-      triggered,
-      player: action.index,
-      phase: health ? 'exploring' : 'fallen',
-      practicedReveal:
-        run.practicedReveal || (safe !== null && board.game.cells[safe]?.visibility === 'revealed'),
-    }
+    return revealBorder({ ...run, player: action.index }, around)
   }
 
   if (action.type === 'inspect') {

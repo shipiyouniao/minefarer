@@ -1,7 +1,10 @@
+import { aqueduct, headframe } from './monuments.mjs'
 import { cube, block, timber, leaf, rock, diamond } from '../valley.mjs'
 
 // All pieces join the terrain chunk's existing batches. No independent mesh or animation loop.
 export function waymark(add, kind, x, z) {
+  if (kind === 'viaduct') return aqueduct(add, x, z)
+  if (kind === 'crane') return headframe(add, x, z)
   const stone = '#b5a58c',
     dark = '#58433d',
     oak = '#a45932',
@@ -91,21 +94,18 @@ export function waymark(add, kind, x, z) {
       break
     }
     case 'arch':
-    case 'ruin':
-    case 'viaduct': {
-      const wood = kind === 'viaduct',
-        broken = kind === 'ruin'
+    case 'ruin': {
+      const broken = kind === 'ruin'
       for (const s of [-1, 1]) {
         const top = broken && s > 0 ? 0.81 : 1.78
-        box(wood ? oak : stone, s * 0.36, top / 2, 0, 0.25, top, 0.58)
-        for (const y of [0.22, top - 0.09])
-          box(wood ? dark : ivory, s * 0.36, y, 0, 0.36, 0.19, 0.72)
-        if (top > 1) box(wood ? oak : stone, 0.19 * s, 1.45, 0, 0.24, 0.55, 0.55, 0, 0, -s * 0.7)
+        box(stone, s * 0.36, top / 2, 0, 0.25, top, 0.58)
+        for (const y of [0.22, top - 0.09]) box(ivory, s * 0.36, y, 0, 0.36, 0.19, 0.72)
+        if (top > 1) box(stone, 0.19 * s, 1.45, 0, 0.24, 0.55, 0.55, 0, 0, -s * 0.7)
       }
       if (!broken) {
-        box(wood ? dark : ivory, 0, 1.82, 0, 1.52, 0.18, 0.76)
-        box(wood ? oak : '#42a4b0', 0, 1.93, 0, 1.49, 0.06, 0.62)
-        for (const s of [-1, 1]) box(wood ? oak : stone, 0, 1.99, s * 0.36, 1.59, 0.2, 0.1)
+        box(ivory, 0, 1.82, 0, 1.52, 0.18, 0.76)
+        box('#42a4b0', 0, 1.93, 0, 1.49, 0.06, 0.62)
+        for (const s of [-1, 1]) box(stone, 0, 1.99, s * 0.36, 1.59, 0.2, 0.1)
       }
       for (let j = 0; j < 4; j++)
         piece(rock, '#6b8848', -0.38 + 0.15 * j, 1.94 - j * 0.11, 0.39, 0.2, 0.36, 0.2)
@@ -136,16 +136,6 @@ export function waymark(add, kind, x, z) {
         }
       break
     }
-    case 'crane':
-      drum(slate, 0.28, 0.98, 0.42)
-      drum(oak, 1.13, 0.29, 1.7)
-      box(dark, 0, 1.69, 0, 1.95, 0.19, 0.19, 0, 0, 0.26)
-      box(oak, 0.26, 1.22, 0, 0.14, 1.29, 0.12, 0, 0, -0.55)
-      box(slate, -0.62, 1.31, 0, 0.35, 0.48, 0.41)
-      post(0.72, 1.37, 1.03, dark, 0, 0.035)
-      piece(block, stone, 0.72, 0.79, 0, 0.41, 0.37, 0.41)
-      wheel(1.76, 0.14, 0.27)
-      break
     case 'crystal':
     case 'obelisk':
       for (let j = -2; j <= 2; j++) {

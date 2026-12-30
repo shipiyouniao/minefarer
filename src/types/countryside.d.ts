@@ -13,6 +13,7 @@ export interface TerrainCell {
   readonly x: number
   readonly z: number
   readonly bridge?: { readonly vertical: boolean }
+  readonly rise?: number
   readonly tint: string
   readonly place?: PlaceId
   readonly local?: number

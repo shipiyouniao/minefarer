@@ -1,7 +1,7 @@
 import type { FieldFrame, FieldTile } from '../types/field.js'
 import type { MenuPage } from '../types/navigation.js'
 import { width, height, index, layout } from '../game/wild-country.js'
-import { cityLots } from '../game/towns.js'
+import { cityLots, terrace } from '../game/towns.js'
 
 /** Build only the visible town set. No campaign, save slot or timer is opened by the menu. */
 export function titleFrame(page: MenuPage): FieldFrame {
@@ -29,7 +29,16 @@ export function titleFrame(page: MenuPage): FieldFrame {
               : (x + z) % 2
                 ? '#e7be82'
                 : '#ebc98c'
-      tiles[i] = { i, x, z, kind: 'open', number: 0, tint, ...(plot ? { plot } : {}) }
+      tiles[i] = {
+        i,
+        x,
+        z,
+        rise: terrace(x, z),
+        kind: 'open',
+        number: 0,
+        tint,
+        ...(plot ? { plot } : {}),
+      }
     }
   return {
     id: 'title',
@@ -44,7 +53,6 @@ export function titleFrame(page: MenuPage): FieldFrame {
       worn: [],
       targets: [],
       points: [],
-      roads: [],
       visible: new Uint8Array(width * height).fill(1),
       discovery: 'title',
       chartRevision: 0,

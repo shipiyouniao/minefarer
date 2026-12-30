@@ -1,17 +1,115 @@
 import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
-import type { Trade, Premises } from '../types/town.js'
+import type { Trade, Premises, Counter, Residence } from '../types/town.js'
 import type { RegionalCampId } from '../types/regional-camp.js'
 import { buildings } from '../game/towns.js'
-import { campPageName } from './camp-copy.js'
+import { campPageName, shopCategoryName } from './camp-copy.js'
 
 /** Street signs and the directory show the same storefront names. */
 export function tradeName(l: Language, t: Trade): string {
+  switch (t) {
+    case 'cottage':
+      return message(l, 'field.cottage')
+    case 'carpenter':
+      return message(l, 'field.carpenter')
+    case 'kitchen':
+      return message(l, 'field.kitchen')
+    case 'clockshop':
+      return message(l, 'field.clockshop')
+    case 'post':
+      return message(l, 'field.post')
+    case 'fisher':
+      return message(l, 'field.fisher')
+    case 'boatshop':
+      return message(l, 'field.boatshop')
+    case 'loft':
+      return message(l, 'field.loft')
+  }
   return t === 'forge'
     ? message(l, 'field.forge')
     : t === 'inn'
       ? message(l, 'field.inn')
       : campPageName(l, t)
+}
+
+/** Signboards name the building. Interior tags name the service at a specific counter. */
+export function buildingName(l: Language, t: Trade): string {
+  if (t === 'missions') return message(l, 'field.guild')
+  if (t === 'professions') return message(l, 'field.temple')
+  if (t === 'achievements') return message(l, 'field.hall')
+  if (t === 'equipment') return message(l, 'field.outfitter')
+  if (t === 'shop') return message(l, 'field.market')
+  return tradeName(l, t)
+}
+/** Reuse shop categories and camp service names in all locales. */
+export function counterName(l: Language, c: Counter): string {
+  switch (c.trade) {
+    case 'kitchen':
+      return message(l, 'field.kitchenNPC')
+    case 'clockshop':
+      return message(l, 'field.clockshopNPC')
+    case 'post':
+      return message(l, 'field.postNPC')
+    case 'fisher':
+      return message(l, 'field.fisherNPC')
+    case 'boatshop':
+      return message(l, 'field.boatshopNPC')
+    case 'loft':
+      return message(l, 'field.loftNPC')
+  }
+  return c.trade === 'shop' ? shopCategoryName(l, c.category) : tradeName(l, c.trade)
+}
+
+/** A home remains visitable even before the local errand or after it is resolved. */
+export function residence(t: Trade): t is Residence {
+  return (
+    t === 'kitchen' ||
+    t === 'post' ||
+    t === 'clockshop' ||
+    t === 'loft' ||
+    t === 'fisher' ||
+    t === 'boatshop'
+  )
+}
+/** A few inhabitants can respond to a changed world without adding another vendor panel. */
+export function conversation(
+  l: Language,
+  t: Residence,
+  p: import('../types/story.js').StoryProgress,
+): string {
+  switch (t) {
+    case 'kitchen':
+      return p.facts?.includes('toma-rescued')
+        ? message(l, 'field.kitchenAfter')
+        : message(l, 'field.kitchenBefore')
+    case 'clockshop':
+      return message(l, 'field.clockshopLine')
+    case 'post':
+      return message(l, 'field.postLine')
+    case 'loft':
+      return message(l, 'field.loftLine')
+    case 'boatshop':
+      return message(l, 'field.boatshopLine')
+    case 'fisher':
+      return p.facts?.includes('wreck-silenced')
+        ? message(l, 'field.fisherAfter')
+        : message(l, 'field.fisherBefore')
+  }
+}
+/** Read a keepsake left by a resident. Unclaimed supplies stay in the chest until arrival. */
+export function memento(l: Language, t: Trade): string {
+  switch (t) {
+    case 'kitchen':
+      return message(l, 'field.receipt')
+    case 'clockshop':
+      return message(l, 'field.spindleNote')
+    case 'boatshop':
+      return message(l, 'field.manifest')
+    case 'fisher':
+      return message(l, 'field.fare')
+    default:
+      return ''
+  }
 }
 
 /** Give keyboard and touch players a direct route to a real doorway. */
@@ -30,7 +128,7 @@ export function townDirectory(
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset['trade'] = b.trade
-    button.innerHTML = `<span>${tradeName(l, b.trade)}</span><small>${message(l, 'field.walk')} →</small>`
+    button.innerHTML = `<span>${buildingName(l, b.trade)}</span><small>${message(l, 'field.walk')} →</small>`
     button.onclick = () => {
       dialog.close()
       visit(b)

@@ -573,13 +573,6 @@
 .in-field .story-dock button[data-story-action='map'].is-unavailable {
   display: none;
 }
-.in-field .story-loadout:has(.title-cabinet) {
-  display: flex;
-  flex-flow: row wrap;
-}
-.in-field .story-sidebar:has(.title-trigger[aria-expanded='true']) {
-  overflow: visible;
-}
 @media (max-width: 740px) {
   .in-field .story-tasks .story-all-tasks {
     font-size: 11px;
@@ -588,43 +581,6 @@
   }
   .in-field .story-lesson p {
     font-size: 13px;
-  }
-}
-
-.in-field .story-sidebar .title-label,
-.in-field .story-sidebar #title-effect {
-  color: #f0e7cb;
-}
-.in-field .story-sidebar .title-trigger {
-  padding: 4px 9px;
-  min-height: 32px;
-  margin: 0;
-}
-.in-field .story-sidebar .title-cabinet {
-  gap: 4px;
-}
-.in-field .story-sidebar .title-options {
-  right: 0;
-  left: auto;
-  max-height: 50dvh;
-}
-@media (max-width: 740px) {
-  .in-field .story-sidebar .title-label,
-  .in-field .story-sidebar #title-effect {
-    display: none;
-  }
-  .in-field .story-sidebar .title-trigger {
-    font-size: 11px;
-    max-width: 100%;
-    padding: 4px;
-  }
-  .in-field .story-sidebar .title-cabinet,
-  .in-field .story-sidebar .title-choice {
-    min-width: 0;
-    max-width: 100%;
-  }
-  .in-field .story-sidebar .title-options {
-    width: min(270px, 85vw);
   }
 }
 
@@ -702,7 +658,7 @@
 .world-sheet section {
   position: relative;
   isolation: isolate;
-  width: min(88vw, 1300px, calc((93dvh - 170px) * 1.444));
+  width: min(88vw, 1300px, calc((93dvh - 170px) * var(--world-aspect)));
   touch-action: none;
   cursor: grab;
   overflow: hidden;
@@ -725,7 +681,7 @@
   transform: translate(-50%, 14%);
   cursor: pointer;
   white-space: nowrap;
-  max-width: 20%;
+  max-width: 32%;
   text-overflow: ellipsis;
   overflow: hidden;
 }
@@ -788,7 +744,7 @@
     top: 55px;
   }
   .world-sheet section {
-    width: min(89vw, calc((95dvh - 170px) * 1.444));
+    width: min(89vw, calc((95dvh - 170px) * var(--world-aspect)));
   }
   .world-sheet footer select {
     flex: 1 0 100%;
@@ -804,7 +760,7 @@
 }
 @media (max-height: 470px) {
   .world-sheet section {
-    width: calc((94dvh - 135px) * 1.444);
+    width: calc((94dvh - 135px) * var(--world-aspect));
   }
   .world-sheet footer select {
     flex: 1;
@@ -2040,101 +1996,6 @@ dialog.wild-battle.fighting {
   inset: auto auto 18% 50%;
   pointer-events: none;
 }
-.field-bestiary {
-  width: min(760px, 95vw);
-}
-.field-bestiary form > p {
-  padding: 2.2em 1em;
-  text-align: center;
-}
-.field-bestiary nav {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.field-bestiary nav button {
-  font-size: 14px;
-  padding: 0.5em 0.85em;
-  border-radius: 22px;
-  background: #33516b;
-  color: #fff5df;
-}
-.field-bestiary nav button[aria-pressed='true'] {
-  color: #142237;
-  background: #ffdb97;
-}
-.specimen-body {
-  display: grid;
-  min-height: 0;
-  height: min(390px, 54dvh);
-  grid-template-columns: 40% 1fr;
-  gap: 18px;
-}
-.specimen-body section {
-  align-content: start;
-  gap: 10px;
-  overscroll-behavior: contain;
-}
-.specimen-body section:only-child {
-  grid-area: 1 / 1 / -1 / -1;
-}
-.specimen-body section h2 {
-  color: #f6ce86;
-}
-.specimen-body ul {
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 5px;
-}
-.specimen-body li {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  color: #d9e7f5;
-  background: #fff1;
-  border-radius: 7px;
-  padding: 9px 12px;
-  font-size: 13px;
-}
-.specimen-body li b {
-  color: #ffbe9e;
-  margin-left: auto;
-}
-.specimen-body .gear-portrait canvas {
-  height: 100%;
-}
-@media (max-width: 540px) and (min-height: 520px) {
-  .specimen-body {
-    grid-template-columns: 1fr;
-    grid-template-rows: 44% minmax(0, 1fr);
-    gap: 10px;
-    height: 60dvh;
-  }
-  .field-bestiary form {
-    padding: 14px;
-  }
-  .field-bestiary nav button {
-    font-size: 13px;
-    padding: 0.45em 0.62em;
-  }
-}
-@media (max-height: 519px) {
-  .field-bestiary form {
-    gap: 6px;
-    padding: 10px 14px;
-  }
-  .field-bestiary nav {
-    flex-wrap: nowrap;
-    overflow: auto;
-    flex-shrink: 0;
-  }
-  .field-bestiary nav button {
-    font-size: 12px;
-    white-space: nowrap;
-  }
-}
 .world-loading {
   background: #102239;
   overflow: hidden;
@@ -2239,6 +2100,62 @@ dialog.wild-battle.fighting {
   text-align: center;
 }
 
+.gear-titles {
+  border: 1px solid #cbb890;
+  background: #fffaef;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.gear-sheet .gear-titles .title-label {
+  font-weight: 700;
+  color: #78501f;
+}
+.gear-sheet .gear-titles .title-trigger {
+  background: #193451;
+  color: #ffe9b2;
+  border: 1px solid #c8a065;
+  width: 100%;
+}
+.gear-sheet .gear-titles .title-options {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 4px;
+  box-shadow: none;
+  overflow-y: auto;
+}
+.gear-sheet .gear-titles .title-effect {
+  font-size: 13px;
+  color: #485473;
+  line-height: 1.5;
+  margin: 0;
+}
+.in-field .city-actions:has([data-talk]) {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(72vw, 700px);
+  width: max-content;
+}
+.in-field .city-actions [data-leave-house] {
+  color: #fff1cf;
+  background: #162e45;
+}
+@media (max-width: 740px) {
+  .in-field .city-actions:has([data-talk]) {
+    max-width: 63vw;
+    gap: 4px;
+    bottom: 64px;
+  }
+  .in-field .city-actions:has([data-talk]) button {
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+
+.gear-sheet .gear-titles .title-empty {
+  color: #334765;
+}
 /* Keep the WebGL pointer plane at native coordinates. Scale its chrome separately. */
 :is(.in-field, .in-dungeon) :is(.field-tools, .field-tactical),
 .in-field :is(.story-dock, .world-mini, .story-sidebar, .story-banner),
@@ -2307,6 +2224,15 @@ dialog.wild-battle.fighting {
   .in-field :is(.story-sidebar, .story-banner, .story-dock, .world-mini, .field-tools) {
     zoom: min(var(--ui-scale, 1), 1.1);
   }
+}
+
+.world-sheet section button.crowded:not(:focus-visible) {
+  width: 12px;
+  height: 12px;
+  font-size: 0;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .tactical-controls [data-control='end-turn']:has(.guardian-window) {

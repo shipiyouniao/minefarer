@@ -1,3 +1,4 @@
+import { refreshBounds } from '../bevel.mjs'
 import { waymark } from './waymarks.mjs'
 import { district } from './district.mjs'
 import * as T from 'three'
@@ -41,6 +42,7 @@ const vapor = new T.ShaderMaterial({
    #include <colorspace_fragment>
  }`,
 })
+const reed = new T.CylinderGeometry(0.5, 0.52, 1, 4)
 const clump = new T.ConeGeometry(0.5, 1, 4)
 const nearBoard = (land, x, z) =>
   land.tiles[index(x, z)] ||
@@ -71,7 +73,7 @@ class ChunkSlot {
         mesh = new T.InstancedMesh(shape, material, old ? 2 * old.count : shape === cube ? 256 : 16)
         mesh.castShadow = material === mat && shape !== cube
         mesh.receiveShadow = material === mat
-        mesh.frustumCulled = false
+        mesh.frustumCulled = true
         mesh.count = 0
         mesh.userData.owners = []
         if (old) {
@@ -98,8 +100,8 @@ class ChunkSlot {
   fill(land, cx, cz) {
     this.owner = null
     this.bounds = new T.Box3(
-      new T.Vector3(cx * size - 1.25, -1, cz * size - 1.25),
-      new T.Vector3((cx + 1) * size + 0.25, 4, (cz + 1) * size + 0.25),
+      new T.Vector3(cx * size - 2, -1, cz * size - 2),
+      new T.Vector3((cx + 1) * size + 1.5, 8, (cz + 1) * size + 1.5),
     )
     this.tiles.length = 0
     for (const m of this.batches.values()) m.count = 0
@@ -153,7 +155,10 @@ class ChunkSlot {
         if (t) {
           this.tiles.push(t)
           this.owner = i
-          if (!t.bridge) this.add(cube, '#9e7856', x, -0.33, z, 1, 0.36, 1)
+          if (!t.bridge) {
+            const rise = t.rise ?? 0
+            this.add(cube, rise ? '#93634b' : '#9e7856', x, -0.33 + rise / 2, z, 1, 0.36 + rise, 1)
+          }
           tileGeometry(this, t, terrainHeight(t))
           this.owner = i
           if (t.footing) {
@@ -222,8 +227,9 @@ class ChunkSlot {
               )
           }
           if (t.label === '★' && land.world?.hunt) {
-            this.add(diamond, '#ffbe39', t.x, 0.58, t.z, 0.46, 0.78, 0.46)
-            this.add(timber, '#784530', t.x, 0.2, t.z, 0.17, 0.36, 0.17)
+            const y = terrainHeight(t)
+            this.add(diamond, '#ffbe39', t.x, y + 0.52, t.z, 0.46, 0.78, 0.46)
+            this.add(timber, '#784530', t.x, y + 0.14, t.z, 0.17, 0.36, 0.17)
           }
           if (t.icon === 'waypost') {
             const a = t.heading ?? 0
@@ -264,8 +270,22 @@ class ChunkSlot {
               )
             }
           } else if (t.icon === 'survey') {
-            this.add(timber, '#6a4931', x - 0.31, 0.46, z - 0.26, 0.066, 0.7, 0.066)
-            this.add(diamond, '#ffb82c', x - 0.31, 0.89, z - 0.26, 0.23, 0.35, 0.23, 0, 0, 0, glass)
+            const y = terrainHeight(t)
+            this.add(timber, '#6a4931', x - 0.31, y + 0.4, z - 0.26, 0.066, 0.7, 0.066)
+            this.add(
+              diamond,
+              '#ffb82c',
+              x - 0.31,
+              y + 0.83,
+              z - 0.26,
+              0.23,
+              0.35,
+              0.23,
+              0,
+              0,
+              0,
+              glass,
+            )
           }
           if (t.site || t.chute) landmark(this.add, t)
           if (t.plot) district(this, t, land.world.interior)
@@ -276,9 +296,11 @@ class ChunkSlot {
       }
     for (const m of this.batches.values()) {
       m.visible = !!m.count
+      if (!m.visible) continue
+      refreshBounds(m, this.bounds)
       m.instanceMatrix.needsUpdate = true
       m.instanceColor.needsUpdate = true
-      m.boundingSphere = null
+      m.boundingSphere = m.userData.box.getBoundingSphere(m.boundingSphere ?? new T.Sphere())
     }
   }
   dispose() {
@@ -470,7 +492,10 @@ function scenery(add, land, x, z) {
     house(add, x, z, lodges.get(i))
     return
   }
-  if (site) return
+  if (site) {
+    if (land.world) add(rock, '#a28d71', x, 0.17, z, 0.74, 0.58, 0.64, v * 3)
+    return
+  }
   if (
     near &&
     (((near.stop || near.bridge || i % 31 === 0) && i % 3 === 0) ||
@@ -496,6 +521,28 @@ function scenery(add, land, x, z) {
     if (ridge && v > 0.39) add(pebble, '#bcada2', x - 0.29, y + 0.13, z + 0.3, 0.39, 0.48, 0.38, r)
   } else if (r < (west ? 0.235 : 0.435) && (!near || v < 0.42)) {
     pine(add, x, z, y, (near ? 0.57 : 0.85) + rand(8) * (near ? 0.28 : 0.91), rand(7))
+  } else if (land.world) {
+    // Non-water gaps in the navigation mesh always have a visible obstruction.
+    if (west) {
+      for (let j = 0; j < 5; j++) {
+        const offset = (j - 2) * 0.136
+        add(reed, '#69945b', x + offset, y + 0.32, z + v * 0.3, 0.067, 0.78, 0.074, 0, 0, -offset)
+        add(
+          reed,
+          j % 2 ? '#d99a48' : '#955730',
+          x + offset * 1.64,
+          y + 0.74,
+          z + v * 0.3,
+          0.12,
+          0.32,
+          0.12,
+          0,
+          0,
+          -offset,
+        )
+      }
+    } else if (r < 0.7) pine(add, x, z, y, near ? 0.86 : 1.3, rand(7))
+    else add(rock, hills[Math.floor(4 * v)], x, y + 0.25, z, 0.9, 0.82, 0.89, v * 3, 0.2)
   } else if (r < 0.68) {
     const px = x + 0.52 * v - 0.26,
       pz = z + rand(9) * 0.6 - 0.3
@@ -538,7 +585,7 @@ export function visibleChunks(camera) {
   for (const x of [-1, 1])
     for (const y of [-1, 1]) {
       ray.setFromCamera({ x, y }, camera)
-      for (const level of [-1, 4]) {
+      for (const level of [-1, 8]) {
         const t = (level - ray.ray.origin.y) / ray.ray.direction.y
         bounds.expandByPoint(ray.ray.at(Math.max(0, Math.min(camera.far, t)), point))
       }
@@ -546,17 +593,17 @@ export function visibleChunks(camera) {
   const visible = new Set(),
     box = new T.Box3()
   for (
-    let a = Math.max(0, Math.floor((bounds.min.x - 1.25) / size));
+    let a = Math.max(0, Math.floor((bounds.min.x - 2) / size));
     a <= Math.min(width / size - 1, Math.floor((bounds.max.x + 1.25) / size));
     a++
   )
     for (
-      let b = Math.max(0, Math.floor((bounds.min.z - 1.25) / size));
+      let b = Math.max(0, Math.floor((bounds.min.z - 2) / size));
       b <= Math.min(height / size - 1, Math.floor((bounds.max.z + 1.25) / size));
       b++
     ) {
-      box.min.set(a * size - 1.25, -1, b * size - 1.25)
-      box.max.set((a + 1) * size + 0.25, 4, (b + 1) * size + 0.25)
+      box.min.set(a * size - 2, -1, b * size - 2)
+      box.max.set((a + 1) * size + 1.5, 8, (b + 1) * size + 0.25)
       if (f.intersectsBox(box)) visible.add(a + ',' + b)
     }
   return visible

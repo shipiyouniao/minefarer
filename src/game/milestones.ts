@@ -574,6 +574,9 @@ export function advanceMilestones(camp: Camp, before: Expedition, after: Expedit
       wins: add(Math.max(progress.wins, camp.completed), Number(won)),
       abyssWins: add(progress.abyssWins, Number(won && after.departure.difficulty === 'abyss')),
       relics: [...new Set([...progress.relics, ...after.relics])],
+      ...(after.encounter?.kind === 'brood' && after.encounter.event === 'hatchling-cleared'
+        ? { hatchling: true }
+        : {}),
       bossKinds: boss ? [...new Set([...progress.bossKinds, boss])] : progress.bossKinds,
     },
   }

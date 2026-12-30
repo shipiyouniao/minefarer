@@ -2,7 +2,7 @@ import type { StoryScene } from '../types/story.js'
 // Landforms are authored independently of the atlas links. Joined floodplains,
 // woodland glades and terraces determine where the player can explore.
 export const width = 208,
-  height = 144,
+  height = 192,
   size = 16
 /** Pack world coordinates into one storage key. */
 export const index = (x: number, z: number): number => z * width + x
@@ -15,15 +15,13 @@ export function hash(x: number, z: number, k = 0): number {
 }
 
 export const lodges = new Map<number, boolean>([
-  [index(75, 41), true],
-  [index(80, 41), false],
-  [index(135, 85), false],
-  [index(102, 60), false],
-  [index(50, 26), true],
-  [index(184, 45), true],
-  [index(18, 54), true],
-  [index(187, 96), false],
-  [index(83, 113), false],
+  [index(157, 126), false],
+  [index(113, 80), false],
+  [index(59, 23), true],
+  [index(190, 39), true],
+  [index(27, 49), true],
+  [index(184, 112), false],
+  [index(88, 108), false],
 ])
 const plots = new Set<number>()
 for (const i of lodges.keys())
@@ -35,9 +33,10 @@ export const valley = (x: number, z: number): boolean => x + z * 0.34 < 118 && z
 /** The riverbeds continue through multiple settlements. */
 export function river(x: number, z: number): boolean {
   const channel = 52 + Math.sin((z - 30) * 0.18) * 2 - Math.max(0, Math.min(6, (z - 34) * 0.31))
-  const delta = 81 + Math.sin((z - 17) * 0.21) * 2.4
+  const delta = z > 31 && z < 62 ? 80.5 : 81 + Math.sin((z - 17) * 0.21) * 2.4
   const east = 132 + Math.sin((z - 60) * 0.13) * 4
   return (
+    (z > 86 && z < 164 && Math.abs(x - 121 - 6 * Math.sin(z * 0.12)) < 1.8) ||
     Math.abs(x - channel) < 1.6 ||
     (Math.abs(x - delta) < 1.9 && z < 64) ||
     (Math.abs(x - east) < 2 && z < 76) ||
@@ -78,10 +77,25 @@ for (const [x, z] of [
   [82, 53],
   [135, 46],
   [128, 40],
+  [121, 104],
+  [116, 143],
+  [123, 131],
 ] as const)
   crossing(x, z, false)
 
 const shapes: readonly [number, number, number, number][] = [
+  [143, 150, 29, 25],
+  [107, 148, 24, 21],
+  [90, 134, 19, 20],
+  [167, 136, 21, 28],
+  [185, 134, 18, 30],
+  [181, 162, 18, 21],
+  [160, 171, 23, 14],
+  [135, 174, 19, 13],
+  [122, 125, 32, 18],
+  [115, 96, 22, 24],
+  [99, 75, 17, 28],
+  [153, 100, 22, 25],
   [20, 57, 15, 12],
   [33, 52, 15, 12],
   [46, 50, 16, 17],
@@ -131,7 +145,9 @@ export function wilderness(x: number, z: number): { bridge?: { vertical: boolean
 export function groundTone(x: number, z: number): string {
   const v = Math.sin(x * 0.21) + Math.sin(z * 0.35 - x * 0.14) + hash(x, z, 7) * 0.7
   if (valley(x, z)) return v > 1.3 ? '#e5c88b' : v < -0.85 ? '#b8c787' : '#d7d09c'
-  if (x > 125 && z > 99) return v > 1 ? '#caa984' : '#bda993'
+  if (quarry(x, z)) return v > 1.2 ? '#ebbc87' : v > 0 ? '#cf8f69' : '#bd795b'
+  if (z > 75 && z < 121 && x > 93) return v > 1 ? '#ddd097' : v > 0 ? '#a6b99d' : '#8ca698'
+  if (z > 123 && x > 90) return v > 1 ? '#e6b56b' : v > 0 ? '#c4bd72' : '#9bab60'
   return v > 1.45 ? '#e3c284' : v < -0.7 ? '#a5bd7d' : '#c1c58a'
 }
 
@@ -141,15 +157,26 @@ export const layout: Record<StoryScene['id'], readonly [number, number, number, 
   'old-ferry': [51, 31, 5, 3],
   'driftwood-bank': [81, 17, 4, 5],
   'reed-camp': [78, 46, 5, 4],
-  'blockade-pass': [101, 65, 5, 4],
+  'blockade-pass': [101, 87, 5, 4],
   'northwest-bridge': [132, 60, 5, 5],
   'tower-landing': [184, 49, 4, 3],
-  'north-road': [166, 80, 2, 4],
-  camp: [134, 89, 4, 3],
-  approach: [107, 98, 6, 2],
+  'north-road': [167, 107, 2, 4],
+  camp: [143, 151, 4, 3],
+  approach: [107, 147, 6, 2],
   trail: [83, 119, 6, 5],
   awakening: [53, 122, 3, 3],
-  'quarry-yard': [185, 100, 4, 2],
-  'quarry-passage': [159, 119, 3, 2],
-  'quarry-machine': [130, 120, 4, 1],
+  'quarry-yard': [185, 133, 4, 2],
+  'quarry-passage': [177, 168, 3, 2],
+  'quarry-machine': [135, 175, 4, 1],
+}
+
+/** A stepped copper basin wraps around the south-eastern workings. */
+export function quarry(x: number, z: number): boolean {
+  return (x > 164 && z >= 121) || (x > 120 && z >= 168)
+}
+/** Terraces rise one small step at a time across the ridge and around the quarry. */
+export function relief(x: number, z: number): number {
+  const hill = Math.max(0, 1 - Math.hypot((x - 113) / 28, (z - 98) / 20))
+  const pit = Math.max(0, 1 - Math.abs(Math.hypot(x - 176, z - 151) - 17) / 13)
+  return Math.floor(Math.max(9 * hill, 7 * pit)) * 0.19
 }

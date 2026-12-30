@@ -5,6 +5,7 @@ import type { Language } from '../types/localization.js'
 
 /** Keep an upright draggable field of view in the chart and a separate heading-aware mini map. */
 export class WorldChart {
+  private observer: ResizeObserver | null = null
   private mini: HTMLCanvasElement | null = null
   private dialog: HTMLDialogElement | null = null
   private repaint: (() => void) | null = null
@@ -38,6 +39,7 @@ export class WorldChart {
     const dialog = document.createElement('dialog')
     this.dialog = dialog
     dialog.className = 'world-sheet'
+    dialog.style.setProperty('--world-aspect', String(width / height))
     dialog.setAttribute('aria-label', message(l, 'field.realm'))
     dialog.innerHTML = `<header><h2>${message(l, 'field.realm')}</h2><button class="world-back" aria-label="${translations[l].close}">×</button></header>
      <section><canvas width="${width * 8}" height="${height * 8}"></canvas></section>
@@ -49,6 +51,43 @@ export class WorldChart {
     const choices = world.points.filter((p) => p.unlocked)
     let selected =
       choices.find((p) => p.id === initial) ?? choices.find((p) => p.current) ?? choices[0]!
+    /** Preserve the anchor, falling back to a dot only when both label positions overlap. */
+    const layout = (): void => {
+      const buttons = Array.from(body.querySelectorAll<HTMLButtonElement>('[data-point]'))
+      /** Prioritize the destination and the two camps before optional points. */
+      const rank = (b: HTMLButtonElement) =>
+        b.dataset['point'] === selected.id
+          ? 0
+          : b.classList.contains('camp-pin')
+            ? 1
+            : b.classList.contains('minor-pin')
+              ? 3
+              : 2
+      const placed: DOMRect[] = []
+      const box = body.getBoundingClientRect()
+      for (const b of buttons.sort((a, b) => rank(a) - rank(b))) {
+        b.classList.remove('crowded')
+        b.classList.toggle('pin-above', b.dataset['above'] === 'true')
+        /** Keep text within the paper and clear of any higher-priority label. */
+        const fits = (r: DOMRect) =>
+          r.left >= box.left &&
+          r.right <= box.right &&
+          r.top >= box.top &&
+          r.bottom <= box.bottom &&
+          placed.every(
+            (other) =>
+              other.right + 2 < r.left ||
+              other.left > r.right + 2 ||
+              other.bottom + 2 < r.top ||
+              other.top > r.bottom + 2,
+          )
+        if (!fits(b.getBoundingClientRect())) {
+          b.classList.toggle('pin-above')
+          if (!fits(b.getBoundingClientRect()) && rank(b) > 1) b.classList.add('crowded')
+        }
+        placed.push(b.getBoundingClientRect())
+      }
+    }
     /** Check availability using the same discovery list as the map. */
     const choose = (p: MapPoint, move = true): void => {
       selected = p
@@ -57,6 +96,7 @@ export class WorldChart {
       if (move) view.aim(p.x, p.z)
       for (const b of body.querySelectorAll<HTMLElement>('[data-point]'))
         b.setAttribute('aria-pressed', String(b.dataset['point'] === p.id))
+      layout()
     }
     for (const p of choices) {
       select.add(new Option(p.name, p.id))
@@ -78,7 +118,7 @@ export class WorldChart {
         'quarry-passage',
         'trail',
       ].includes(p.id)
-      if (higher) b.classList.add('pin-above')
+      b.dataset['above'] = String(higher)
       if (!p.camp && !p.current) b.classList.add('minor-pin')
       b.onclick = (e) => {
         if (e.detail === 0) choose(p)
@@ -105,6 +145,8 @@ export class WorldChart {
     }
     root.append(dialog)
     dialog.showModal()
+    this.observer = new ResizeObserver(layout)
+    this.observer.observe(body)
     choose(selected, !!initial)
     let area = view.survey(canvas, false)
     this.repaint = () => {
@@ -173,6 +215,8 @@ export class WorldChart {
   }
   /** Release modal focus and references even during a navigation. */
   close(): void {
+    this.observer?.disconnect()
+    this.observer = null
     this.dialog?.close()
     this.dialog?.remove()
     this.dialog = null

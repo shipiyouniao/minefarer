@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
+import { MemoryStorage, FakeRuntime } from '../../.native/tests/tests/helpers.js'
+import { VariantRepository } from '../../.native/tests/src/persistence/variant-repository.js'
+import { AdventureStorage } from '../../.native/tests/src/platform/adventure-storage.js'
+import { ExpeditionSession } from '../../.native/tests/src/application/expedition-session.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const base = process.env.GAME_URL || 'http://127.0.0.1:4821/minefarer/'
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
+const key = (base.endsWith('/dev/') ? 'minefarer.dev:' : '') + 'minefarer.adventure.v1'
+const read = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+/** Exercise the fallback's visible clue badges and touch cells. story-lesson covers the WebGL surface. */
+async function flat(page) {
+  page.setDefaultTimeout(7000)
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined }),
+  )
+}
 const errors = []
 mkdirSync('.native/story-screenshots', { recursive: true })
 
@@ -71,6 +84,7 @@ function reachable(cells, start, target) {
 /** Use real click input and wait for a committed rendered destination. */
 async function visit(page, index) {
   await page.locator(`[data-story-cell="${index}"]`).click()
+  await finishDialogue(page)
   await page.waitForFunction(
     (target) =>
       document.querySelector('.story-traveler')?.getAttribute('data-player') === String(target),
@@ -117,20 +131,26 @@ async function verifyClues(page) {
 
 /** Complete the current exchange through its public dialogue button. */
 async function finishDialogue(page) {
+  await page.locator('.story-traveler').waitFor()
   const next = page.locator('[data-story-action="dialogue"]')
-  for (let i = 0; i < 12 && (await next.isVisible()); i++) await next.click()
+  for (let i = 0; i < 30 && (await next.isVisible()); i++) await next.press('Enter')
   assert.equal(await next.isVisible(), false)
 }
 
 /** Complete each scene from public clues and the visible teaching objectives. */
 async function solve(page, floor) {
   await finishDialogue(page)
-  if (floor === 0) await page.locator('[data-story-cell="12"]').click()
+  if (floor === 0) {
+    await page.locator('[data-story-cell="12"]').click()
+    await finishDialogue(page)
+  }
   for (let turn = 0; turn < 50; turn++) {
     const cells = await visible(page)
     const { flags, safe } = deductions(cells)
-    for (const index of flags)
+    for (const index of flags) {
       await page.locator(`[data-story-cell="${index}"]`).click({ button: 'right' })
+      await finishDialogue(page)
+    }
     let acted = false
     for (const index of safe) {
       if (index === [34, 52, 25][floor]) continue
@@ -164,11 +184,16 @@ async function geometry(page) {
   const result = await page.evaluate(() => {
     const host = document.querySelector('.ruleset-host')
     const dock = document.querySelector('.story-dock')?.getBoundingClientRect()
-    const board = document.querySelector('.story-board')?.getBoundingClientRect()
+    // Narrow layouts scroll the cells inside the board viewport.
+    const viewport = document.querySelector('.story-viewport')
+    const board = viewport?.getBoundingClientRect()
     return {
       width: innerWidth,
       height: innerHeight,
       overflow: host.scrollWidth > host.clientWidth + 1,
+      clipped:
+        viewport.scrollWidth > viewport.clientWidth + 1 &&
+        !['auto', 'scroll'].includes(getComputedStyle(viewport).overflowX),
       dock: dock ? { left: dock.left, right: dock.right, bottom: dock.bottom } : null,
       board: board ? { left: board.left, right: board.right } : null,
       dialogs: document.querySelectorAll('dialog').length,
@@ -176,6 +201,7 @@ async function geometry(page) {
     }
   })
   assert.equal(result.overflow, false, JSON.stringify(result))
+  assert.equal(result.clipped, false, JSON.stringify(result))
   assert.equal(result.dialogs, 0)
   assert.deepEqual(result.broken, [])
   if (result.board) assert.ok(result.board.left >= 0 && result.board.right <= result.width + 1)
@@ -188,6 +214,7 @@ try {
     reducedMotion: 'reduce',
   })
   page.on('pageerror', (e) => errors.push(e.message))
+  await flat(page)
   await page.goto(`${base}?lang=zh`)
   await page.locator('[data-adventure="new"]').click()
   await page.locator('[data-play-slot="1"]').click()
@@ -205,7 +232,7 @@ try {
   await page.locator('[data-story-action="pin"]').click()
   assert.equal(await page.locator('.story-tasks .story-quest').count(), 0)
   await page.locator('[data-story-action="tasks"]').click()
-  await page.locator('.story-quest-panel summary').click()
+  await page.locator('.story-journal-list [data-story-action="select-task"]').click()
   await page.locator('.story-quest-panel [data-story-action="pin"]').click()
   assert.equal(await page.locator('.story-tasks .story-quest').count(), 1)
   await page.locator('[data-story-action="close-panel"]').click()
@@ -213,26 +240,37 @@ try {
   await solve(page, 0)
   await page.reload()
   assert.equal(await page.locator('[data-story-scene="trail"]').count(), 1)
-  // Leaving for the temporary mode neither gates nor overwrites either attempt.
-  await page.locator('.story-shortcut').click()
-  await page.locator('[data-control="start"]').click()
-  const legacy = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('minesweeper.variants.v1.expedition')).journal,
+  // Preserve an independent expedition in this slot while finishing the story.
+  const storage = new MemoryStorage()
+  const repo = new VariantRepository(new AdventureStorage(storage))
+  assert.ok(new ExpeditionSession(repo, new FakeRuntime()).start('explorer', []))
+  const legacy = JSON.parse(storage.getItem('minefarer.adventure.v1')).journal
+  await page.evaluate(
+    ({ key, legacy }) => {
+      const save = JSON.parse(localStorage.getItem(key))
+      localStorage.setItem(key, JSON.stringify({ ...save, journal: legacy }))
+    },
+    { key, legacy },
   )
-  await page.goBack()
+  await page.reload()
+  await finishDialogue(page)
   assert.equal(await page.locator('[data-story-scene="trail"]').count(), 1)
   await solve(page, 1)
   await solve(page, 2)
   await page.locator('[data-story-scene="camp"]').waitFor()
   await finishDialogue(page)
   await geometry(page)
-  await page.locator('.title-trigger').click()
-  assert.equal(await page.locator('.title-options').isVisible(), true)
+  await page.locator('.traveler-sheet').click()
+  const sheet = page.locator('.gear-sheet[open]')
+  const trigger = sheet.locator('.title-trigger')
+  const target = await trigger.getAttribute('aria-controls')
+  assert.equal(await page.locator('#' + target).count(), 1)
+  await trigger.click()
+  assert.equal(await sheet.locator('.title-options').isVisible(), true)
   await page.keyboard.press('Escape')
-  assert.equal(await page.locator('.title-options').isVisible(), false)
-  let save = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('minesweeper.variants.v1.expedition')),
-  )
+  assert.equal(await sheet.locator('.title-options').isVisible(), false)
+  await page.keyboard.press('Escape')
+  let save = await read(page)
   assert.deepEqual(save.journal, legacy)
   assert.equal(save.camp.supplies, 90)
   await page.locator('[data-story-cell="51"]').click()
@@ -242,23 +280,23 @@ try {
   })
   await page.screenshot({ path: '.native/story-screenshots/camp-desktop.png' })
   await finishDialogue(page)
-  await page.locator('[data-story-action="map"]').click()
+  await page.locator('.story-dock [data-story-action="map"]').click()
   assert.equal(await page.locator('.atlas-local-grid').count(), 1)
   await page.locator('[data-story-action="close-panel"]').click()
   await page.locator('[data-story-cell="11"]').click()
   await page.locator('[data-camp-page="shop"]').waitFor()
   assert.ok((await page.locator('.shop-tile').count()) >= 27)
-  await page.locator('[data-control="camp-page:overview"]').click()
+  await page.locator('.facility-close').click()
   await page.reload()
-  save = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('minesweeper.variants.v1.expedition')),
-  )
+  await finishDialogue(page)
+  save = await read(page)
   assert.equal(save.camp.supplies, 90)
-  assert.ok(save.story.completed.includes('meet-guide'))
+  assert.ok(save.story.quests.completed.includes('meet-guide'))
   const campStorage = await page.context().storageState()
   await page.locator('[data-story-cell="49"]').click()
   await page.locator('[data-story-scene="approach"]').waitFor()
   await page.reload()
+  await finishDialogue(page)
   await page.locator('[data-story-scene="approach"]').waitFor()
   assert.equal(await page.locator('.story-traveler').getAttribute('data-player'), '25')
   for (const [gate, next] of [
@@ -276,12 +314,7 @@ try {
     await page.locator(`[data-story-cell="${gate}"]`).click()
     await page.locator(`[data-story-scene="${next}"]`).waitFor()
   }
-  assert.equal(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem('minesweeper.variants.v1.expedition')).camp.supplies,
-    ),
-    90,
-  )
+  assert.equal((await read(page)).camp.supplies, 90)
   await page.close()
 
   for (const width of [320, 390, 800, 844, 1440, 3840]) {
@@ -292,15 +325,20 @@ try {
         reducedMotion: 'reduce',
       })
       const responsive = await context.newPage()
+      await flat(responsive)
       responsive.on('pageerror', (e) => errors.push(e.message))
       await responsive.goto(`${base}?page=story&lang=${language}`)
+      await finishDialogue(responsive)
       await geometry(responsive)
       const boardBox = await responsive.locator('.story-board').boundingBox()
       assert.ok(boardBox.width >= 200 && boardBox.height >= 150, JSON.stringify(boardBox))
       if (width === 390 && language === 'zh') {
         await finishDialogue(responsive)
         await responsive.locator('[data-story-cell="12"]').tap()
-        assert.ok((await responsive.locator('.story-stage-top').innerText()).includes('长按'))
+        await finishDialogue(responsive)
+        assert.ok(
+          (await responsive.locator('[data-story-flag-guidance]').textContent()).includes('长按'),
+        )
         const cell = responsive.locator('[data-story-cell="22"]')
         await cell.scrollIntoViewIfNeeded()
         const box = await cell.boundingBox()
@@ -309,6 +347,7 @@ try {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
         await responsive.waitForTimeout(600)
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await finishDialogue(responsive)
         assert.ok(await cell.getAttribute('class').then((s) => s.includes('is-flagged')))
         assert.equal(await responsive.locator('.story-cell.is-flagged').count(), 1)
         assert.ok(
@@ -320,10 +359,13 @@ try {
         // A compatibility click must remain suppressed even after a long stationary hold.
         for (const flagMode of [false, true]) {
           if (flagMode) await responsive.locator('[data-story-action="flag"]').tap()
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+          const current = await cell.boundingBox()
+          const at = { x: current.x + current.width / 2, y: current.y + current.height / 2 }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
           await responsive.waitForTimeout(1600)
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-          await cell.dispatchEvent('click')
+          // Compatibility clicks carry a tap count. A zero count represents keyboard input.
+          await cell.dispatchEvent('click', { detail: 1 })
           assert.equal((await cell.getAttribute('class')).includes('is-flagged'), flagMode)
           assert.ok(
             (await responsive.locator('.story-hearts').getAttribute('aria-label')).endsWith(
@@ -334,6 +376,7 @@ try {
         }
         await responsive.locator('[data-story-action="explore"]').tap()
         await responsive.locator('[data-story-cell="31"]').tap()
+        await finishDialogue(responsive)
         assert.equal(await responsive.locator('.story-traveler').getAttribute('data-player'), '31')
         await responsive.screenshot({ path: '.native/story-screenshots/prologue-mobile.png' })
       }
@@ -344,7 +387,9 @@ try {
         reducedMotion: 'reduce',
       })
       const camp = await campContext.newPage()
+      await flat(camp)
       await camp.goto(`${base}?page=story&lang=${language}`)
+      await finishDialogue(camp)
       await geometry(camp)
       if (language === 'zh' && [390, 3840].includes(width))
         await camp.screenshot({ path: `.native/story-screenshots/camp-${width}.png` })

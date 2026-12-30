@@ -73,7 +73,8 @@ export class Trail {
     for (const i of m.flagged) if (land.covered.has(i)) this.flags.add(i)
     for (const i of m.triggered) if (this.flags.has(i) && land.mines.has(i)) this.triggered.add(i)
     for (const s of land.sites) if (m.opened.includes(s.reward)) this.opened.add(s.reward)
-    for (const i of m.opened) if (land.caches.has(i)) this.opened.add(i)
+    for (const i of m.opened)
+      if (land.caches.has(i) || land.lots.get(i)?.shop?.chest === i) this.opened.add(i)
     this.health = m.health
     if (m.position !== null && this.safe(m.position)) this.position = m.position
   }
@@ -127,6 +128,7 @@ export class Trail {
     access: (n: number) => boolean = () => true,
     through: (n: number) => boolean = () => false,
     border: boolean = false,
+    localFlags = 0,
   ): TrailAction | null {
     const c = this.land.cells[i]
     if (!access(i)) return null
@@ -140,7 +142,8 @@ export class Trail {
       const around = this.land.around(i)
       if (
         station ||
-        around.filter((n) => this.flags.has(n)).length !== (this.land.nearby.get(i) ?? 0) ||
+        localFlags + around.filter((n) => this.flags.has(n)).length !==
+          (this.land.nearby.get(i) ?? 0) ||
         (!border &&
           !around.some(
             (n) => this.land.covered.has(n) && !this.revealed.has(n) && !this.flags.has(n),
@@ -177,7 +180,7 @@ export class Trail {
   }
 
   /** Apply a planned action once the avatar reaches it. A chest pays only on arrival. */
-  apply(a: TrailAction): number {
+  apply(a: TrailAction, localFlags = 0): number {
     const i = a.destination,
       t = this.land.cells[i]
     if (a.action === 'flag') {
@@ -199,13 +202,24 @@ export class Trail {
     }
     if (a.action === 'chord' && i === standing) {
       const around = this.land.around(i)
-      if (around.filter((n) => this.flags.has(n)).length === (this.land.nearby.get(i) ?? 0))
+      if (
+        localFlags + around.filter((n) => this.flags.has(n)).length ===
+        (this.land.nearby.get(i) ?? 0)
+      )
         for (const n of around) if (this.health > 0 && this.excavate(n)) this.health--
     }
     if (this.health === 0) {
       this.position = null
       this.health = 3
       return 0
+    }
+    if (
+      this.position !== null &&
+      this.land.lots.get(this.position)?.shop?.chest === this.position &&
+      !this.opened.has(this.position)
+    ) {
+      this.opened.add(this.position)
+      return this.land.lots.get(this.position)?.city === 'camp' ? 90 : 145
     }
     if (
       this.position !== null &&

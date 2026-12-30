@@ -5,6 +5,22 @@ import type { Field, FieldFrame } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
 import { FieldPreferences } from './field-settings.js'
 
+/** Give the WebGL canvas back before the next input can replace the dialog's parent.
+ * Native close events are queued, so handle Escape and the form button synchronously. */
+export function showFieldSheet(dialog: HTMLDialogElement, release: () => void): void {
+  /** Release exactly once, including when the browser closes the dialog itself. */
+  const finish = (event: Event): void => {
+    event.preventDefault()
+    dialog.onclose = null
+    dialog.close()
+    release()
+  }
+  dialog.oncancel = finish
+  dialog.onsubmit = finish
+  dialog.onclose = finish
+  dialog.showModal()
+}
+
 /** Keep one camera alive between updates, including rerenders caused by changing locale. */
 export class AdventureField {
   private readonly chart = new WorldChart()
@@ -341,7 +357,7 @@ export class AdventureField {
   portrait(
     slot: HTMLElement | null,
     worn: readonly string[],
-    beast?: import('../types/wildlife.js').Beast,
+    beast?: import('../types/wildlife.js').Specimen,
   ): void {
     if (this.active && !this.events.signal.aborted) this.view?.portrait(slot, worn, beast)
   }
@@ -357,10 +373,13 @@ export class AdventureField {
     return !!p && !!r && p.x >= -100 && p.y >= -100 && p.x <= r.width + 100 && p.y <= r.height + 100
   }
   /** Move the animal layer independently of ground meshes and pointer gestures. */
-  populate(animals: readonly import('../types/wildlife.js').Animal[]): void {
+  populate(
+    animals: readonly import('../types/wildlife.js').Animal[],
+    changed: readonly import('../types/field.js').FieldTile[] = [],
+  ): void {
     if (!this.frame?.world) return
     this.frame = { ...this.frame, world: { ...this.frame.world, animals, changed: [] } }
-    this.view?.populate(animals)
+    this.view?.populate(animals, changed)
   }
   /** Keep the same WebGL surface, camera and input listeners throughout a hunt. */
   clash(
@@ -375,6 +394,10 @@ export class AdventureField {
     this.frame = frame
     this.preferences.project(frame)
     this.view?.draw(frame, this.preferences.settings)
+  }
+  /** End an interrupted approach on the last fully traversed square. */
+  stopWalk(): number | null {
+    return this.view?.stopWalk() ?? null
   }
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {

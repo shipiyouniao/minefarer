@@ -4,7 +4,7 @@ import { Fleet } from './vessels.mjs'
 import * as T from 'three'
 import { props } from './landmarks.mjs'
 import { traveler } from './traveler.mjs'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { bevel } from './bevel.mjs'
 import { clamp, directionAngle, markGlyph } from './geometry.mjs'
 
 const rad = Math.PI / 180
@@ -13,8 +13,8 @@ const day = new T.Color('#9cdad9')
 const mat = new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true })
 const glass = new T.MeshBasicMaterial()
 const cube = new T.BoxGeometry(),
-  block = new RoundedBoxGeometry(1, 1, 1, 2, 0.095)
-const slab = new RoundedBoxGeometry(1, 0.25, 1, 2, 0.068)
+  block = bevel(1, 0.095)
+const slab = bevel(0.25, 0.068)
 const rock = new T.DodecahedronGeometry(0.56, 0),
   leaf = new T.ConeGeometry(0.5, 1, 8)
 const timber = new T.CylinderGeometry(0.5, 0.52, 1, 10)
@@ -265,6 +265,8 @@ function createWater() {
  }`,
   })
   const plane = new T.Mesh(new T.PlaneGeometry(130, 130), material)
+  // Draw water after solid geometry so early depth rejection skips the expensive ripples on land.
+  plane.renderOrder = 2
   plane.rotation.x = -Math.PI / 2
   plane.position.y = -0.315
   return plane
@@ -273,7 +275,7 @@ function createWater() {
 function terrainHeight(t) {
   if (t.kind === 'rock' || t.kind === 'water') return -0.315
   if (t.kind === 'bridge') return 0.12
-  return t.kind === 'open' ? 0.06 : 0.345
+  return (t.rise ?? 0) + (t.kind === 'open' ? 0.06 : 0.345)
 }
 const numberInk = [
   '',
@@ -628,7 +630,7 @@ export class Valley {
     this.w = this.canvas.clientWidth
     this.h = this.canvas.clientHeight
     if (this.w === 0 || this.h === 0) return
-    const dpr = Math.min(devicePixelRatio || 1, 2.25)
+    const dpr = Math.min(devicePixelRatio || 1, 2.25, Math.sqrt(8400000 / (this.w * this.h)))
     if (!this.portrait) {
       const w = Math.round(this.w * dpr),
         h = Math.round(this.h * dpr)
@@ -637,7 +639,7 @@ export class Valley {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     // Resizing a canvas clears the last painted frame, even when both sizes are unchanged.
-    const ratio = Math.min(dpr, Math.sqrt(4200000 / (this.w * this.h)))
+    const ratio = Math.min(dpr, Math.sqrt((this.renderBudget ?? 3600000) / (this.w * this.h)))
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio)
     if (
       this.canvas.width !== Math.floor(this.w * ratio) ||
@@ -1185,7 +1187,7 @@ export class Valley {
       d = this.distance()
     camera.position.set(
       this.focus.x + d * Math.cos(angle) * Math.sin(this.yaw),
-      d * Math.sin(angle),
+      d * Math.sin(angle) + (this.view?.world ? this.focus.y : 0),
       this.focus.z + d * Math.cos(angle) * Math.cos(this.yaw),
     )
     camera.lookAt(this.focus)
@@ -1484,7 +1486,7 @@ export class Valley {
   animate(now, dt) {
     const { hero, motion } = this
     let speed = 0
-    if (motion && !this.portrait) {
+    if (motion && !this.portrait && !this.inputBlocked?.()) {
       motion.elapsed += dt * 1000
       const u = clamp(motion.elapsed / motion.duration, 0, 1)
       const p = u * (motion.path.length - 1),
@@ -1500,7 +1502,7 @@ export class Valley {
         hero.position.y = this.surface(this.view.tiles[this.view.player], now)
         this.dirty = true
       }
-    } else if (!this.portrait)
+    } else if (!this.portrait && !motion)
       hero.position.y = this.surface(this.view.tiles[this.view.player], now)
     this.shadow.position.set(hero.position.x, hero.position.y + 0.017, hero.position.z)
     const tilt = this.portrait ? 0.042 : clamp((this.pitch - 8) * 0.54, 0, 29) * rad
@@ -1529,6 +1531,7 @@ export class Valley {
     this.fleet?.animate(now)
     this.moveCurrent(now)
     this.arena?.animate(now)
+    if (this.portrait) this.combat?.poseSpecimen(now)
     if (!this.arena?.cinematic(now)) this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
