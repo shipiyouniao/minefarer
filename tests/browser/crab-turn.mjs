@@ -75,6 +75,11 @@ try {
     const bar = await page.locator('.dungeon-field .field-tools').boundingBox()
     const box = await meter.boundingBox()
     assert.ok(box.y >= bar.y + bar.height || box.x + box.width <= bar.x)
+    if (width <= 990) {
+      const hp = await page.locator('.field-tactical').boundingBox()
+      const hint = await page.locator('.pressure-hint').boundingBox()
+      assert.ok(hint.x + hint.width <= hp.x, 'The route hint must leave room for both health bars')
+    }
   }
   await page.clock.runFor(46100)
   assert.deepEqual(await read(), [...first, { type: 'end-turn' }])

@@ -12,7 +12,8 @@ import { tacticalPlan } from '../src/game/tactical-planning.js'
 import { canDine } from '../src/game/trail-meals.js'
 
 test('cooking and eating use one shared stock across reload, floor and retreat', () => {
-  const repo = new VariantRepository(new MemoryStorage())
+  const storage = new MemoryStorage()
+  const repo = new VariantRepository(storage)
   const camp = readyWreck(repo)
   camp.saveStory({
     ...camp.story,
@@ -49,6 +50,21 @@ test('cooking and eating use one shared stock across reload, floor and retreat',
     restored.dispatch({ type: 'relic', relic: restored.run!.offers.find((id) => id !== 'aegis')! }),
   )
   assert.equal(restored.run?.meal, undefined)
+  // A rejected write must leave the stored journal and pantry together at the last good turn.
+  const key = 'minesweeper.variants.v1.expedition'
+  const persisted = storage.getItem(key)!
+  const blocked = new MemoryStorage()
+  blocked.setItem(key, persisted)
+  blocked.setItem = () => {
+    throw new Error('quota exceeded')
+  }
+  const volatileRepo = new VariantRepository(blocked)
+  const volatile = new ExpeditionSession(volatileRepo, new FakeRuntime())
+  assert.ok(volatile.dispatch(action))
+  assert.equal(volatileRepo.available, false)
+  assert.equal(blocked.getItem(key), persisted)
+  assert.deepEqual(new ExpeditionSession(volatileRepo, new FakeRuntime()).provisions, [])
+
   assert.ok(restored.dispatch(action))
   assert.deepEqual(restored.provisions, [])
   assert.ok(restored.dispatch({ type: 'retreat' }))

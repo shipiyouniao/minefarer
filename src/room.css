@@ -351,7 +351,9 @@
 }
 .in-dungeon .variant-content:has(.room-details) .rail-controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -470,6 +472,19 @@
     max-width: 70%;
     pointer-events: none;
   }
+  .in-dungeon .variant-content:has(.room-details) [data-guardian='keelcrab'] .field-tactical {
+    bottom: 6px;
+    max-width: 47%;
+  }
+  .in-dungeon .variant-content:has(.room-details) .matrix-progress {
+    top: 48px;
+    bottom: auto;
+    margin: 0;
+  }
+  .in-dungeon .variant-content:has(.room-details) .tactical-controls .dock-slot {
+    white-space: normal;
+    line-height: 1.1;
+  }
   .in-dungeon .variant-content:has(.room-details) .field-tools {
     top: 6px;
     right: 6px;
@@ -513,6 +528,10 @@
     width: auto;
     min-width: 0;
     max-width: 97px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .mode-cycle small {
+    white-space: normal;
+    line-height: 1;
   }
   .in-dungeon .variant-content:has(.room-details) .action-dock .dock-slot small {
     font-size: 9px;
@@ -586,6 +605,12 @@
     padding: 0;
     margin: 0;
     border: none;
+  }
+  .in-dungeon .variant-content:has(.room-details) .rail-controls button {
+    flex-direction: column;
+    flex: 1;
+    white-space: nowrap;
+    height: 100%;
   }
   .in-dungeon .variant-content:has(.room-details) .action-dock .tactical-controls .dock-slot {
     flex: 1 1 0;
@@ -847,9 +872,9 @@
   color: #ffeabe;
 }
 @media (max-width: 990px) {
-  .in-dungeon .variant-content:has(.room-details) .rail-controls button img {
+  .in-dungeon .variant-content:has(.room-details) .rail-controls :is(button img, .rail-winch-icon) {
+    width: 23px;
     height: 23px;
-    width: auto;
   }
   .in-dungeon .variant-content:has(.room-details) .rail-controls button {
     min-height: 34px;
