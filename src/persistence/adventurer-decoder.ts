@@ -6,10 +6,13 @@ import type { Adventurer, GearId } from '../types/adventurer.js'
 import type { JsonObjectReader } from './json-reader.js'
 
 /** Armor and weapons are catalog IDs. Arbitrary stats and duplicate slot effects are ignored. */
-export function decodeAdventurer(o: JsonObjectReader | null | undefined): Adventurer | null {
+export function decodeAdventurer(
+  o: JsonObjectReader | null | undefined,
+  rescued = false,
+): Adventurer | null {
   if (!o) return null
   const letter = o.string('letter')
-  const saved = o.string('keel')
+  const saved = rescued ? o.string('keel') : null
   const keel =
     saved === 'heard-fisher' ||
     saved === 'heard-yard' ||
@@ -45,12 +48,19 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
   const room = o.child('house')
   const crop = room?.number('radishes') ?? 0
   const choices = furnishings(keel)
+  const decor = room?.array('decor') ?? []
+  const extended = room?.value('extended') === true
   const house = room
     ? {
-        extended: room.value('extended') === true,
-        decor: cottage.decor.map(
-          (fallback, i) => choices.find((id) => room.array('decor')?.[i] === id) ?? fallback,
-        ),
+        extended,
+        decor: cottage.decor.map((fallback, i) => {
+          const piece = choices.find((id) => decor[i] === id)
+          // A single keepsake can occupy only one accessible alcove.
+          if (piece === 'first-bell' || piece === 'seven-sails') {
+            if ((!extended && i >= 4) || decor.indexOf(piece) !== i) return fallback
+          }
+          return piece ?? fallback
+        }),
         planted: cottage.planted.map((_, i) => {
           const n = room.array('planted')?.[i]
           return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 8640000000000000

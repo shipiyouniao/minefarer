@@ -76,8 +76,10 @@ export function bearings(
   const p = state.progress
   for (const stop of ferryStops(p)) {
     const shop = buildings.find((b) => b.trade === stop)
-    if (shop && shop.city === state.board.scene.id)
-      list.push({ i: shop.door, main: false, name: message(state.language, 'field.oldFerryTitle') })
+    if (!shop || shop.city !== state.board.scene.id) continue
+    // Inside, the door marker would cover the keeper's name and intercept taps.
+    if (p.trail?.position != null && shop.inside.has(p.trail.position)) continue
+    list.push({ i: shop.door, main: false, name: message(state.language, 'field.oldFerryTitle') })
   }
   if (lastCart(p) && state.board.scene.id === 'camp') {
     const letter = p.hero?.letter

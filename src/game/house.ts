@@ -65,8 +65,6 @@ export function improve(
     const decor = [...home.decor]
     if (
       a.slot >= (home.extended ? 6 : 4) ||
-      !Number.isInteger(a.slot) ||
-      a.slot < 0 ||
       !furnishings(p.hero?.keel).includes(a.piece) ||
       decor[a.slot] === a.piece
     )

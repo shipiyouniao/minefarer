@@ -44,7 +44,6 @@ export function decodeStory(value: JsonValue | undefined): StoryProgress | undef
   if (!reader) return undefined
 
   const source = reader
-  const hero = decodeAdventurer(source.child('inventory')?.child('hero'))
   const trail = decodeTrail(source.child('travel')?.child('trail'))
   const world =
     reader.number('schemaVersion') === 3 || reader.number('schemaVersion') === 4
@@ -80,6 +79,10 @@ export function decodeStory(value: JsonValue | undefined): StoryProgress | undef
     })!
   } else if (reader.value('schemaVersion') !== undefined) return undefined
 
+  const hero = decodeAdventurer(
+    source.child('inventory')?.child('hero'),
+    reader.array('facts')?.includes('wreck-silenced'),
+  )
   const completed = [
     ...new Set(
       (reader.array('completed') ?? []).flatMap((v) => {

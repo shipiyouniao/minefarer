@@ -8,7 +8,8 @@ import { Countryside } from '../src/game/countryside.js'
 import { buildings } from '../src/game/towns.js'
 import { ferryStops, keelRoute } from '../src/game/old-ferry.js'
 import { recordStoryFacts } from '../src/game/story-quests.js'
-import { furnishings } from '../src/game/house.js'
+import { storyTaskLocation } from '../src/game/story-task-location.js'
+import { cottage, furnishings } from '../src/game/house.js'
 import { MemoryStorage } from './helpers.js'
 import { readyChapterTwo } from './recollection-helpers.js'
 import type { KeelVisit } from '../src/types/adventurer.js'
@@ -31,7 +32,12 @@ for (const first of ['fisher', 'boatshop'] as const) {
       const other = first === 'boatshop' ? 'fisher' : 'boatshop'
       desk(first)
       assert.ok(!session.settleKeel(first, undefined))
-      camp.saveStory(recordStoryFacts(camp.story, ['ferry-channel-cleared', 'wreck-silenced']))
+      assert.equal(storyTaskLocation(camp.story, 'silence-wreck'), 'driftwood-bank')
+      camp.saveStory(
+        recordStoryFacts(camp.story, ['ferry-channel-cleared', 'wreck-rumor', 'wreck-silenced']),
+      )
+      assert.ok(camp.story.completed.includes('silence-wreck'))
+      assert.equal(storyTaskLocation(camp.story, 'silence-wreck'), 'reed-camp')
       assert.ok(!session.settleKeel(first, undefined, true))
       assert.ok(!session.settleKeel(other, undefined))
       assert.ok(session.settleKeel(first, undefined))
@@ -51,6 +57,10 @@ for (const first of ['fisher', 'boatshop'] as const) {
       const gift = choice === 'fisher' ? 'first-bell' : 'seven-sails'
       const missed = choice === 'fisher' ? 'seven-sails' : 'first-bell'
       assert.deepEqual(ferryStops(camp.story), [errand])
+      assert.equal(
+        storyTaskLocation(camp.story, 'silence-wreck'),
+        errand === 'post' ? 'camp' : 'reed-camp',
+      )
       assert.ok(!session.settleKeel(choice, 'both', true))
       assert.ok(!session.settleKeel(errand, route))
       assert.ok(!furnishings(camp.story.hero!.keel).includes(gift))
@@ -59,6 +69,7 @@ for (const first of ['fisher', 'boatshop'] as const) {
       assert.ok(session.settleKeel(errand, route))
       assert.ok(!session.settleKeel(errand, route))
       assert.ok(!ferryStops(camp.story).length)
+      assert.equal(storyTaskLocation(camp.story, 'silence-wreck'), 'driftwood-bank')
       assert.equal(keelRoute(camp.story.hero!.keel), route)
       if (errand === 'post') assert.ok(session.fastTravelCamp('reed-camp'))
       session.saveTrail({ ...trail, position: buildings.find((b) => b.trade === 'cottage')!.door })
@@ -73,3 +84,46 @@ for (const first of ['fisher', 'boatshop'] as const) {
     })
   }
 }
+
+test('restoring an inconsistent save cannot grant an unearned or duplicate keepsake', () => {
+  const repo = new VariantRepository(new MemoryStorage())
+  const camp = readyChapterTwo(repo)
+  const hero = {
+    ...camp.story.hero!,
+    keel: 'delivered' as const,
+    house: {
+      ...cottage,
+      decor: ['first-bell', 'first-bell', 'seven-sails', 'bed', 'first-bell'] as const,
+    },
+  }
+  camp.saveStory({ ...camp.story, hero })
+  assert.equal(camp.story.hero?.keel, undefined)
+  assert.deepEqual(camp.story.hero?.house?.decor, ['bed', 'desk', 'empty', 'bed', 'empty', 'empty'])
+
+  camp.saveStory(recordStoryFacts({ ...camp.story, hero }, ['wreck-silenced']))
+  const loaded = new CampSession(repo).story.hero!
+  assert.equal(loaded.keel, 'delivered')
+  assert.deepEqual(loaded.house?.decor, ['first-bell', 'desk', 'empty', 'bed', 'empty', 'empty'])
+})
+
+test('a failed write keeps the handover in this session and leaves the previous save intact', () => {
+  const storage = new MemoryStorage()
+  const repo = new VariantRepository(storage)
+  const camp = readyChapterTwo(repo)
+  const session = new StorySession(camp)
+  assert.ok(session.travelNorthwest())
+  const shop = buildings.find((b) => b.trade === 'fisher')!
+  camp.saveStory({
+    ...recordStoryFacts(camp.story, ['wreck-silenced']),
+    hero: { ...camp.story.hero!, keel: 'both' },
+    trail: { ...trail, position: shop.counters[0]!.service },
+  })
+  storage.setItem = () => {
+    throw new Error('quota exceeded')
+  }
+  assert.ok(session.settleKeel('fisher', 'both', true))
+  assert.equal(repo.available, false)
+  assert.equal(camp.story.hero?.keel, 'ferry')
+  assert.ok(!session.settleKeel('fisher', 'both', true))
+  assert.equal(new CampSession(new VariantRepository(storage)).story.hero?.keel, 'both')
+})

@@ -21,6 +21,7 @@ assert.ok(story.completeRegionalScene('ferry-lead'))
 camp.saveStory(
   recordStoryFacts(camp.story, [
     'ferry-channel-cleared',
+    'wreck-rumor',
     'wreck-silenced',
     'recollection-awakened',
   ]),
@@ -98,7 +99,13 @@ try {
       await door('fisher')
     }
     await talk(ferry ? 'fisher' : 'boatshop')
-    await q('.cart-choice .field-accept').click()
+    await q('.cart-choice .field-accept').press('Enter')
+    // The choice is durable even when the player leaves during the response.
+    await d.waitFor()
+    if (lang === 'ja') await page.reload()
+    else await close()
+    assert.equal(await read(), ferry ? 'ferry' : 'school')
+    await talk(ferry ? 'fisher' : 'boatshop')
     await close()
     assert.equal(await read(), ferry ? 'ferry' : 'school')
     await leave()
