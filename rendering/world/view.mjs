@@ -378,6 +378,7 @@ export class WorldView extends Valley {
     )
   }
   dispose() {
+    this.combat?.dispose()
     this.stream.dispose()
     super.dispose()
   }

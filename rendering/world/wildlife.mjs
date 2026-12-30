@@ -178,8 +178,41 @@ export class Wildlife {
   constructor(scene) {
     this.scene = scene
     this.models = new Map()
+    this.reserve = new Map()
     this.current = null
     this.moving = false
+  }
+  // Keep a few detached models per species for nearby camera reversals. A recycled
+  // animal must not keep the last occupant's picking ID, gait or strike animation.
+  borrow(d) {
+    const m = this.reserve.get(d.beast)?.pop()
+    if (!m) return miniature(d)
+    m.body.traverse((part) => {
+      if (part.isMesh) part.userData.animal = d.id
+    })
+    m.body.position.y = 0
+    m.body.scale.setScalar(1)
+    m.body.rotation.set(0, 0, 0)
+    m.root.rotation.y = 0
+    for (const wing of m.wings) wing.rotation.set(0, 0, 0)
+    m.pulse.scale.setScalar(1)
+    m.pulse.visible = false
+    return m
+  }
+  // The shared geometry and surface materials live beyond a chunk eviction.
+  recycle(m) {
+    m.root.visible = false
+    m.root.removeFromParent()
+    m.travel = null
+    const pool = this.reserve.get(m.kind) ?? []
+    if (pool.length < 3) {
+      pool.push(m)
+      this.reserve.set(m.kind, pool)
+    } else m.pulse.material.dispose()
+  }
+  dispose() {
+    for (const pool of this.reserve.values()) for (const m of pool) m.pulse.material.dispose()
+    this.reserve.clear()
   }
   sync(animals) {
     const now = performance.now()
@@ -198,15 +231,12 @@ export class Wildlife {
     const ids = new Set(animals.map((d) => d.id))
     for (const [id, m] of this.models)
       if (!ids.has(id)) {
-        m.root.visible = false
-        m.travel = null
         this.models.delete(id)
-        m.root.removeFromParent()
-        m.pulse.material.dispose()
+        this.recycle(m)
       }
     for (const d of animals) {
       if (!this.models.has(d.id)) {
-        const model = miniature(d)
+        const model = this.borrow(d)
         model.root.visible = false
         this.models.set(d.id, model)
         this.scene.scene.add(model.root)
@@ -236,7 +266,11 @@ export class Wildlife {
       m.cell = d.position
       m.activity = d.activity
       m.root.visible = true
-      m.pulse.visible = false
+      if (
+        d.id !== active &&
+        !this.scene.view.world.hunt?.opponents.some((f) => f.square === d.position)
+      )
+        m.pulse.visible = false
     }
     this.scene.dirty = true
   }
@@ -302,6 +336,7 @@ export class Wildlife {
         m.body.rotation.z = 0
       }
       this.fx = null
+      this.current = null
       this.sync(s.view.world.animals)
     }
     this.current = state
