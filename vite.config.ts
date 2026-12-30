@@ -13,15 +13,22 @@ export default defineConfig(({ mode }) => {
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
     resolve: {
       alias: {
-        '../../.native/app/game/wild-country.js': fileURLToPath(
-          new URL(
-            variant === 'legacy'
-              ? './src/game/wild-country.ts'
-              : benchmark
-                ? './.bench/ab/native/app/game/wild-country.js'
-                : './.native/app/game/wild-country.js',
-            import.meta.url,
-          ),
+        // The headless terrain checks load compiled files. Each browser build must
+        // resolve those very same imports from its own compiler output.
+        ...Object.fromEntries(
+          ['wild-country', 'escarpments'].map((name) => [
+            `../../.native/app/game/${name}.js`,
+            fileURLToPath(
+              new URL(
+                variant === 'legacy'
+                  ? `./src/game/${name}.ts`
+                  : benchmark
+                    ? `./.bench/ab/native/app/game/${name}.js`
+                    : `./.native/app/game/${name}.js`,
+                import.meta.url,
+              ),
+            ),
+          ]),
         ),
         '@minefarer/field': fileURLToPath(new URL('./rendering/field.mjs', import.meta.url)),
       },

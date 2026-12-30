@@ -2,6 +2,10 @@ import type { Sight } from '../types/countryside.js'
 
 /** Silhouettes stand on permanent scenery, never on a mine, building, or road. */
 export const landmarks: readonly Sight[] = [
+  { area: 'trail', x: 92, z: 130, kind: 'eyrie' },
+  { area: 'quarry-yard', x: 191, z: 148, kind: 'kiln' },
+  { area: 'upstream-steps', x: 25, z: 37, kind: 'kite' },
+  { area: 'north-road', x: 146, z: 98, kind: 'crossing' },
   { area: 'awakening', x: 61, z: 120, kind: 'mill' },
   { area: 'trail', x: 79, z: 115, kind: 'oak' },
   { area: 'approach', x: 115, z: 147, kind: 'arch' },

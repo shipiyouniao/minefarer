@@ -1,3 +1,12 @@
+import {
+  connected,
+  chasm,
+  ledges,
+  ladders,
+  highBridge,
+  shelfHeight,
+  stairs,
+} from './escarpments.js'
 import { landmarks as waymarks } from './waymarks.js'
 import { cityLots, terrace } from './towns.js'
 import { isRegionalCamp } from './regional-camps.js'
@@ -64,7 +73,7 @@ export function steps(i: number): number[] {
   if (i % width < width - 1) result.push(i + 1)
   if (i >= width) result.push(i - width)
   if (i < width * (height - 1)) result.push(i + width)
-  return result
+  return result.filter((n) => connected(i, n))
 }
 
 /** A breadth-first search accepts only terrain supplied by the caller. */
@@ -190,6 +199,27 @@ export class Countryside {
       for (const k of this.around(i)) this.protected.add(k)
       if (plot.blocked || plot.shop || plot.garden !== undefined) this.scenery.add(i)
     }
+    for (const i of chasm) {
+      this.scenery.add(i)
+      delete this.cells[i]
+    }
+    for (const i of highBridge) {
+      this.cells[i] = { ...this.ground(i), bridge: { vertical: true } }
+      this.protected.add(i)
+    }
+    for (const i of ledges) {
+      if (chasm.has(i) || highBridge.has(i)) continue
+      const face = stairs.get(i)
+      this.cells[i] = {
+        ...this.ground(i),
+        tint: face ? '#cfac83' : shelfHeight(i) > 2 ? '#d7a667' : '#c1bc76',
+      }
+      if (face || ladders.has(i)) this.protected.add(i)
+    }
+    for (const i of ladders) {
+      this.cells[i + width] = this.ground(i + width)
+      this.protected.add(i + width)
+    }
     for (const site of this.sites) this.prepare(site)
     for (const s of waymarks) {
       for (const dx of s.kind === 'viaduct' ? [-8, -4, 0, 4, 8] : [0]) {
@@ -244,18 +274,22 @@ export class Countryside {
     const queue: number[] = []
     for (const t of this.cells)
       if (t) {
-        if (!t.bridge && !t.site && !t.place)
-          levels[t.i] = Math.max(terrace(t.x, t.z), t.plot ? 0 : relief(t.x, t.z))
-        if (!levels[t.i]) queue.push(t.i)
+        if (!t.site && !t.place && !ledges.has(t.i) && !ladders.has(t.i - width))
+          levels[t.i] = Math.max(terrace(t.x, t.z), t.plot || t.bridge ? 0 : relief(t.x, t.z))
+        if (levels[t.i]! < 1.55) queue.push(t.i)
       }
     for (const i of queue)
       for (const n of steps(i)) {
-        if (!this.cells[n]?.plot && levels[n]! > levels[i]! + 0.191) {
-          levels[n] = levels[i]! + 0.19
+        if (levels[n]! > levels[i]! + 0.381) {
+          levels[n] = levels[i]! + 0.38
           queue.push(n)
         }
       }
-    for (const t of this.cells) if (t && levels[t.i]) this.cells[t.i] = { ...t, rise: levels[t.i]! }
+    for (const t of this.cells)
+      if (t) {
+        const rise = levels[t.i]! + shelfHeight(t.i)
+        if (rise) this.cells[t.i] = { ...t, rise }
+      }
     for (const i of this.mines)
       for (const n of this.around(i)) this.nearby.set(n, (this.nearby.get(n) ?? 0) + 1)
   }
@@ -330,7 +364,10 @@ export class Countryside {
       i + width - 1,
       i + width,
       i + width + 1,
-    ].filter((n) => n >= 0 && n < width * height && Math.abs((n % width) - (i % width)) <= 1)
+    ].filter(
+      (n) =>
+        n >= 0 && n < width * height && Math.abs((n % width) - (i % width)) <= 1 && connected(i, n),
+    )
   }
 
   /** Prefer existing open land. A small cost for clearing scrub lets trails meet actual doorways. */

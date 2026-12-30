@@ -1,5 +1,5 @@
 import type { PlaceId } from './countryside.js'
-export type Beast = 'fox' | 'stag' | 'ray' | 'moth'
+export type Beast = 'crab' | 'heron' | 'hare' | 'owl' | 'fox' | 'stag' | 'ray' | 'moth'
 export interface Species {
   readonly id: number
   readonly beast: Beast

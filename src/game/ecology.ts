@@ -1,3 +1,4 @@
+import { ladders } from './escarpments.js'
 import { hike, steps } from './countryside.js'
 import type { Countryside } from './countryside.js'
 import { width, layout, hash, valley } from './wild-country.js'
@@ -36,6 +37,30 @@ export const species: readonly Species[] = [
   { id: 28, area: 'split-bank', beast: 'ray', level: 11 },
   { id: 29, area: 'driftwood-bank', beast: 'ray', level: 10 },
   { id: 30, area: 'north-road', beast: 'stag', level: 3 },
+  { id: 31, area: 'approach', beast: 'hare', level: 2 },
+  { id: 32, area: 'north-road', beast: 'owl', level: 3 },
+  { id: 33, area: 'quarry-yard', beast: 'hare', level: 4 },
+  { id: 34, area: 'quarry-passage', beast: 'owl', level: 5 },
+  { id: 35, area: 'quarry-machine', beast: 'owl', level: 5 },
+  { id: 36, area: 'tower-landing', beast: 'hare', level: 4 },
+  { id: 37, area: 'northwest-bridge', beast: 'owl', level: 7 },
+  { id: 38, area: 'blockade-pass', beast: 'hare', level: 8 },
+  { id: 39, area: 'old-ferry', beast: 'crab', level: 9 },
+  { id: 40, area: 'driftwood-bank', beast: 'heron', level: 10 },
+  { id: 41, area: 'split-bank', beast: 'crab', level: 11 },
+  { id: 42, area: 'upstream-steps', beast: 'heron', level: 12 },
+  { id: 43, area: 'approach', beast: 'hare', level: 2 },
+  { id: 44, area: 'north-road', beast: 'hare', level: 3 },
+  { id: 45, area: 'quarry-yard', beast: 'owl', level: 4 },
+  { id: 46, area: 'quarry-passage', beast: 'hare', level: 5 },
+  { id: 47, area: 'quarry-machine', beast: 'hare', level: 5 },
+  { id: 48, area: 'tower-landing', beast: 'owl', level: 4 },
+  { id: 49, area: 'northwest-bridge', beast: 'hare', level: 7 },
+  { id: 50, area: 'blockade-pass', beast: 'owl', level: 8 },
+  { id: 51, area: 'old-ferry', beast: 'heron', level: 9 },
+  { id: 52, area: 'driftwood-bank', beast: 'crab', level: 10 },
+  { id: 53, area: 'split-bank', beast: 'heron', level: 11 },
+  { id: 54, area: 'upstream-steps', beast: 'crab', level: 12 },
 ]
 /** The journal and field use the same life total. */
 export function beastHealth(d: Species): number {
@@ -47,9 +72,14 @@ export function span(a: number, b: number): number {
     Math.abs((a % width) - (b % width)) + Math.abs(Math.floor(a / width) - Math.floor(b / width))
   )
 }
-/** A fox hunts armored beetles. Rays hunt moths skimming the water. */
+/** Predators prefer their own prey even in a skirmish. */
 export function hunts(a: Beast, b: Beast): boolean {
-  return (a === 'fox' && b === 'stag') || (a === 'ray' && b === 'moth')
+  return (
+    (a === 'owl' && b === 'hare') ||
+    (a === 'heron' && b === 'crab') ||
+    (a === 'fox' && b === 'stag') ||
+    (a === 'ray' && b === 'moth')
+  )
 }
 
 /** Each district contains a connected habitat. Clearings are selected by terrain, never a spawn tile. */
@@ -95,6 +125,8 @@ export class Ecology {
           t.x !== col ||
           Math.hypot(row - z, col - x) > 16 ||
           valley(col, row) !== valley(x, z) ||
+          ladders.has(n) ||
+          ladders.has(n - width) ||
           t.site ||
           t.plot ||
           t.place ||
@@ -286,6 +318,19 @@ export class Ecology {
           continue
         }
       }
+      if (a.beast === 'hare' && this.flowers.has(from) && this.clock % 3 === 0) {
+        a.activity = 'graze'
+        a.rest = 1
+        continue
+      }
+      if (
+        (a.beast === 'owl' && this.clock % 4 === 0) ||
+        (a.beast === 'heron' && this.rims.has(from) && this.clock % 5 === 0)
+      ) {
+        a.rest = a.beast === 'owl' ? 1 : 3
+        a.activity = 'feed'
+        continue
+      }
       if (a.beast === 'stag' && this.flowers.has(from) && this.clock % 4 === a.heading) {
         a.activity = 'graze'
         a.rest = 2
@@ -293,11 +338,16 @@ export class Ecology {
       }
       /** Favor reed banks, patches of flowers, and the previous direction of travel. */
       const rank = (n: number): number => {
-        const food = a.beast === 'ray' ? this.rims.has(n) : this.flowers.has(n)
+        const food = ['crab', 'heron', 'ray'].includes(a.beast)
+          ? this.rims.has(n)
+          : this.flowers.has(n)
         const straight = steps(from).indexOf(n) === a.heading
         const close = span(n, player) <= 2
         return (
           hash(n, a.id, this.clock) +
+          (a.beast === 'crab' && Math.abs(n - from) === 1 ? 0.68 : 0) +
+          (a.beast === 'hare' ? Math.min(5, span(player, n)) * 0.88 : 0) +
+          (a.beast === 'owl' ? (this.land.cells[n]?.rise ?? 0) * 0.88 : 0) +
           (straight ? 0.57 : 0) +
           (food ? 0.36 : 0) +
           (nearbyOnly && ['fox', 'ray'].includes(a.beast)
@@ -310,7 +360,7 @@ export class Ecology {
       if (next === undefined) continue
       a.heading = steps(from).indexOf(next)
       a.position = next
-      a.activity = a.beast === 'ray' || a.beast === 'moth' ? 'glide' : 'wander'
+      a.activity = ['owl', 'ray', 'moth'].includes(a.beast) ? 'glide' : 'wander'
       if (a.beast === 'stag' || (a.beast === 'moth' && this.flowers.has(next))) a.rest = 1
       if (a.hp < beastHealth(a) && this.clock % 3 === 0) a.hp++
     }

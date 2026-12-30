@@ -14,6 +14,10 @@ import { variantCopy } from './variant-copy.js'
 
 /** Field and journal use one name per species. */
 export function speciesName(l: Language, beast: Beast): string {
+  if (beast === 'hare') return message(l, 'field.hare')
+  if (beast === 'owl') return message(l, 'field.owl')
+  if (beast === 'crab') return message(l, 'field.crab')
+  if (beast === 'heron') return message(l, 'field.heron')
   return beast === 'fox'
     ? message(l, 'field.fox')
     : beast === 'stag'

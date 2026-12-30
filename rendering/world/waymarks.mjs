@@ -2,7 +2,7 @@ import { aqueduct, headframe } from './monuments.mjs'
 import { cube, block, timber, leaf, rock, diamond } from '../valley.mjs'
 
 // All pieces join the terrain chunk's existing batches. No independent mesh or animation loop.
-export function waymark(add, kind, x, z) {
+export function waymark(add, kind, x, z, offset = 0) {
   if (kind === 'viaduct') return aqueduct(add, x, z)
   if (kind === 'crane') return headframe(add, x, z)
   const stone = '#b5a58c',
@@ -14,7 +14,7 @@ export function waymark(add, kind, x, z) {
     tile = '#b4422c',
     jade = '#32766d'
   const piece = (shape, c, u, h, v, w, l, d, yaw = 0, ax = 0, az = 0) =>
-    add(shape, c, x + u, h, z + v, w, l, d, yaw, ax, az)
+    add(shape, c, x + u, h + offset, z + v, w, l, d, yaw, ax, az)
   const box = (...p) => piece(cube, ...p)
   const drum = (c, h, w, l) => piece(timber, c, 0, h, 0, w, l, w)
   const roof = (c, h, w, l) => piece(leaf, c, 0, h, 0, w, l, w)
@@ -54,6 +54,65 @@ export function waymark(add, kind, x, z) {
   }
   box(stone, 0, 0.04, 0, 1, 0.21, 1)
   switch (kind) {
+    case 'eyrie':
+      post(0, 1.46, 2.8, oak, 0, 0.29)
+      drum(dark, 2.61, 1.25, 0.26)
+      for (let j = 0; j < 12; j++) {
+        const a = (j * Math.PI) / 6
+        box(
+          j % 2 ? oak : brass,
+          0.56 * Math.sin(a),
+          2.81 + (j % 3) * 0.036,
+          0.56 * Math.cos(a),
+          0.56,
+          0.16,
+          0.12,
+          a,
+          0,
+          0.24,
+        )
+      }
+      for (const u of [-0.19, 0.19]) piece(rock, ivory, u, 2.87, 0, 0.3, 0.45, 0.3)
+      box(tile, 0.09, 1.36, 0, 0.81, 0.29, 0.31)
+      break
+    case 'kiln':
+      for (const sign of [-1, 1]) {
+        const h = sign === 1 ? 2.4 : 3.4
+        post(sign * 0.31, h / 2, h, '#9d4930', 0, 0.52)
+        for (const y of [h - 0.24, h * 0.41, 0.26]) post(sign * 0.31, y, 0.16, dark, 0, 0.59)
+        for (let j = 0; j < 3; j++)
+          box('#ffbd45', sign * 0.31, 0.51 + j * 0.14, 0.257, 0.27, 0.08, 0.055)
+        post(sign * 0.31, h, 0.1, brass, 0, 0.61)
+      }
+      break
+    case 'kite':
+      post(0, 1.36, 2.72)
+      for (let j = 0; j < 3; j++) {
+        const a = j * 0.62 - 0.6
+        box([tile, jade, brass][j], a, 2.48 + j * 0.72, 0, 0.67, 0.67, 0.071, 0, 0, 0.7854)
+        box(ivory, a, 2.48 + j * 0.72, 0.046, 0.045, 0.94, 0.04)
+        box(jade, a, 2.48 + j * 0.72, 0.046, 0.95, 0.043, 0.046)
+        for (let k = 0; k < 5; k++)
+          box(
+            k % 2 ? brass : ivory,
+            a + Math.sin(k * 1.7) * 0.055,
+            1.94 + j * 0.72 - k * 0.13,
+            0.06,
+            0.086,
+            0.156,
+            0.046,
+            0,
+            0,
+            Math.cos(k) * 0.5,
+          )
+      }
+      break
+    case 'crossing':
+      post(0, 1.13, 2.22, oak, 0, 0.17)
+      banner(0, 2.1, tile)
+      for (const sign of [-1, 1])
+        box(ivory, sign * 0.23, 1.36 + sign * 0.19, 0, 0.84, 0.19, 0.21, 0.18 * sign)
+      break
     case 'mill':
       drum(ivory, 1, 0.86, 1.85)
       drum(dark, 0.32, 0.94, 0.32)

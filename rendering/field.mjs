@@ -351,10 +351,7 @@ export function createField(hooks, initial) {
     stopWalk() {
       const m = scene.motion
       if (!m || !scene.view.world) return null
-      const index =
-        m.path[
-          Math.min(m.path.length - 1, Math.floor((m.elapsed / m.duration) * (m.path.length - 1)))
-        ]
+      const index = m.path[Math.min(m.path.length - 1, Math.floor(m.distance ?? 0))]
       scene.motion = null
       finish?.()
       scene.dirty = true

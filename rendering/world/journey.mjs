@@ -1,7 +1,7 @@
 import { Wildlife } from './wildlife.mjs'
 import { WorldView } from './view.mjs'
 import { Valley, terrainHeight } from '../valley.mjs'
-import { width, height, index } from './terrain.mjs'
+import { width, height, index, ladders } from './terrain.mjs'
 import { clamp } from '../geometry.mjs'
 
 /** Clamp both pointer panning and remote map jumps to the nearest discovered shore. */
@@ -121,11 +121,11 @@ export class Journey extends WorldView {
     this.combat.paint(now)
     if (!this.motion) return
     const path = this.motion.path
-    const start = Math.floor(((path.length - 1) * this.motion.elapsed) / this.motion.duration) + 1
+    const start = Math.floor(this.motion.distance ?? 0) + 1
     for (const i of path.slice(start)) {
       const t = this.view.tiles[i]
       if (!t || t.number) continue
-      const p = this.screen(t.x, 0.17, t.z)
+      const p = this.screen(t.x, terrainHeight(t) + 0.11, t.z)
       if (!p.visible) continue
       this.ctx.beginPath()
       this.ctx.arc(p.x, p.y, 3, 0, Math.PI * 2)
@@ -157,16 +157,44 @@ export class Journey extends WorldView {
     const [x, z] = cameraLimit(this.view.world.visible, t.x, t.z)
     super.focusOn({ x, z })
   }
+  // A long vertical step follows the outside face, then the traveler pulls over the lip.
+  stride(a, b, v, now, turn) {
+    if (Math.abs(a.i - b.i) !== width || !ladders.has(Math.min(a.i, b.i)))
+      return super.stride(a, b, v, now, turn)
+    const up = a.i > b.i,
+      low = up ? a : b,
+      high = up ? b : a
+    const u = up ? v : 1 - v
+    this.climbing = u > 0.07 && u < 0.88
+    const h = clamp((u - 0.08) / 0.72, 0, 1)
+    this.hero.rotation.y = Math.PI
+    this.hero.position.set(
+      low.x,
+      (1 - h) * this.surface(low, now) + h * this.surface(high, now),
+      low.z - 0.23 * clamp(u / 0.12, 0, 1) - 0.77 * clamp((u - 0.78) / 0.22, 0, 1),
+    )
+  }
   walk(path, finish) {
     if (path.length < 2 || this.reduced) {
       finish()
       return
     }
+    const step = Math.min(5600 / (path.length - 1), path.length > 12 ? 88 : 155)
+    const arrival = [0]
+    for (let j = 1; j < path.length; j++) {
+      const a = path[j - 1],
+        b = path[j]
+      arrival.push(
+        arrival[j - 1] + (Math.abs(a - b) === width && ladders.has(Math.min(a, b)) ? 850 : step),
+      )
+    }
     this.motion = {
       path,
+      arrival,
+      distance: 0,
       arrive: finish,
       elapsed: 0,
-      duration: Math.min(5600, (path.length - 1) * (path.length > 12 ? 88 : 155)),
+      duration: arrival.at(-1),
     }
     this.follow = true
     this.dirty = true

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { chunk } from './terrain.mjs'
 import { guardian } from '../guardians.mjs'
 import { poseGuardian } from '../guardian-motion.mjs'
 import { terrainHeight } from '../valley.mjs'
@@ -38,7 +39,66 @@ export function miniature(d) {
       part('#ffffff', k * x - 0.013, y + 0.018, z + r * 0.32, r * 0.34, r * 0.39, r * 0.24)
     }
   }
-  if (kind === 'fox') {
+  if (kind === 'hare') {
+    part('#915068', 0, 0.3, -0.06, 0.57, 0.54, 0.64)
+    part('#ed9972', 0, 0.52, 0.14, 0.596, 0.533, 0.51)
+    part(ivory, 0, 0.42, 0.26, 0.42, 0.32, 0.34)
+    for (const k of [-1, 1]) {
+      part('#c86d54', k * 0.122, 0.896, 0.09, 0.159, 0.62, 0.147).rotation.z = -0.23 * k
+      part('#ffccb7', k * 0.13, 0.9, 0.13, 0.093, 0.48, 0.112).rotation.z = -0.23 * k
+      part('#fed79e', k * 0.191, 0.105, 0.122, 0.197, 0.199, 0.39)
+    }
+    part(ivory, 0, 0.316, -0.347, 0.29, 0.29, 0.29)
+    eyes(0.135, 0.523, 0.353, 0.081)
+    part('#613441', 0, 0.45, 0.427, 0.074, 0.043, 0.055)
+  } else if (kind === 'owl') {
+    part('#55365f', 0, 0.5, 0, 0.666, 0.73, 0.58)
+    part('#c99767', 0, 0.41, 0.115, 0.51, 0.52, 0.465)
+    part('#574066', 0, 0.785, 0.007, 0.771, 0.488, 0.551)
+    for (const k of [-1, 1]) {
+      part('#553860', 0.259 * k, 1, 0, 0.209, 0.309, 0.21, tip).rotation.z = -k * 0.418
+      part(warm, k * 0.153, 0.778, 0.199, 0.35, 0.365, 0.177)
+      part('#d87732', k * 0.153, 0.768, 0.246, 0.255, 0.255, 0.145)
+      wings.push(part('#403458', 0.306 * k, 0.549, -0.06, 0.185, 0.543, 0.463))
+      part('#e5952d', k * 0.112, 0.145, 0.15, 0.13, 0.135, 0.21)
+    }
+    eyes(0.15, 0.76, 0.318, 0.106)
+    part('#fab038', 0, 0.656, 0.338, 0.159, 0.204, 0.129, tip).rotation.x = 2.77
+  } else if (kind === 'crab') {
+    part('#973636', 0, 0.22, 0, 0.714, 0.338, 0.58)
+    part('#e78232', 0, 0.309, -0.01, 0.68, 0.31, 0.515)
+    for (const k of [-1, 1]) {
+      for (let j = -1; j <= 1; j++)
+        part('#992b33', k * 0.327, 0.119, 0.176 * j, 0.25, 0.106, 0.085).rotation.z = k * -0.64
+      part(warm, k * 0.147, 0.4, 0.156, 0.146, 0.206, 0.146)
+      const p = new T.Group()
+      p.position.set(k * 0.37, 0.361, 0.237)
+      body.add(p)
+      wings.push(p)
+      for (const [dy, dx, w, h] of [
+        [0, 0, 0.215, 0.268],
+        [0.136, -0.071, 0.083, 0.211],
+        [0.132, 0.07, 0.099, 0.183],
+      ]) {
+        const f = part('#db4632', dx, dy, 0, w, h, 0.18)
+        p.add(f)
+      }
+    }
+    eyes(0.147, 0.428, 0.222, 0.073)
+    part(warm, 0, 0.45, -0.036, 0.22, 0.064, 0.26)
+  } else if (kind === 'heron') {
+    part('#85becb', 0, 0.508, -0.058, 0.42, 0.43, 0.691)
+    part('#fffae1', 0, 0.74, 0.173, 0.215, 0.563, 0.223).rotation.x = 0.27
+    part('#fff4cb', 0, 1.035, 0.233, 0.34, 0.302, 0.33)
+    part('#283356', 0, 1.162, 0.114, 0.339, 0.14, 0.465).rotation.x = 0.25
+    part('#ffad33', 0, 1.017, 0.559, 0.127, 0.489, 0.157, tip).rotation.x = Math.PI / 2
+    for (const k of [-1, 1]) {
+      part('#d47431', k * 0.091, 0.187, 0.045, 0.04, 0.39, 0.039)
+      part('#f5b14b', k * 0.091, 0.037, 0.101, 0.109, 0.053, 0.189)
+      wings.push(part('#306286', k * 0.204, 0.499, -0.118, 0.134, 0.289, 0.575))
+    }
+    eyes(0.126, 1.062, 0.328, 0.059)
+  } else if (kind === 'fox') {
     const fur = '#d85727'
     part(fur, 0, 0.33, -0.03, 0.56, 0.53, 0.78)
     part(ivory, 0, 0.39, 0.21, 0.48, 0.45, 0.34)
@@ -118,20 +178,65 @@ export class Wildlife {
   constructor(scene) {
     this.scene = scene
     this.models = new Map()
+    this.reserve = new Map()
     this.current = null
     this.moving = false
   }
+  // Keep a few detached models per species for nearby camera reversals. A recycled
+  // animal must not keep the last occupant's picking ID, gait or strike animation.
+  borrow(d) {
+    const m = this.reserve.get(d.beast)?.pop()
+    if (!m) return miniature(d)
+    m.body.traverse((part) => {
+      if (part.isMesh) part.userData.animal = d.id
+    })
+    m.body.position.y = 0
+    m.body.scale.setScalar(1)
+    m.body.rotation.set(0, 0, 0)
+    m.root.rotation.y = 0
+    for (const wing of m.wings) wing.rotation.set(0, 0, 0)
+    m.pulse.scale.setScalar(1)
+    m.pulse.visible = false
+    return m
+  }
+  // The shared geometry and surface materials live beyond a chunk eviction.
+  recycle(m) {
+    m.root.visible = false
+    m.root.removeFromParent()
+    m.travel = null
+    const pool = this.reserve.get(m.kind) ?? []
+    if (pool.length < 3) {
+      pool.push(m)
+      this.reserve.set(m.kind, pool)
+    } else m.pulse.material.dispose()
+  }
+  dispose() {
+    for (const pool of this.reserve.values()) for (const m of pool) m.pulse.material.dispose()
+    this.reserve.clear()
+  }
   sync(animals) {
     const now = performance.now()
+    // Keep wildlife simulation independent of view distance. Only resident chunks own actors.
+    const active = this.current?.animal.id
+    const visible = this.scene.stream.visible
+    animals = animals.filter((d) => {
+      const t = this.scene.view.tiles[d.position]
+      return (
+        d.id === active ||
+        (t &&
+          (visible?.has(chunk(t.x, t.z)) ||
+            this.scene.view.world.hunt?.opponents.some((f) => f.square === d.position)))
+      )
+    })
     const ids = new Set(animals.map((d) => d.id))
     for (const [id, m] of this.models)
       if (!ids.has(id)) {
-        m.root.visible = false
-        m.travel = null
+        this.models.delete(id)
+        this.recycle(m)
       }
     for (const d of animals) {
       if (!this.models.has(d.id)) {
-        const model = miniature(d)
+        const model = this.borrow(d)
         model.root.visible = false
         this.models.set(d.id, model)
         this.scene.scene.add(model.root)
@@ -161,7 +266,11 @@ export class Wildlife {
       m.cell = d.position
       m.activity = d.activity
       m.root.visible = true
-      m.pulse.visible = false
+      if (
+        d.id !== active &&
+        !this.scene.view.world.hunt?.opponents.some((f) => f.square === d.position)
+      )
+        m.pulse.visible = false
     }
     this.scene.dirty = true
   }
@@ -175,7 +284,7 @@ export class Wildlife {
     }
     s.hero.visible = !beast
     if (!beast) return
-    const field = ['stag', 'fox', 'ray', 'moth'].includes(beast)
+    const field = ['stag', 'fox', 'ray', 'moth', 'crab', 'heron', 'hare', 'owl'].includes(beast)
     const m = (this.specimen = field
       ? miniature({ beast, id: -1 })
       : beast === 'hatchling'
@@ -214,15 +323,20 @@ export class Wildlife {
       now = performance.now()
     if (state && !this.current) {
       this.start = now
+      this.current = state
+      this.sync(s.view.world.animals)
       s.panKeys.clear()
     }
     if (!state && this.current) {
       const m = this.models.get(this.current.animal.id)
-      m.pulse.visible = false
-      m.pulse.scale.setScalar(1)
-      m.body.scale.setScalar(1)
-      m.body.rotation.z = 0
+      if (m) {
+        m.pulse.visible = false
+        m.pulse.scale.setScalar(1)
+        m.body.scale.setScalar(1)
+        m.body.rotation.z = 0
+      }
       this.fx = null
+      this.current = null
       this.sync(s.view.world.animals)
     }
     this.current = state
@@ -262,6 +376,8 @@ export class Wildlife {
       }
       const f = t * 4 + home
       m.body.position.y = (m.kind === 'moth' || m.kind === 'ray' ? 0.093 : 0.019) * Math.sin(f)
+      if (m.kind === 'hare' && m.travel) m.body.position.y += 0.184 * Math.abs(Math.sin(f * 2))
+      if (m.kind === 'owl') m.body.position.y += 0.13 + 0.052 * Math.sin(f)
       m.body.rotation.x =
         (m.activity === 'graze' || m.activity === 'feed' ? 0.36 + 0.16 * Math.sin(f) : 0) +
         Math.sin(f * 0.61) * 0.046
@@ -280,7 +396,12 @@ export class Wildlife {
           m.root.rotation.y = Math.atan2(aim.x - m.root.position.x, aim.z - m.root.position.z)
       }
       for (const [i, w] of m.wings.entries()) {
-        if (m.kind === 'moth') w.rotation.y = (i === 0 ? -1 : 1) * (0.35 + 0.45 * Math.cos(f * 2))
+        if (m.kind === 'crab')
+          w.rotation.z = (i === 0 ? -1 : 1) * (0.34 + Math.sin(f * 1.65) * 0.47)
+        else if (m.kind === 'owl')
+          w.rotation.z = (i === 0 ? -1 : 1) * (0.23 + 0.5 * (1 + Math.sin(2.7 * f)))
+        else if (m.kind === 'moth')
+          w.rotation.y = (i === 0 ? -1 : 1) * (0.35 + 0.45 * Math.cos(f * 2))
         else w.rotation.z = (i === 0 ? -1 : 1) * (0.21 + 0.23 * Math.cos(f))
       }
     }

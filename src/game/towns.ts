@@ -1,3 +1,4 @@
+import { stairHeight } from './escarpments.js'
 import type { CityPlot, Counter, Premises, Trade } from '../types/town.js'
 import type { RegionalCampId } from '../types/regional-camp.js'
 import { cottageX, cottageZ } from './house.js'
@@ -179,8 +180,8 @@ function indoor(shop: Premises, i: number): Pick<CityPlot, 'stair' | 'elevation'
     dz = Math.floor(i / width) - shop.z
   const x = dx * (shop.lateral % width) + dz * Math.trunc(shop.lateral / width)
   const z = dx * (shop.front % width) + dz * Math.trunc(shop.front / width)
-  if (z <= -2) return { elevation: 1.9 }
-  if (z <= 2 && Math.abs(x) <= 2) return { elevation: (3 - z) * 0.38, stair: true }
+  if (z <= -2) return { elevation: stairHeight(5) }
+  if (z <= 2 && Math.abs(x) <= 2) return { elevation: stairHeight(3 - z), stair: true }
   return {}
 }
 
