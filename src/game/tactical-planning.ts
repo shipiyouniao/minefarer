@@ -1,3 +1,4 @@
+import { canDine } from './trail-meals.js'
 import { activeRegion, matrixHealthFloor } from './matrix-logic.js'
 import { keelcrabPlan } from './keelcrab-battle.js'
 import { tideHealthFloor } from './tide-battle.js'
@@ -100,6 +101,10 @@ export function tacticalPlan(run: Expedition, action: ExpeditionAction): Tactica
   const encounter = run.encounter
   if (!encounter || run.phase !== 'boss')
     return { path: [], cost: 0, allowed: false, reason: 'inactive' }
+  if (action.type === 'meal') {
+    const allowed = canDine(run, action.dish)
+    return { allowed, path: [], cost: 0, reason: allowed ? 'ready' : 'used' }
+  }
   if (encounter.kind === 'keelcrab') return keelcrabPlan(run, action)
 
   let path: readonly number[] = []

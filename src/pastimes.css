@@ -306,3 +306,22 @@ dialog.angling {
   display: block;
   margin: 6px auto;
 }
+
+.trail-meal svg {
+  width: 22px;
+  height: 22px;
+}
+.trail-meal:disabled {
+  opacity: 0.6;
+}
+.meal-box button.field-accept {
+  min-height: 44px;
+  padding: 8px;
+}
+@media (max-width: 480px) {
+  .in-dungeon .dungeon-field .field-tools .trail-meal {
+    position: absolute;
+    top: 44px;
+    right: 0;
+  }
+}

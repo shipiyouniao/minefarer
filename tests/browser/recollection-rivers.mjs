@@ -88,7 +88,13 @@ try {
         if (other !== kind) await page.locator(`[data-floor="${other}"]`).uncheck()
       await page.locator(`[data-floor="${kind}"]`).check()
       await page.locator('[data-recollection-start]').click()
-      await page.locator(kind === 'river' ? '.river-controls' : '.current-guide').waitFor()
+      const openRoom = async () => {
+        await page.locator('.dungeon-field canvas').first().waitFor()
+        if (kind === 'tidal' && (await page.locator('.room-details').isVisible()))
+          await page.locator('.room-details').click()
+        await page.locator(kind === 'river' ? '.river-controls' : '.current-guide').waitFor()
+      }
+      await openRoom()
       const departure = await page.evaluate(
         (key) => JSON.parse(localStorage.getItem(key)).journal.departure,
         key,
@@ -113,23 +119,15 @@ try {
       assert.equal(await page.locator('[data-signal-scene]').count(), 0)
       console.log('Reloading', kind, language, departure.seed, page.url())
       await page.reload()
-      await page
-        .locator(kind === 'river' ? '.river-controls' : '.current-guide')
-        .waitFor()
-        .catch(async (error) => {
-          writeFileSync(
-            '.native/recollection-reload-failure.json',
-            await page.evaluate((key) => localStorage.getItem(key), key),
-          )
-          await page.screenshot({ path: '.native/recollection-reload-failure.png' })
-          console.error(
-            'Reload failure',
-            page.url(),
-            errors,
-            await page.locator('body').innerText(),
-          )
-          throw error
-        })
+      await openRoom().catch(async (error) => {
+        writeFileSync(
+          '.native/recollection-reload-failure.json',
+          await page.evaluate((key) => localStorage.getItem(key), key),
+        )
+        await page.screenshot({ path: '.native/recollection-reload-failure.png' })
+        console.error('Reload failure', page.url(), errors, await page.locator('body').innerText())
+        throw error
+      })
       assert.deepEqual(
         await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).journal.departure, key),
         departure,

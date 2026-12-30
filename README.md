@@ -48,7 +48,7 @@ The woodland and reedbank each have four species. Dusk Owls hunt Peg Hares, and 
 
 Open the field journal on the right toolbar to browse wildlife, dungeon creatures and guardians by chapter. Defeating a creature reveals its name, a rotatable model and notes on its attacks. Undiscovered entries show silhouettes.
 
-The journal also tracks three six-step apprenticeships. Start at the clock shop for a rod, the Sail Loft for a hoe and the hillside kitchen for cooking. The errands include repairing equipment, opening outdoor caches and helping the missing crew at Wreck Harbor. Earlier rescues count. Learn recipes by buying them or tasting a dish. Each first preparation grants a permanent field bonus.
+The journal also tracks three six-step apprenticeships. Start at the clock shop for a rod, the Sail Loft for a hoe and the hillside kitchen for cooking. The errands include repairing equipment, opening outdoor caches and helping the missing crew at Wreck Harbor. Earlier rescues count. Learn recipes by buying them or tasting a dish. Each first preparation grants a permanent field bonus. A serving restores a heart on the trail. You can also eat once per floor in a campaign or Recollection, including guardian fights. The convoy puzzles are the only exception. The meal picker previews the actual health, shields and tools you gain.
 
 Four fishing spots each hold two local species. Change rods to change your catch. Click or press Space when the float dips, then time each pull to the music and the moving line. When a fish struggles, follow the arrows with WASD or the arrow keys and time the last pull. Score 70 to land it. A new fish earns 22 XP, a new dish earns 24, and the first four harvests earn 18 each.
 
