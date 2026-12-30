@@ -83,6 +83,8 @@ export function household(
         money < extensionCost,
       )
     }
+  } else if (mode === 'garden' && !p.hero?.pastimes?.tools.includes('hoe')) {
+    note.textContent = message(l, 'field.noHoe')
   } else if (mode === 'garden') {
     note.textContent = message(l, 'field.radishes', { n: house.radishes })
     const plots = house.planted.map((_, slot) => button('', { type: 'plot', slot }))

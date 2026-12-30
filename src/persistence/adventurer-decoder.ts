@@ -1,3 +1,4 @@
+import { decodeBook } from './pastimes.js'
 import { cottage, furnishings } from '../game/house.js'
 import { species } from '../game/ecology.js'
 import { GEAR, gear } from '../game/adventurer.js'
@@ -29,6 +30,7 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
       )
     })
     .map((d) => d.id)
+  const pastimes = o.child('pastimes')
   const room = o.child('house')
   const crop = room?.number('radishes') ?? 0
   const house = room
@@ -56,6 +58,7 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
     letter === 'slept'
       ? { letter }
       : {}),
+    ...(pastimes ? { pastimes: decodeBook(pastimes) } : {}),
     ...(house ? { house } : {}),
     ...(bestiary.length ? { bestiary } : {}),
     combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0,

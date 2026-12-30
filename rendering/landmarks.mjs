@@ -12,6 +12,24 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'angling': {
+        const dx = Math.abs(t.heading) === 1 ? t.heading : 0,
+          dz = dx ? 0 : Math.sign(t.heading)
+        const pin = (g, c, a, h, d, w, l, k) =>
+          put(g, c, dx * a - dz * d, h, dz * a + dx * d, w, l, k, dx ? 0 : Math.PI / 2)
+        for (let j = 0; j < 5; j++)
+          pin(block, j % 2 ? wood : '#bc7c41', 0.4 + j * 0.17, 0.12, 0, 0.16, 0.08, 0.9)
+        for (const j of [-0.38, 0.38]) {
+          pin(timber, wood, 0.93, 0.29, j, 0.12, 0.69, 0.12)
+          pin(timber, brass, 0.93, 0.56, j, 0.125, 0.08, 0.125)
+        }
+        pin(cube, slate, 0.39, 0.66, -0.31, 0.055, 1.12, 0.055)
+        pin(cube, brass, 0.78, 1.19, -0.31, 0.86, 0.07, 0.07)
+        pin(cube, light, 1.17, 0.91, -0.31, 0.012, 0.61, 0.012)
+        pin(sphere, '#f25538', 1.17, 0.62, -0.31, 0.19, 0.28, 0.19)
+        pin(timber, light, 1.17, 0.61, -0.31, 0.195, 0.08, 0.195)
+        break
+      }
       case 'nest':
       case 'egg':
       case 'spider':

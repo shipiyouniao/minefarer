@@ -4,6 +4,10 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
+import { waters, hookAt } from '../game/pastimes.js'
+import { label as tradeLabel } from './trade-copy.js'
+import { workshopHere, workshop } from './workshop.js'
+import { fish } from './fishing.js'
 import { fightWild, beastLabel } from './wildlife.js'
 import { bestiary } from './bestiary.js'
 import { household } from './house.js'
@@ -876,6 +880,18 @@ export class StoryApp implements MountedGame {
     }
     stage.append(footsteps)
     this.refreshTracks()
+    const water = waters.find((s) => s.cell === i)
+    if (water) {
+      const dock = document.createElement('div'),
+        cast = document.createElement('button')
+      dock.className = 'city-actions cast-actions'
+      cast.dataset['cast'] = water.id
+      cast.textContent =
+        message(state.language, 'field.fishing') + ' · ' + tradeLabel(state.language, water.id)
+      cast.onclick = () => this.angling(i)
+      dock.append(cast)
+      stage.append(dock)
+    }
     if (isRegionalCamp(city)) {
       const actions = document.createElement('div')
       actions.className = 'city-actions'
@@ -888,7 +904,7 @@ export class StoryApp implements MountedGame {
           void this.explore(shop.door, false)
         })
       }
-      actions.append(directory)
+      if (!water) actions.append(directory)
       const shop = this.world.land.cells[i]?.plot?.shop
       if (shop?.inside.has(i)) {
         if (shop.trade === 'cottage' && hasCottage(state.progress)) {
@@ -924,6 +940,26 @@ export class StoryApp implements MountedGame {
             void this.explore(c.merchant, false)
           }
           actions.append(talk)
+          if (workshopHere(state.progress, c.trade)) {
+            const b = document.createElement('button')
+            b.textContent = message(this.language, 'field.chores') + ' · ' + label
+            b.dataset['bench'] = c.trade
+            b.onclick = async () => {
+              if (this.world.exploration.position !== c.service)
+                await this.explore(c.service, false)
+              if (
+                this.moving ||
+                this.combatText ||
+                this.panel ||
+                this.listeners.signal.aborted ||
+                this.root.querySelector('dialog[open]') ||
+                this.world.exploration.position !== c.service
+              )
+                return
+              workshop(this.root, this.language, this.session.camp, c.trade, () => this.render())
+            }
+            actions.append(b)
+          }
         }
         const leave = document.createElement('button')
         leave.textContent = message(this.language, 'field.exitHouse')
@@ -1062,9 +1098,19 @@ export class StoryApp implements MountedGame {
   /** Keep the existing field and camera alive through a loadout swap. */
   private openGear(forge: boolean): void {
     if (this.panel || this.root.querySelector('dialog[open]')) return
-    gearSheet(this.root, this.language, this.session.camp, forge, this.sounds, this.field, () => {
-      if (!this.listeners.signal.aborted) this.render()
-    })
+    gearSheet(
+      this.root,
+      this.language,
+      this.session.camp,
+      forge,
+      this.sounds,
+      this.field,
+      () => {
+        if (!this.listeners.signal.aborted) this.render()
+      },
+      (dish) => this.session.serve(dish),
+      () => this.session.run?.health ?? this.session.camp.story.trail?.health ?? 3,
+    )
   }
 
   /** A plot is assigned after the first river crossing, independently in each adventure. */
@@ -1084,6 +1130,25 @@ export class StoryApp implements MountedGame {
     })
   }
 
+  /** A cast starts only on a pier. Passing it on the way to town never starts the minigame. */
+  private angling(i: number): void {
+    if (this.panel || this.combatText || this.moving || this.root.querySelector('dialog[open]'))
+      return
+    const s = waters.find((spot) => spot.cell === i)
+    if (!s || this.world.exploration.position !== i) return
+    if (!hookAt(this.session.camp.story, 'bamboo')) {
+      travelNote(
+        this.root,
+        this.language,
+        tradeLabel(this.language, s.id),
+        message(this.language, 'field.noPole'),
+      )
+      return
+    }
+    fish(this.root, this.language, this.session.camp, this.field, s, this.listeners.signal, () =>
+      this.render(),
+    )
+  }
   /** A keeper serves the player only from inside the building, next to the counter. */
   private counter(shop: Counter): void {
     if (this.world.exploration.position !== shop.service) return
@@ -1323,6 +1388,8 @@ export class StoryApp implements MountedGame {
               : 'navigate',
     )
     this.render()
+    if (!secondary && !arrived && !animal && tile.icon === 'angling' && trail.position === i)
+      this.angling(i)
     if (talking && a.destination === i) this.counter(talking)
     if (
       plot?.garden !== undefined &&

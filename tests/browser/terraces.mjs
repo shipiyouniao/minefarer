@@ -25,6 +25,10 @@ camp.saveStory(recordStoryFacts(camp.story, ['ferry-channel-cleared']), extensio
 const saved = repo.expedition()
 repo.saveExpedition({
   ...saved,
+  story: {
+    ...saved.story,
+    hero: { ...saved.story.hero, pastimes: { growing: 6, tools: ['hoe'] } },
+  },
   camp: {
     ...saved.camp,
     milestones: {

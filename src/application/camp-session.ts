@@ -1,3 +1,4 @@
+import { pastime, emptyBook } from '../game/pastimes.js'
 import { improve, extensionCost } from '../game/house.js'
 import { fit, gear, STARTER } from '../game/adventurer.js'
 import type { GearId } from '../types/adventurer.js'
@@ -302,6 +303,20 @@ export class CampSession {
     })
   }
 
+  /** Validate a workshop visit against the current save slot before paying for anything. */
+  craft(action: Exclude<import('../types/pastimes.js').CraftAction, { type: 'serve' }>): boolean {
+    const save = this.read(),
+      story = save.story
+    if (!story) return false
+    const result = pastime(story, save.camp.supplies, action)
+    if (!result) return false
+    this.repository.saveExpedition({
+      ...save,
+      story: { ...story, hero: result.hero },
+      camp: { ...save.camp, supplies: save.camp.supplies - result.price },
+    })
+    return true
+  }
   /** Save the wallet and household together so switching slots never transfers vegetables or fees. */
   house(action: import('../types/town.js').HouseAction, now: number): boolean {
     const save = this.read(),
@@ -309,7 +324,13 @@ export class CampSession {
     if (!story) return false
     const house = improve(story, save.camp.supplies, action, now)
     if (!house) return false
-    const hero = { ...(story.hero ?? STARTER), house }
+    const book = story.hero?.pastimes ?? emptyBook
+    const harvested = house.radishes > (story.hero?.house?.radishes ?? 0)
+    const hero = {
+      ...(story.hero ?? STARTER),
+      house,
+      ...(harvested ? { pastimes: { ...book, harvests: Math.min(999, book.harvests + 1) } } : {}),
+    }
     const trail = story.trail
     this.repository.saveExpedition({
       ...save,

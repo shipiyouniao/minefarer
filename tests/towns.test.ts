@@ -118,8 +118,23 @@ test('cottage crops, improvements and first furniture changes follow the chosen 
   const { EMPTY_STORY } = await import('../src/application/camp-session.js')
   const p = { ...EMPTY_STORY, facts: ['ferry-channel-cleared' as const] }
   assert.equal(improve(EMPTY_STORY, 1000, { type: 'plot', slot: 1 }, 1), null)
-  const a = improve(p, 0, { type: 'plot', slot: 0 }, 1)!
-  const h = { ...p, hero: { combatXP: 0, forged: [], worn: [], house: a } }
+  assert.equal(improve(p, 0, { type: 'plot', slot: 0 }, 1), null)
+  const { emptyBook } = await import('../src/game/pastimes.js')
+  const hero = {
+    combatXP: 0,
+    forged: [],
+    worn: [],
+    pastimes: { ...emptyBook, growing: 6, tools: ['hoe' as const] },
+  }
+  assert.equal(improve({ ...p, hero }, 0, { type: 'plot', slot: 0 }, 1), null)
+  const home = {
+    ...p,
+    hero,
+    campId: 'reed-camp' as const,
+    trail: { ...new Trail(new Countryside()).checkpoint(), position: index(104, 33) },
+  }
+  const a = improve(home, 0, { type: 'plot', slot: 0 }, 1)!
+  const h = { ...home, hero: { ...hero, house: a } }
   assert.equal(improve(h, 0, { type: 'plot', slot: 0 }, cropTime), null)
   assert.equal(improve(h, 0, { type: 'plot', slot: 0 }, cropTime + 1)?.radishes, 1)
   assert.equal(improve(h, extensionCost - 1, { type: 'extend' }, 0), null)

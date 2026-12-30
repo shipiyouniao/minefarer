@@ -71,7 +71,14 @@ export function character(p: Pick<StoryProgress, 'completed' | 'hero'>): Charact
   const records = catalogued(a)
   const xp = [...new Set(p.completed)].reduce(
     (sum, id) => sum + questXP(id),
-    a.combatXP + records * surveyXP,
+    a.combatXP +
+      records * surveyXP +
+      (a.pastimes
+        ? 22 * a.pastimes.caught.length +
+          24 * a.pastimes.cooked.length +
+          18 * Math.min(4, a.pastimes.harvests) +
+          12 * (a.pastimes.angling + a.pastimes.growing + a.pastimes.cuisine)
+        : 0),
   )
   let current = xp,
     level = 1,
@@ -90,6 +97,14 @@ export function character(p: Pick<StoryProgress, 'completed' | 'hero'>): Charact
     if (piece.slot === 'weapon') attack = 4 + Math.floor((level - 1) * 0.75) + piece.bonus
     if (piece.slot === 'armor') armor += piece.bonus
     if (piece.slot === 'boots') speed += piece.bonus
+  }
+  const cooked = a.pastimes?.cooked
+  if (cooked?.includes('soup')) armor++
+  if (cooked?.includes('grill') && attack) attack++
+  if (cooked?.includes('pickle')) speed++
+  if (cooked?.includes('feast')) {
+    armor++
+    if (attack) attack++
   }
   return { xp, level, current, next, attack, armor, speed }
 }

@@ -220,6 +220,10 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
     dialog.showModal()
   }
 
+  /** Keep the fishing clock on the transport owned by this field. */
+  fishClock(signal: AbortSignal): Promise<import('../types/pastimes.js').SongClock> {
+    return this.score.fishClock(signal)
+  }
   /** Release all resources when leaving the adventure. */
   dispose(): void {
     this.host.style.removeProperty('--text-scale')
