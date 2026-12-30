@@ -309,7 +309,7 @@ export function storyTemplate(state: StoryViewState, flat = true): string {
   const reed = atlasRegionForScene(state.board.scene.id) === 'reedbank'
   const hero = `${import.meta.env.BASE_URL}assets/story/${reed ? 'reed-camp-banner' : 'camp-banner'}.png`
 
-  return `<header class="site-header"><div class="header-identity">${brandTemplate(language)}<a class="route-back" data-route href="${routeHref({ page: 'home' }, language)}">${icon('arrow')}<span>${message(language, 'home.back')}</span></a></div><nav><button class="icon-button" data-story-action="sound" aria-label="${state.sound ? t.soundOn : t.soundOff}" aria-pressed="${state.sound}">${icon(state.sound ? 'volume' : 'volumeOff')}</button>${languageMenuTemplate(language)}</nav></header>
+  return `<header class="site-header"><div class="header-identity">${brandTemplate(language)}</div><nav><button class="icon-button" data-story-action="sound" aria-label="${state.sound ? t.soundOn : t.soundOff}" aria-pressed="${state.sound}">${icon(state.sound ? 'volume' : 'volumeOff')}</button>${languageMenuTemplate(language)}</nav></header>
   <main class="story-main" data-story-scene="${state.board.scene.id}">
     ${!state.storageAvailable ? `<p role="alert">${message(language, 'story.storage')}</p>` : ''}
     <section class="story-banner glass-panel" style="--story-hero:url('${hero}')"><div><p class="eyebrow">${run ? (run.floor < 3 ? message(language, 'story.prologue') : reed ? message(language, 'story.atlas-reedbank') : message(language, 'story.world-road')) : 'MINEFARER / CAMP'}</p><h1 data-route-heading>${sceneName(state)}</h1>${run && run.floor < 3 ? `<p>${run.floor + 1} / 3</p>` : ''}</div></section>

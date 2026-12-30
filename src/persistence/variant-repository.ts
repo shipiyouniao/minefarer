@@ -1,3 +1,4 @@
+import { AdventureStorage } from '../platform/adventure-storage.js'
 import type { ExpeditionSave, TwinSave, VariantSave } from '../types/variants.js'
 import type { StorageLike } from '../types/storage.js'
 import { loadExpeditionSave, decodeTwinSave } from './variant-decoders.js'
@@ -26,6 +27,11 @@ export class VariantRepository {
     this.campaignMode = campaignMode
     this.campaignStage = stage
     this.storage = storage
+  }
+
+  /** Offer other adventures only through an explicitly scoped storage adapter. */
+  get slots(): AdventureStorage | null {
+    return this.storage instanceof AdventureStorage ? this.storage : null
   }
 
   /** Load the camp and expedition envelope without accessing any classic slot. */

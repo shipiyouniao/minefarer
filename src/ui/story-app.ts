@@ -1,3 +1,4 @@
+import { openSlots } from './adventure-slots.js'
 import { fightWild, beastLabel } from './wildlife.js'
 import { bestiary } from './bestiary.js'
 import { gearSheet } from './adventurer.js'
@@ -181,6 +182,7 @@ export class StoryApp implements MountedGame {
           this.openRecollection()
         }
       },
+      repository.slots ? (l) => openSlots(root, l, repository) : undefined,
     )
     this.render()
     this.lanternOnLoad = openLantern
@@ -251,7 +253,7 @@ export class StoryApp implements MountedGame {
           : this.inspected,
       feedback: this.feedback,
       sound: this.sounds.enabled,
-      storageAvailable: this.repository.available,
+      storageAvailable: this.repository.available && !this.root.hasAttribute('data-guest'),
     }
   }
 

@@ -1,3 +1,8 @@
+import type { VariantRepository } from '../persistence/variant-repository.js'
+import { openSlots } from './adventure-slots.js'
+import type { Presentation } from '../types/field.js'
+import { FieldPreferences } from './field-settings.js'
+import { titleFrame, drawCompass } from './title-frame.js'
 import type { Language } from '../types/localization.js'
 import type { MenuPage } from '../types/navigation.js'
 import type { InteractionCue, SoundEffects } from '../types/audio.js'
@@ -9,6 +14,10 @@ import { message } from '../i18n.js'
 
 /** Own menu settings and their listeners without starting, resuming or timing any game. */
 export class HomeApp implements MountedGame {
+  private readonly variants: VariantRepository
+  private readonly display: FieldPreferences
+  private readonly background = document.createElement('canvas')
+  private scene: Presentation | null = null
   private menu: LanguageMenu | null = null
   private readonly listeners = new AbortController()
   private readonly root: HTMLElement
@@ -24,6 +33,7 @@ export class HomeApp implements MountedGame {
     page: MenuPage,
     language: Language,
     preferences: GameRepository,
+    variants: VariantRepository,
     sounds: SoundEffects,
     onLanguage: (language: Language) => void,
   ) {
@@ -31,9 +41,27 @@ export class HomeApp implements MountedGame {
     this.page = page
     this.language = language
     this.preferences = preferences
+    this.variants = variants
     this.sounds = sounds
     this.onLanguage = onLanguage
+    this.display = new FieldPreferences(
+      root,
+      sounds,
+      this.selectLanguage,
+      () => this.scene?.configure(this.display.settings),
+      () => this.root.querySelector<HTMLButtonElement>('[data-home-sound]')?.click(),
+    )
+    this.background.className = 'title-world'
+    this.background.setAttribute('aria-hidden', 'true')
     this.render()
+    if (window.WebGL2RenderingContext)
+      void import('@minefarer/field')
+        .then((module) => {
+          if (this.listeners.signal.aborted) return
+          this.scene = module.openTitle(this.background, titleFrame(page), this.display.settings)
+          this.display.music(module.soundtrack)
+        })
+        .catch(() => this.background.remove())
     root.addEventListener('click', this.click, { signal: this.listeners.signal })
     root.addEventListener('keydown', this.key, { signal: this.listeners.signal })
   }
@@ -41,6 +69,8 @@ export class HomeApp implements MountedGame {
   /** Release document-level menu listeners and audio when a destination is entered. */
   dispose(): void {
     this.listeners.abort()
+    this.scene?.dispose()
+    this.display.dispose()
     this.menu?.dispose()
     this.sounds.dispose()
   }
@@ -53,6 +83,8 @@ export class HomeApp implements MountedGame {
       this.page === 'home' ? 'Minefarer' : `${message(this.language, 'home.free')} · Minefarer`
     this.root.innerHTML = homeTemplate(this.page, this.language, this.sounds.enabled)
 
+    this.root.prepend(this.background)
+    drawCompass(this.root.querySelector<HTMLCanvasElement>('.compass')!)
     const picker = this.root.querySelector<HTMLElement>('.language-picker')
     if (!picker) throw new Error('Home language picker is missing')
 
@@ -76,6 +108,19 @@ export class HomeApp implements MountedGame {
 
   /** Apply the same mute setting across the homepage and every independent mode. */
   private readonly click = (event: MouseEvent): void => {
+    const action =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('[data-adventure]')?.dataset['adventure']
+        : null
+    if (action === 'new' || action === 'continue') {
+      this.sounds.play('tap')
+      openSlots(this.root, this.language, this.variants, action)
+      return
+    }
+    if (event.target instanceof Element && event.target.closest('[data-display]')) {
+      this.display.show(this.language)
+      return
+    }
     if (!(event.target instanceof Element) || !event.target.closest('[data-home-sound]')) return
 
     this.sounds.setEnabled(!this.sounds.enabled)

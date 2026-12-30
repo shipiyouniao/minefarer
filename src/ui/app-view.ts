@@ -24,7 +24,6 @@ export class AppView {
   private menu: LanguageMenu | null = null
   private readonly onLanguageChange: (language: Language) => void
   private readonly onFeedback: (cue: InteractionCue) => void
-  private readonly resizing = new ResizeObserver(() => this.updateOverflowHint())
 
   /** Receive the mount point and notify the controller when a native dialog closes. */
   constructor(
@@ -57,10 +56,8 @@ export class AppView {
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : language
     document.title = `${messages.title} · Minefarer`
     this.menu?.dispose()
-    this.resizing.disconnect()
     this.releaseBoard?.()
     this.root.innerHTML = appTemplate(state, language, inputMode)
-    this.element('.layout').classList.toggle('wide-board', state.game.config.width > 20)
     this.menu = new LanguageMenu(
       this.element('.language-picker'),
       this.onLanguageChange,
@@ -78,9 +75,6 @@ export class AppView {
       zoom.querySelector('span')!.textContent = large ? '−' : '+'
       followTile(this.root.querySelector('.cell[tabindex="0"]'), true)
     })
-    this.resizing.observe(this.element('.board-viewport'))
-    this.resizing.observe(this.element('#board'))
-    this.updateOverflowHint()
 
     this.element<HTMLDialogElement>('#dialog').addEventListener('close', this.onDialogClose)
     this.element<HTMLDialogElement>('#dialog').addEventListener('cancel', this.handleDialogCancel)
@@ -199,17 +193,10 @@ export class AppView {
   /** Release the mounted DOM when the application is disposed or hot-reloaded. */
   dispose(): void {
     this.releaseBoard?.()
-    this.resizing.disconnect()
     this.menu?.dispose()
     this.menu = null
     this.board = null
     this.root.replaceChildren()
-  }
-
-  /** Show the scrolling hint only when the minimum cell size actually requires overflow. */
-  private updateOverflowHint(): void {
-    const viewport = this.element('.board-viewport')
-    this.element('.scroll-hint').hidden = viewport.scrollWidth <= viewport.clientWidth + 1
   }
 
   /** Fail visibly when a template and its renderer disagree about a required element. */

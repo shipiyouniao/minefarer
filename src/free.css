@@ -1,0 +1,1076 @@
+.board.has-table .cell {
+  opacity: 0;
+  transition: none;
+}
+.board.has-table .cell:focus-visible {
+  opacity: 1;
+  color: transparent !important;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px solid #ffda80;
+  outline-offset: 0;
+}
+.board.has-table .cell:focus-visible > * {
+  visibility: hidden;
+}
+.free-game .survey-grid {
+  --surface: #192c42;
+  --surface-alt: #2d455c;
+  --muted: #d4deea;
+  --ink: #fff2ce;
+  --accent: #e5c185;
+  --accent-soft: #22606e;
+  --accent-line: #82e2dd;
+  box-shadow:
+    0 0 0 2px #b58a4d,
+    0 7px 15px #07162699;
+}
+.free-game .survey-grid .board {
+  box-shadow: none;
+}
+.free-game .survey-line[data-active='true'],
+.free-game .survey-line:focus-visible {
+  color: #ecfff9;
+  outline-offset: -1px;
+}
+.free-game .survey-line[data-over='true'] {
+  background: #923a38;
+}
+.free-game .survey-line[data-over='true'] strong {
+  color: white;
+}
+.free-game .survey-line strong {
+  font-variant-numeric: tabular-nums;
+}
+.free-game .survey-line[data-complete='true']:not([data-active='true']) {
+  background: #164749;
+}
+.free-game .survey-line[data-complete='true'] strong {
+  color: #c8ece4;
+  opacity: 0.78;
+}
+.free-game .sonar-board-heading,
+.free-game .sonar-board-heading [data-mine-count],
+.free-game .sonar-board-heading .mine-counter {
+  color: #ffedc5;
+}
+.free-game .sonar-overlay .sonar-preview rect {
+  stroke: #ffdd83;
+  fill: #ffe29619;
+}
+
+/* The renderer lives below the entire field. Only the input grid and the HUD participate in layout. */
+.free-landscape {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#app > .free-game.ruleset-host {
+  --edge: clamp(12px, 1.5vw, 40px);
+  --hud: clamp(42px, 3.5vw, 70px);
+  --sky: calc(var(--edge) + var(--hud) + 14px);
+  --ground: calc(2 * var(--edge) + var(--hud) + 14px + env(safe-area-inset-bottom));
+  --glass: linear-gradient(160deg, #203750f5, #102034f5);
+  --rim: 1px solid #f7d28880;
+  --shade: 0 4px 13px #08132a50, inset 0 1px #ffedb211;
+  --gold: #ffda89;
+  --hud-type: clamp(14px, 1.05vw, 21px);
+  position: fixed;
+  inset: var(--sky) 0 var(--ground);
+  isolation: isolate;
+  margin: 0;
+  padding: 0;
+  scrollbar-gutter: auto;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  background: radial-gradient(ellipse, #4b7372, #152c42);
+}
+#app > .free-game.ruleset-host.live-table {
+  background: transparent;
+}
+.free-game .free-header {
+  position: fixed;
+  inset: var(--edge) var(--edge) auto;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 15;
+}
+.free-header h1,
+.free-header nav,
+.free-header .route-back,
+.free-game
+  main
+  :is(
+    .free-stats,
+    .variant-metrics,
+    .difficulty-tabs,
+    .variant-difficulty > div,
+    .sonar-difficulties,
+    .board-zoom .zoom-icon,
+    .free-reset
+  ),
+.free-game .action-dock .dock-slot,
+.free-game .sonar-log-panel,
+.free-game :is(.survey-focus, .variant-note) {
+  background: var(--glass);
+  border: var(--rim);
+  box-shadow: var(--shade);
+  border-radius: calc(var(--hud) * 0.29);
+  color: #fff3d8;
+  font:
+    600 calc(var(--hud-type) * var(--text-scale, 1))/1.2 system-ui,
+    sans-serif;
+}
+.free-header :is(h1, nav, .route-back) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hud);
+  padding: 0 0.82em;
+  margin: 0;
+  letter-spacing: 0;
+  pointer-events: auto;
+}
+.free-header h1 {
+  font-size: calc(var(--hud-type) * 1.32 * var(--text-scale, 1));
+  outline: 0;
+}
+.free-header .route-back {
+  color: var(--gold);
+  padding: 0;
+  width: var(--hud);
+}
+.free-header .route-back span,
+.free-game main .variant-difficulty legend,
+.free-game main :is(#survey-legend, .variant-status, .survey-mode-hint, .sonar-target-hint),
+.free-game main .sonar-board-heading > span,
+.free-game :is(.sonar-target-hint, .survey-mode-hint) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+.free-game .free-header nav {
+  margin-left: auto;
+  padding: 0;
+}
+.free-header nav button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: var(--hud);
+  height: calc(var(--hud) - 2px);
+  border-radius: calc(var(--hud) * 0.25);
+  color: inherit;
+}
+.free-header .icon,
+.free-game .free-reset .icon,
+.free-game .action-dock .icon {
+  height: calc(var(--hud) * 0.46);
+  width: calc(var(--hud) * 0.46);
+  margin: 0;
+}
+.free-header nav button:disabled {
+  opacity: 0.5;
+}
+.free-header nav button:hover:not(:disabled),
+.free-header .route-back:hover,
+.free-game .free-reset:hover,
+.free-game main .board-zoom .zoom-icon:hover {
+  background: #365477;
+  color: var(--gold);
+}
+.free-game main :is(.difficulty-tabs, .variant-difficulty, .sonar-difficulties) {
+  position: fixed;
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  margin: 0;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--edge));
+  min-width: 0;
+  padding: 4px;
+  gap: 2px;
+}
+.free-game main .variant-difficulty {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.free-game main :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties) {
+  display: flex;
+  align-items: stretch;
+  height: var(--hud);
+  gap: 2px;
+  padding: 4px;
+}
+.free-game main :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties) button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  font: inherit;
+  font-size: calc(var(--hud-type) * var(--text-scale, 1));
+  padding: 0 clamp(14px, 1.6vw, 38px);
+  margin: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: calc(var(--hud) * 0.21);
+}
+.free-game
+  main
+  :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties)
+  button[aria-pressed='true'],
+.free-game .action-dock .dock-slot[aria-pressed='true'] {
+  background: linear-gradient(#ffe49e, #e6b769);
+  color: #1a2f48;
+  box-shadow: inset 0 -2px #b77837;
+}
+.free-game
+  main
+  :is(.difficulty-tabs, .variant-difficulty, .sonar-difficulties)
+  button:hover:not([aria-pressed='true']) {
+  background: #668fa844;
+}
+.free-game main :is(.difficulty-tabs, .variant-difficulty) button span {
+  display: block;
+  line-height: 1;
+  margin: 1px 0 0;
+  font: 500 max(10px, 0.72em)/1 var(--mono);
+  color: inherit;
+  opacity: 0.82;
+}
+.free-game main .variant-difficulty strong {
+  font: inherit;
+}
+.free-game main:is(.free-stage, .variant-main.twin) {
+  position: static;
+  display: block;
+  margin: 0;
+  padding: 0 var(--edge);
+  width: 100%;
+  max-width: none;
+  color: #fff4da;
+}
+.free-game
+  main
+  :is(
+    .board-shell,
+    .sonar-play-area,
+    .sonar-layout,
+    .sonar-board-panel,
+    .board-play-area,
+    .survey-board-panel,
+    .survey-board-surface,
+    .variant-board-panel,
+    .sonar-sidebar,
+    .survey-sidebar
+  ) {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.free-game main :is(.board-frame-heading, .sonar-board-heading) {
+  display: contents;
+}
+.free-game main .board-viewport {
+  --inset: clamp(12px, 1.05vw, 28px);
+  --play-height: calc(100dvh - var(--sky) - var(--ground));
+  --tile-min: 20px;
+  --tile-max: clamp(80px, 10vw, 200px);
+  height: var(--play-height);
+  max-height: none;
+  margin: 0;
+  padding: var(--inset);
+  background: none;
+  box-shadow: none;
+  display: flex;
+  overflow: auto;
+  scrollbar-width: none;
+  border: 0;
+  border-radius: 0;
+}
+.free-game main .board-viewport > *,
+.free-game main .sonar-grid-wrap {
+  margin: auto;
+  flex: none;
+}
+.free-game main .board-viewport :is(.board:not(.survey-grid .board), .survey-grid) {
+  --gap: clamp(2px, 0.16vw, 5px);
+}
+.free-game .board:not(.has-table) {
+  background: #132338;
+  border-radius: 4px;
+  box-shadow: 0 0 0 6px #1c2b38;
+}
+.free-game main .board.has-table {
+  background: none;
+  box-shadow: none;
+}
+.free-game main .survey-viewport {
+  --tile-min: 24px;
+  --inset: 0px;
+  height: auto;
+  min-height: calc(var(--play-height) - 32px);
+}
+.free-game main .survey-board-surface {
+  padding: 16px 0;
+}
+.free-game main .survey-grid {
+  --play-height: calc(100dvh - var(--sky) - var(--ground) - 32px);
+  background: var(--surface);
+  border-radius: 5px;
+  box-shadow: none;
+}
+.free-game main .twin-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--edge) * 0.6);
+  margin: 0;
+}
+.free-game main .twin-layout .variant-board-panel {
+  position: relative;
+}
+.free-game main .twin-layout .board-viewport {
+  --play-height: calc(100dvh - var(--sky) - var(--ground) - 32px);
+  --tile-min: 17px;
+}
+.free-game main .twin-layout .board-frame-heading {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.free-game .twin-layout .board-frame-heading h2 {
+  font:
+    800 20px/1 Georgia,
+    serif;
+  margin: 0;
+  padding: 0;
+  color: white;
+  text-shadow: 0 1px 4px #020f1f;
+}
+.free-game .mine-counter {
+  color: #fff3d7;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 600;
+}
+.free-game main .mine-counter [data-mine-count] {
+  color: var(--gold);
+  font-size: 1.3em;
+  min-width: 1ch;
+}
+.free-game .mine-counter .icon {
+  color: #ffca72;
+}
+.free-game .twin-layout .mine-counter {
+  background: #132841e8;
+  border-radius: 18px;
+  padding: 4px 14px;
+}
+.free-game .twin-layout .variant-board-panel:has([data-side='b']) .mine-counter {
+  background: #32254de8;
+}
+.free-game main :is(.free-stats, .variant-metrics, .free-reset, .board-zoom),
+.free-game .action-dock,
+.free-game main :is(.survey-board-panel, .sonar-board-panel) .mine-counter {
+  position: fixed;
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  left: var(--edge);
+  z-index: 12;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  height: calc(var(--hud) + 10px);
+  min-height: 0;
+  max-width: none;
+  padding: 0 clamp(12px, 1vw, 25px);
+  gap: clamp(12px, 1.5vw, 32px);
+}
+.free-game main :is(.free-stats, .variant-metrics) > div {
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: start;
+  align-items: center;
+  gap: 2px;
+}
+.free-game main :is(.free-stats, .variant-metrics) > div > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    500 max(11px, 0.84em)/1.2 system-ui,
+    sans-serif;
+  color: #d1ddea;
+}
+.free-game main :is(.free-stats, .variant-metrics) strong {
+  display: block;
+  font: 700 1.25em/1.1 var(--mono);
+  margin: 0;
+  color: #fff4d9;
+}
+.free-game .score-strip .icon {
+  width: 1em;
+  height: 1em;
+  color: var(--gold);
+}
+.free-game main .sonar-counters > div:has(progress) {
+  grid-template-columns: auto auto;
+  column-gap: 4px;
+}
+.free-game main .sonar-counters progress {
+  width: 3em;
+  height: 6px;
+  accent-color: #87ddc4;
+  margin: 0;
+}
+.free-game main .sonar-counters strong {
+  grid-column: 1/-1;
+}
+.free-game main :is(.survey-board-panel, .sonar-board-panel) .mine-counter {
+  height: 30px;
+  bottom: calc(var(--edge) + var(--hud) + 16px + env(safe-area-inset-bottom));
+  padding: 0 12px;
+  gap: 6px;
+  background: #102036ed;
+  border-radius: 12px;
+}
+.free-game main .free-reset,
+.free-game main .board-zoom {
+  left: auto;
+  right: var(--edge);
+  height: var(--hud);
+  gap: 8px;
+}
+.free-game main .free-reset {
+  width: var(--hud);
+  padding: 0;
+}
+.free-game .free-reset span {
+  display: none;
+}
+.free-game main .board-zoom {
+  right: calc(var(--edge) + var(--hud) + 8px);
+  padding: 0;
+}
+.free-game main .board-zoom .zoom-icon {
+  width: var(--hud);
+  height: var(--hud);
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.free-game .board-zoom .zoom-icon svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.free-game .action-dock {
+  left: 50%;
+  transform: translateX(-50%);
+  background: none;
+  box-shadow: none;
+  border: none;
+  gap: 10px;
+  padding: 0;
+  overflow: visible;
+}
+.free-game .action-dock .dock-slot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  height: 100%;
+  min-height: var(--hud);
+  min-width: 0;
+  max-width: none;
+  padding: 0 1.2em;
+  font-size: calc(var(--hud-type) * 1.05 * var(--text-scale, 1));
+  cursor: pointer;
+}
+.free-game .action-dock .dock-slot small {
+  display: none;
+}
+.free-game .action-dock .sonar-scan small {
+  display: block;
+  font: 700 0.94em var(--mono);
+  color: var(--gold);
+}
+.free-game .action-dock .sonar-scan[aria-pressed='true'] small {
+  color: inherit;
+}
+.free-game .action-dock .dock-slot .icon {
+  color: var(--gold);
+}
+.free-game .action-dock .dock-slot[aria-pressed='true'] .icon {
+  color: inherit;
+}
+.free-game .action-dock .dock-slot:hover:not(:disabled) {
+  border-color: #ffdc91;
+}
+.free-game .action-dock .mode-cycle[data-mode='flag'] {
+  background: #883f32;
+}
+.free-game .action-dock .mode-cycle[data-mode='mark-safe'] {
+  background: #195f54;
+}
+.free-game .action-dock .mode-cycle[data-mode='chord'] {
+  background: #554080;
+}
+.free-game
+  main
+  :is(
+    .survey-focus,
+    .variant-note,
+    .status-line,
+    .sonar-status,
+    .survey-status,
+    .survey-storage,
+    .sonar-storage,
+    .variant-storage,
+    .storage-note
+  ) {
+  position: fixed;
+  top: calc(var(--sky) + 3px);
+  left: var(--edge);
+  z-index: 8;
+  margin: 0;
+  padding: 8px 12px;
+  max-width: 19vw;
+  color: #ffedcb;
+  background: #13263ae8;
+  border: 1px solid #f6d28842;
+  border-radius: 12px;
+  font-size: calc(0.93 * var(--hud-type));
+  line-height: 1.6;
+  pointer-events: none;
+}
+.free-game main .status-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: auto;
+}
+.free-game .status-line #status,
+.free-game .status-line #status-dot {
+  display: none;
+}
+.free-game
+  main
+  :is(
+    .survey-focus,
+    .variant-note,
+    .sonar-status,
+    .survey-status,
+    .survey-storage,
+    .sonar-storage,
+    .variant-storage,
+    .storage-note
+  ):empty {
+  display: none;
+}
+.free-game main .survey-focus:not(:empty) ~ .survey-status {
+  display: none;
+}
+.free-game
+  main
+  :is(.survey-storage, .sonar-storage, .variant-storage, .storage-note, .variant-note) {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 75vw;
+}
+.free-game main .sonar-log-panel {
+  position: fixed;
+  right: var(--edge);
+  top: var(--sky);
+  width: clamp(174px, 16vw, 340px);
+  padding: 12px;
+  max-height: calc(100dvh - var(--ground) - var(--sky));
+  overflow: auto;
+  scrollbar-width: thin;
+  color: var(--ink);
+  background: #fff7e6f5;
+  z-index: 10;
+}
+.free-game main .sonar-log-panel:not(:has(.sonar-reading)) {
+  display: none;
+}
+.free-game .sonar-log-panel h2 {
+  margin: 0 0 8px;
+  font: inherit;
+  color: #1a3147;
+}
+.free-game .sonar-log-panel .sonar-reading {
+  padding: 6px;
+  gap: 4px;
+}
+.free-game .sonar-log-panel .sonar-empty {
+  display: none;
+}
+.free-game main :is(.sonar-pause, .survey-pause, .variant-pause, .pause-cover):not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #142338de;
+  color: #fff7db;
+}
+.free-game main :is(.sonar-pause, .survey-pause, .variant-pause, .pause-cover) p {
+  color: #fff7db;
+}
+.free-game .sonar-overlay .sonar-preview rect {
+  stroke: #ffdf89;
+  fill: #ffdf891c;
+}
+
+#app > .free-game.ruleset-host {
+  --hud: clamp(40px, calc(clamp(44px, 3.65vw, 76px) * var(--ui-scale, 1)), 88px);
+}
+.free-game.live-table main .survey-grid {
+  background: transparent;
+}
+.free-game .survey-grid .board.has-table {
+  outline: none;
+}
+.free-game main .survey-counters,
+.free-game main .sonar-counters {
+  gap: clamp(9px, 1.25vw, 30px);
+}
+.free-game main .sonar-layout:has(.sonar-reading) .sonar-board-panel {
+  padding-right: clamp(180px, 17vw, 355px);
+}
+.free-game main .sonar-log {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.free-game main .sonar-log button {
+  width: 100%;
+  border-radius: 8px;
+  font-size: inherit;
+}
+.free-game main .sonar-comparison h3 {
+  font-size: 0.9em;
+  margin: 4px 0;
+}
+.free-game main .sonar-comparison p,
+.free-game main .sonar-comparison small {
+  font-size: 0.82em;
+}
+.free-game main:has(.survey-grid) .survey-focus,
+.free-game main .survey-status,
+.free-game main .sonar-status,
+.free-game main .status-line {
+  position: fixed;
+  top: auto;
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  left: auto;
+  right: calc(var(--edge) + var(--hud) * 2 + 16px);
+  height: auto;
+  max-width: min(24vw, calc(50vw - var(--hud) * 3 - 85px));
+  font-weight: 500;
+}
+.free-game main .sonar-status {
+  max-width: min(20vw, calc(50vw - var(--hud) * 3 - 140px));
+}
+.free-game main .survey-status,
+.free-game main:has(.survey-grid) .survey-focus,
+.free-game main .sonar-status {
+  font-size: clamp(12px, 1vw, 18px);
+  line-height: 1.35;
+}
+.free-game main .survey-status:empty,
+.free-game main .sonar-status:empty {
+  display: none;
+}
+.free-game main .survey-focus:not(:empty) ~ .survey-status {
+  display: none;
+}
+.free-game main .survey-focus:empty {
+  display: none;
+}
+.free-game .survey-grid .board.has-table .cell {
+  opacity: 0;
+}
+.free-game .survey-grid .board.has-table .cell:focus-visible {
+  opacity: 1;
+}
+@media (max-width: 1140px), (max-aspect-ratio: 1/1) {
+  .free-game main .sonar-status,
+  .free-game main .survey-status,
+  .free-game main:has(.survey-grid) .survey-focus,
+  .free-game main .status-line {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .free-game main .sonar-layout:has(.sonar-reading) .sonar-board-panel {
+    padding-right: 0;
+  }
+  .free-game main .sonar-log-panel {
+    inset: auto var(--edge) calc(var(--ground) - 6px);
+    width: auto;
+    padding: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-height: 78px;
+    overflow: auto;
+  }
+  .free-game main .sonar-log {
+    display: flex;
+    margin: 0;
+    gap: 4px;
+  }
+  .free-game main .sonar-log-panel h2,
+  .free-game main .sonar-comparison :is(h3, p, small) {
+    display: none;
+  }
+  .free-game main .sonar-log-panel .sonar-reading {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    width: max-content;
+    font-size: 12px;
+  }
+  .free-game main .sonar-equation {
+    font-size: 12px;
+    display: flex;
+  }
+  .free-game .sonar-layout:has(.sonar-reading) .board-viewport {
+    --play-height: calc(100dvh - var(--sky) - var(--ground) - 70px);
+  }
+}
+@media (max-width: 1000px) {
+  #app > .free-game.ruleset-host {
+    --sky: calc(var(--edge) + 2 * var(--hud) + 18px);
+    --hud-type: 13px;
+    --hud: 42px;
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty, .sonar-difficulties) {
+    top: calc(var(--edge) + var(--hud) + 8px);
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties) button {
+    padding: 0 clamp(8px, 1.7vw, 18px);
+  }
+  .free-game main .twin-layout .board-viewport {
+    --inset: 10px;
+  }
+  .free-game .action-dock .dock-slot {
+    padding-inline: 12px;
+  }
+  .free-game main .variant-metrics {
+    gap: 9px;
+  }
+  .free-game main .variant-metrics > div > span {
+    font-size: 10px;
+  }
+  .free-game main .variant-metrics strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  #app > .free-game.ruleset-host {
+    --edge: 8px;
+    --ground: calc(117px + env(safe-area-inset-bottom));
+    --hud: 40px;
+  }
+  .free-header h1 {
+    font-size: clamp(14px, 3.6vw, 18px);
+    padding: 0 8px;
+    line-height: 1.1;
+  }
+  .free-game .free-header {
+    gap: 4px;
+  }
+  .free-game .free-header nav button {
+    width: clamp(34px, 10vw, 40px);
+  }
+  .free-game main :is(.free-stats, .variant-metrics, .free-reset, .board-zoom),
+  .free-game .action-dock {
+    height: 40px;
+    padding-inline: 8px;
+    gap: 10px;
+  }
+  .free-game main :is(.free-stats, .variant-metrics) {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .free-game main :is(.free-stats, .variant-metrics) > div {
+    gap: 1px;
+  }
+  .free-game main :is(.free-stats, .variant-metrics) > div > span {
+    font-size: 10px;
+  }
+  .free-game main :is(.free-stats, .variant-metrics) > div > strong {
+    font-size: 14px;
+  }
+  .free-game main .sonar-counters progress {
+    display: none;
+  }
+  .free-game main :is(.survey-board-panel, .sonar-board-panel) .mine-counter {
+    left: auto;
+    right: var(--edge);
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    height: 40px;
+    font-size: 12px;
+  }
+  .free-game main .mine-counter > span:not(.tw\:sr-only) {
+    display: none;
+  }
+  .free-game .action-dock {
+    left: var(--edge);
+    transform: none;
+    padding: 0;
+    gap: 6px;
+  }
+  .free-game .action-dock .dock-slot {
+    padding-inline: 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .free-game main .board-zoom,
+  .free-game main .free-reset {
+    padding: 0;
+  }
+  .free-game main .twin-layout .board-frame-heading {
+    gap: 7px;
+  }
+  .free-game .twin-layout .mine-counter {
+    padding-inline: 8px;
+  }
+  .free-game main .twin-layout .board-viewport {
+    --inset: 7px;
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties) button {
+    padding-inline: clamp(6px, 1.5vw, 13px);
+    font-size: clamp(11px, 3.2vw, 14px);
+  }
+  .free-game main .board-viewport:not(.survey-viewport) {
+    --tile-min: 26px;
+    --inset: 10px;
+  }
+  .free-game main .twin-layout .board-viewport:not(.survey-viewport) {
+    --tile-min: 17px;
+  }
+  .free-game main .board-viewport.survey-viewport {
+    --tile-min: 24px;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .free-game main .twin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .free-game main .twin-layout .board-viewport {
+    --play-height: calc((100dvh - var(--sky) - var(--ground) - 72px) / 2);
+  }
+  .free-game main .board-viewport:not(.survey-viewport) {
+    --tile-min: 30px;
+  }
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  #app > .free-game.ruleset-host {
+    --hud: 36px;
+    --hud-type: 12px;
+    --edge: 6px;
+    --ground: 58px;
+    --sky: 48px;
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty, .sonar-difficulties) {
+    top: var(--edge);
+    max-width: 47vw;
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty > div, .sonar-difficulties) button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .free-game main :is(.difficulty-tabs, .variant-difficulty) button span {
+    display: none;
+  }
+  .free-header h1 {
+    font-size: 13px;
+    padding: 0 5px;
+    max-width: 14vw;
+  }
+  .free-game main :is(.free-stats, .variant-metrics) {
+    bottom: var(--edge);
+    padding: 0 8px;
+    gap: 8px;
+  }
+  .free-game main :is(.survey-board-panel, .sonar-board-panel) .mine-counter {
+    bottom: var(--edge);
+    right: calc(var(--edge) + 2 * var(--hud) + 16px);
+    left: auto;
+  }
+  .free-game main .mine-counter > span {
+    display: none;
+  }
+  .free-game .action-dock {
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 4px;
+  }
+  .free-game .action-dock .dock-slot {
+    padding-inline: 9px;
+  }
+  .free-game main .board-viewport:not(.survey-viewport) {
+    --inset: 10px;
+    --tile-min: 17px;
+  }
+}
+
+.free-game .free-classic > .status-line {
+  margin: 0;
+}
+.free-game main .free-classic {
+  display: contents;
+}
+.free-game .free-header nav {
+  gap: 0;
+}
+.free-game .free-header button,
+.free-game .free-header .route-back {
+  flex-shrink: 0;
+  margin: 0;
+}
+.free-game .free-header .route-back .icon {
+  transform: none;
+}
+.free-game .free-header [hidden] {
+  display: none;
+}
+.free-game .action-dock .dock-slot strong {
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.free-game .action-dock .dock-slot .icon {
+  display: block;
+  position: static;
+  flex: none;
+}
+.free-game .status-line #progress {
+  color: inherit;
+  font: 700 0.96em var(--mono);
+}
+.free-game main .survey-grid,
+.free-game main .board-shell,
+.free-game main .sonar-play-area {
+  transform: none;
+}
+.free-game .free-header nav button,
+.free-game .free-header nav,
+.free-game .free-header .route-back {
+  pointer-events: auto;
+}
+.free-game .free-header nav button:hover:not(:disabled) {
+  color: #ffe9ac;
+  background: #476685;
+}
+.free-game .sonar-dock [data-control='scan']:disabled {
+  opacity: 0.82;
+}
+.free-game .mode-cycle strong {
+  display: block;
+}
+
+.free-game main .free-classic .board-play-area {
+  margin: 0;
+}
+.free-game .free-stage > section {
+  margin: 0;
+}
+.free-game .action-dock .sonar-scan strong {
+  width: auto;
+  max-width: none;
+  text-overflow: clip;
+  overflow: visible;
+}
+.free-game .free-header .route-back {
+  padding: 0;
+}
+.free-game main .board-viewport {
+  scrollbar-width: none;
+}
+.free-game main .board-viewport.survey-viewport {
+  scroll-padding-left: 110px;
+  scroll-padding-top: 0;
+}
+.free-game .board-viewport.survey-viewport .cell {
+  scroll-margin: 0;
+}
+.free-game .survey-grid .board.has-table .cell {
+  opacity: 0;
+}
+.free-game .survey-grid .board.has-table .cell:focus-visible {
+  opacity: 1;
+}
+.free-game .sonar-mode,
+.free-game .survey-mode {
+  height: 100%;
+}
+.free-game .action-dock :is(.sonar-mode, .survey-mode) .mode-cycle {
+  height: 100%;
+}
+.free-game .action-dock .sonar-scan small {
+  position: static;
+}
+.free-game .action-dock .sonar-scan {
+  width: auto;
+}
+.free-game .survey-grid {
+  overscroll-behavior: auto;
+}
+.free-game main .twin-layout .board-viewport:not(.survey-viewport) {
+  --tile-min: 17px;
+}

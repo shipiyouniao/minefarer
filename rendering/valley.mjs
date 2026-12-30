@@ -1,3 +1,4 @@
+import { nextFrameTime } from './frame-time.mjs'
 import { Arena, turnDuration } from './arena.mjs'
 import { Fleet } from './vessels.mjs'
 import * as T from 'three'
@@ -1247,7 +1248,7 @@ export class Valley {
     const { ctx, hero } = this
     this.labelHits.length = 0
     const clue = (index, s, x, y, size, ink, badge) => {
-      billboard(ctx, s, x, y, size, ink, badge)
+      billboard(ctx, s, x, y, size * (this.textScale ?? 1), ink, badge)
       this.labelHits.push({
         index,
         x,
@@ -1513,9 +1514,15 @@ export class Valley {
       !this.dirty &&
       !this.panKeys.size &&
       (this.portrait || (!this.motion && !this.changed.size)) &&
-      (this.reduced || now - this.lastDraw < 65)
+      this.reduced &&
+      !this.arena?.fx &&
+      !this.fleet?.trip &&
+      !this.view.battle?.shot
     )
       return
+    const deadline = nextFrameTime(now, this.fps, this.nextDraw)
+    if (deadline === null) return
+    this.nextDraw = deadline
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
     this.animate(now, dt)

@@ -21,24 +21,21 @@ try {
     const sonarSave = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('minesweeper.sonar.v1')),
     )
-    for (const mode of ['sonar', 'classic', 'twin', 'expedition']) {
-      await page.locator('.brand').click()
-      if (mode === 'expedition') await page.locator('.destination-expedition').click()
-      else {
-        await page.locator('.destination-free').click()
-        await page.locator(`.free-mode-card[href*="ruleset=${mode}"]`).click()
-      }
+    for (const mode of ['sonar', 'classic', 'twin', 'survey']) {
+      await page.locator('.route-back').click()
+      await page.locator(`.free-mode-card[href*="ruleset=${mode}"]`).click()
       for (const language of ['en', 'ja', 'zh']) {
-        await page.locator('.language-trigger').click()
-        await page.locator(`[data-language="${language}"]`).click()
+        await page.locator('[data-display]').click()
+        await page.locator('select[name=language]').selectOption(language)
+        await page.locator('.field-settings .field-accept').click()
         assert.equal(
           await page.locator('html').getAttribute('lang'),
           language === 'zh' ? 'zh-CN' : language,
         )
         assert.equal(new URL(page.url()).searchParams.get('lang'), language)
         assert.equal(
-          await page.locator('.route-back').innerText(),
-          mode === 'expedition' ? message(language, 'home.back') : message(language, 'home.free'),
+          await page.locator('.route-back').getAttribute('aria-label'),
+          message(language, 'home.free'),
         )
         assert.doesNotMatch(await page.locator('body').innerText(), /\{(?:p\d+|count)\}/)
         assert.deepEqual(

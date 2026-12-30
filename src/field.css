@@ -93,8 +93,6 @@
 }
 .in-field .story-viewport,
 .in-field .story-zoom,
-.in-field > .site-header .brand,
-.in-field > .site-header > nav,
 .in-field .story-loadout > img,
 .in-field .story-loadout > p,
 .in-field .story-loadout > h2 {
@@ -111,7 +109,6 @@
   margin: 0;
   border: 0;
 }
-.in-field > .site-header,
 .in-field .story-banner,
 .in-field .story-sidebar,
 .in-field .story-quest-panel,
@@ -120,26 +117,8 @@
   position: fixed;
 }
 .in-field > .site-header {
-  left: var(--ispace);
-  top: var(--ispace);
-  right: auto;
-  width: auto;
-  min-height: 0;
-  margin: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  padding: 0;
-  z-index: 8;
-  border: 0;
-}
-.in-field > .site-header .header-identity {
-  gap: 0;
-}
-.in-field > .site-header .route-back span {
   display: none;
 }
-.in-field > .site-header .route-back,
 .in-field .field-tools button,
 .in-field .story-sidebar,
 .in-field .story-banner,
@@ -152,15 +131,8 @@
   color: var(--field-ink);
   border-radius: 13px;
 }
-.in-field > .site-header .route-back {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-}
 .in-field .story-banner {
-  left: calc(var(--ispace) + 54px);
+  left: var(--ispace);
   top: var(--ispace);
   min-height: 44px;
   padding: 6px 17px;
@@ -237,8 +209,7 @@
   flex-direction: column;
 }
 .in-field .field-tools button[aria-pressed='true'],
-.in-field .field-tools button:hover,
-.in-field > .site-header .route-back:hover {
+.in-field .field-tools button:hover {
   background: #f3ce83;
   color: #17293a;
 }
@@ -423,9 +394,48 @@
   text-align: right;
 }
 .field-settings input {
+  appearance: none;
   width: 42%;
-  margin-left: auto;
-  accent-color: #edca85;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  margin: 0 0 0 auto;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  --rail: linear-gradient(to right, #edca85 var(--volume), #57616d var(--volume));
+}
+.field-settings input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--rail);
+  border-radius: 6px;
+}
+.field-settings input::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f6d897;
+  box-shadow: 0 1px 4px #05152699;
+}
+.field-settings input::-moz-range-track {
+  height: 6px;
+  background: var(--rail);
+  border-radius: 6px;
+}
+.field-settings input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #f6d897;
+  box-shadow: 0 1px 4px #05152699;
+}
+@media (forced-colors: active) {
+  .field-settings input {
+    appearance: auto;
+  }
 }
 .field-settings .field-accept {
   padding: 11px;
@@ -441,8 +451,8 @@
     --tool-clearance: calc(378px + env(safe-area-inset-bottom));
   }
   .in-field .story-banner {
-    max-width: calc(100vw - 52px - var(--task-width) - var(--ispace) - 6px);
-    left: 52px;
+    max-width: calc(100vw - var(--task-width) - 2 * var(--ispace) - 6px);
+
     min-height: 37px;
     padding: 5px 8px;
   }
@@ -468,8 +478,7 @@
     bottom: calc(72px + env(safe-area-inset-bottom));
     gap: 5px;
   }
-  .in-field .field-tools button,
-  .in-field > .site-header .route-back {
+  .in-field .field-tools button {
     width: 36px;
     height: 37px;
     min-height: 36px;
@@ -560,9 +569,7 @@
   margin: 0;
   letter-spacing: 0.08em;
 }
-.in-field > .site-header > nav {
-  display: none !important;
-}
+
 .in-field .story-dock button[data-story-action='map'].is-unavailable {
   display: none;
 }
@@ -2230,4 +2237,74 @@ dialog.wild-battle.fighting {
   max-width: 85vw;
   font-size: clamp(13px, 1vw, 18px);
   text-align: center;
+}
+
+/* Keep the WebGL pointer plane at native coordinates. Scale its chrome separately. */
+:is(.in-field, .in-dungeon) :is(.field-tools, .field-tactical),
+.in-field :is(.story-dock, .world-mini, .story-sidebar, .story-banner),
+.ruleset-host .field-settings {
+  zoom: var(--ui-scale, 1);
+}
+.ruleset-host .field-settings {
+  width: min(445px, calc(94vw / var(--ui-scale, 1)));
+  max-height: calc(92dvh / var(--ui-scale, 1));
+}
+.ruleset-host .field-settings form {
+  max-height: calc(91dvh / var(--ui-scale, 1));
+}
+.ruleset-host .field-settings label,
+.ruleset-host .field-settings button,
+.ruleset-host .field-settings select,
+.ruleset-host .field-settings output {
+  font-size: calc(15px * var(--text-scale, 1));
+}
+.ruleset-host .field-settings p,
+.in-field .story-quest summary {
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.ruleset-host .field-settings h3,
+.in-field .story-tasks h2,
+.in-field .story-tasks .story-all-tasks,
+.in-field .story-dock button,
+.in-dungeon .field-tactical {
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.ruleset-host .field-settings h2 {
+  font-size: calc(23px * var(--text-scale, 1));
+}
+.field-settings input[type='range'] {
+  flex: 1;
+  max-width: 48%;
+}
+@media (max-width: 740px), (max-height: 560px) {
+  .ruleset-host .field-settings form {
+    padding: 12px;
+  }
+  .in-field .story-banner {
+    max-width: calc(89vw - 148px);
+  }
+  .in-field .story-tasks .story-all-tasks {
+    font-size: min(14px, calc(12px * var(--text-scale, 1)));
+  }
+  .ruleset-host .field-settings label:has(input[type='range']) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 4px;
+  }
+  .ruleset-host .field-settings label:has(input[type='range']) input {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+  }
+  .ruleset-host .field-settings label {
+    flex-wrap: wrap;
+  }
+  .ruleset-host .field-settings select {
+    max-width: 100%;
+  }
+  .in-field :is(.story-sidebar, .story-banner, .story-dock, .world-mini, .field-tools) {
+    zoom: min(var(--ui-scale, 1), 1.1);
+  }
 }

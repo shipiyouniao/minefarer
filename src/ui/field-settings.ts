@@ -1,4 +1,5 @@
 import { message, parseLanguage, translations } from '../i18n.js'
+import { routeHref } from './navigation.js'
 import { nativeNames } from '../locales/native-names.js'
 import type { Language } from '../types/localization.js'
 import type { FieldSettings } from '../types/field.js'
@@ -10,11 +11,28 @@ function settingsKey(): string {
   return prefix + 'minefarer.field.settings.v1'
 }
 
+const choices = {
+  fps: [30, 45, 60, 90, 120, 144, 0],
+  fontSize: [85, 90, 100, 110, 120, 135],
+  uiSize: [80, 90, 100, 110, 120, 130],
+}
+
 /** Reject bad values without resetting valid settings, including intentional silence. */
 export function readFieldSettings(): FieldSettings {
-  const base = { markers: true, north: true, leftPan: true, effects: 70, music: 28 }
+  const base = {
+    markers: true,
+    north: true,
+    leftPan: true,
+    effects: 70,
+    music: 28,
+    fps: 0,
+    fontSize: 100,
+    uiSize: 100,
+  }
   try {
     const saved = JSON.parse(localStorage.getItem(settingsKey()) ?? 'null')
+    for (const name of ['fps', 'fontSize', 'uiSize'] as const)
+      if (choices[name].includes(saved?.[name])) base[name] = saved[name]
     for (const name of ['markers', 'north', 'leftPan'] as const)
       if (typeof saved?.[name] === 'boolean') base[name] = saved[name]
     for (const name of ['effects', 'music'] as const)
@@ -33,6 +51,7 @@ export class FieldPreferences {
   private readonly translate: (language: Language) => void
   private readonly refresh: () => void
   private readonly soundToggle: () => void
+  private readonly slots: ((l: Language) => void) | undefined
   private song: AudioContext | null = null
   private level: GainNode | null = null
   private track = ''
@@ -47,12 +66,15 @@ export class FieldPreferences {
     translate: (language: Language) => void,
     refresh: () => void,
     soundToggle: () => void,
+    slots?: (l: Language) => void,
   ) {
     this.host = host
     this.sounds = sounds
     this.translate = translate
     this.refresh = refresh
+    this.slots = slots
     this.soundToggle = soundToggle
+    this.scale()
     this.sounds.setLevel?.(this.settings.effects / 100)
     const options = { signal: this.listeners.signal }
     host.addEventListener('pointerdown', this.start, options)
@@ -110,6 +132,12 @@ export class FieldPreferences {
     }
   }
 
+  /** Size the controls independently of the projection and its hit-test coordinates. */
+  private scale(): void {
+    this.host.style.setProperty('--text-scale', String(this.settings.fontSize / 100))
+    this.host.style.setProperty('--ui-scale', String(this.settings.uiSize / 100))
+  }
+
   /** Keep the current session usable when settings storage is unavailable. */
   private save(settings: FieldSettings, redraw = true): void {
     this.settings = settings
@@ -121,7 +149,10 @@ export class FieldPreferences {
     this.level?.gain.setTargetAtTime(settings.music / 100, this.song?.currentTime ?? 0, 0.02)
     this.sounds.setLevel?.(settings.effects / 100)
     this.start()
-    if (redraw) this.refresh()
+    if (redraw) {
+      this.scale()
+      this.refresh()
+    }
   }
 
   /** Reopen in the new language after the owner has rebound the game chrome. */
@@ -131,6 +162,7 @@ export class FieldPreferences {
     const dialog = document.createElement('dialog')
     this.dialog = dialog
     dialog.className = 'field-settings'
+    dialog.addEventListener('keydown', (e) => e.stopPropagation())
     dialog.setAttribute('aria-labelledby', 'field-settings-heading')
     const t = translations[l]
     const s = this.settings
@@ -147,7 +179,10 @@ export class FieldPreferences {
       `<label>${label}<select name="${name}"><option value="true" ${s[name] ? 'selected' : ''}>${yes}</option><option value="false" ${s[name] ? '' : 'selected'}>${no}</option></select></label>`
     /** Expose the exact audio level without requiring a test sound. */
     const slider = (name: 'music' | 'effects', title: string): string =>
-      `<label>${title}<input type="range" min="0" max="100" name="${name}" value="${s[name]}"><output>${s[name]}%</output></label>`
+      `<label>${title}<input type="range" min="0" max="100" name="${name}" value="${s[name]}" style="--volume:${s[name]}%"><output>${s[name]}%</output></label>`
+    /** Limit the saved numbers to values supported by the renderers. */
+    const graphic = (name: keyof typeof choices): string =>
+      `<label>${name === 'fps' ? message(l, 'field.fps') : name === 'fontSize' ? message(l, 'field.fontSize') : message(l, 'field.uiSize')}<select name="${name}">${choices[name].map((n) => `<option value="${n}" ${s[name] === n ? 'selected' : ''}>${!n ? message(l, 'field.unlimited') : n + (name === 'fps' ? ' FPS' : '%')}</option>`).join('')}</select></label>`
     const world = this.host.classList.contains('in-field')
     const camera =
       world || this.host.classList.contains('in-dungeon')
@@ -164,10 +199,18 @@ export class FieldPreferences {
         : ''
     dialog.innerHTML = `<form method="dialog"><header><h2 id="field-settings-heading">${message(l, 'field.settings')}</h2><button aria-label="${t.close}">×</button></header><section>
     <label>${t.language}<select name="language">${languages}</select></label>
+    ${world && this.slots ? `<button data-slots type="button">${message(l, 'field.slots')} ›</button>` : ''}
+    <h3>${message(l, 'field.graphics')}</h3>
+    ${graphic('fontSize')}${graphic('uiSize')}${graphic('fps')}
     ${camera}
+    <h3>${message(l, 'field.audio')}</h3>
 ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} · ${message(l, 'field.effects')}</button>`}
     ${slider('effects', message(l, 'field.effects'))}${slider('music', message(l, 'field.music'))}
-    </section><button class="field-accept">${message(l, 'field.resume')}</button></form>`
+    </section><footer class="settings-actions">${world || this.slots || this.host.classList.contains('free-game') ? `<a data-route data-main-menu href="${routeHref({ page: 'home' }, l)}">${message(l, 'field.mainMenu')}</a>` : ''}<button class="field-accept">${camera ? message(l, 'field.resume') : t.close}</button></footer></form>`
+    dialog.querySelector('[data-slots]')?.addEventListener('click', () => {
+      dialog.close()
+      this.slots?.(l)
+    })
     dialog.querySelector('[data-unmute]')?.addEventListener('click', () => {
       this.soundToggle()
       this.show(l)
@@ -179,6 +222,7 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
         (control.name === 'music' || control.name === 'effects')
       ) {
         this.save({ ...this.settings, [control.name]: control.valueAsNumber }, false)
+        control.style.setProperty('--volume', control.value + '%')
         if (control.nextElementSibling) control.nextElementSibling.textContent = control.value + '%'
       }
     })
@@ -195,6 +239,13 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
             this.dialog?.querySelector('select')?.focus()
           }
         }
+      } else if (
+        control.name === 'fps' ||
+        control.name === 'uiSize' ||
+        control.name === 'fontSize'
+      ) {
+        const n = Number(control.value)
+        if (choices[control.name].includes(n)) this.save({ ...this.settings, [control.name]: n })
       } else if (
         control.name === 'leftPan' ||
         control.name === 'north' ||
@@ -217,6 +268,8 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
 
   /** Release all resources when leaving the adventure. */
   dispose(): void {
+    this.host.style.removeProperty('--text-scale')
+    this.host.style.removeProperty('--ui-scale')
     this.listeners.abort()
     this.dialog?.remove()
     this.stopMusic()

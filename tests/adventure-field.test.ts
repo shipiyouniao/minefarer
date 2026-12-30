@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { MemoryStorage } from './helpers.js'
-import { AdventureStorage } from '../src/platform/adventure-storage.js'
+import { AdventureStorage, GuestStorage } from '../src/platform/adventure-storage.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { StorySession } from '../src/application/story-session.js'
 import { CampSession } from '../src/application/camp-session.js'
@@ -44,4 +44,85 @@ test('new field controls and the projected tutorial have three distinct translat
     'field.touch',
   ] as const)
     assert.equal(new Set([message('en', key), message('zh', key), message('ja', key)]).size, 3)
+})
+
+test('separate save slots keep their own checkpoints and protect newer data', async () => {
+  const { probeSlot, copySlot } = await import('../src/persistence/adventure-slots.js')
+  const disk = new MemoryStorage(),
+    first = new AdventureStorage(disk),
+    second = first.at(2),
+    third = first.at(3)
+  const key = 'minesweeper.variants.v1.expedition'
+  const open = (adapter: AdventureStorage) =>
+    new StorySession(new CampSession(new VariantRepository(adapter)))
+  const original = open(first)
+  original.completeDialogue('wake')
+  const checkpoint = first.getItem(key)
+  assert.ok(checkpoint)
+  assert.equal(copySlot(first, second, null), true)
+  second.activate()
+  assert.equal(new AdventureStorage(disk).slot, 2)
+  assert.equal(probeSlot(third), null)
+  assert.equal(second.getItem(key), checkpoint)
+  assert.ok(open(second).dispatch({ type: 'inspect', index: 12 }))
+  assert.notEqual(second.getItem(key), first.getItem(key))
+  assert.equal(first.getItem(key), checkpoint)
+  assert.equal(second.getItem(key + '.backup'), checkpoint)
+  assert.equal(copySlot(first, second, checkpoint), false)
+  third.setItem(key, '{"version":60}')
+  assert.equal(probeSlot(third), 'protected')
+  assert.equal(copySlot(first, third, third.getItem(key)), false)
+  assert.equal(third.getItem(key), '{"version":60}')
+  assert.equal(copySlot(second, first, checkpoint), true)
+  assert.equal(first.getItem(key + '.backup'), checkpoint)
+})
+
+test('all thirty travel slots can start, reopen and refuse stale or protected overwrites', async () => {
+  const { adventureSlots } = await import('../src/platform/adventure-storage.js')
+  const { adventureKey, startSlot, probeSlot } =
+    await import('../src/persistence/adventure-slots.js')
+  const disk = new MemoryStorage()
+  assert.deepEqual(
+    adventureSlots,
+    Array.from({ length: 30 }, (_, i) => i + 1),
+  )
+  const pinned = new AdventureStorage(disk)
+  for (const id of adventureSlots) {
+    const slot = pinned.at(id)
+    assert.equal(probeSlot(slot), null)
+    assert.equal(startSlot(slot, null), true)
+    assert.ok(probeSlot(slot) && probeSlot(slot) !== 'protected')
+    slot.activate()
+    assert.equal(new AdventureStorage(disk).slot, id)
+    assert.equal(startSlot(slot, null), false)
+  }
+  assert.equal(pinned.slot, 1)
+  const final = pinned.at(30)
+  const save = final.getItem(adventureKey)
+  assert.ok(save)
+  final.setItem(adventureKey, '{"version":70}')
+  assert.equal(startSlot(final, save), false)
+  assert.equal(startSlot(final, final.getItem(adventureKey)), false)
+  assert.equal(final.getItem(adventureKey), '{"version":70}')
+  final.removeItem(adventureKey)
+  final.setItem(adventureKey + '.backup', save)
+  assert.equal(startSlot(final, null), false)
+  assert.equal(probeSlot(final), 'protected')
+})
+
+test('guests share an isolated checkpoint across the present journey only', () => {
+  const storage = new GuestStorage()
+  const repository = new VariantRepository(storage)
+  assert.equal(repository.slots, null)
+  const story = new StorySession(new CampSession(repository))
+  story.completeDialogue('wake')
+  assert.ok(story.dispatch({ type: 'inspect', index: 12 }))
+  const stage = repository.forCampaign('tower-galleries')
+  const before = stage.expedition()
+  assert.ok(before)
+  assert.equal(stage.slots, null)
+  stage.saveExpedition(before)
+  const returned = new StorySession(new CampSession(repository))
+  assert.equal(storyTeachingStep(returned.run!), 'flag')
+  assert.equal(new VariantRepository(new GuestStorage()).expedition(), null)
 })

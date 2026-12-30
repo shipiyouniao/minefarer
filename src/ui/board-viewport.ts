@@ -32,6 +32,8 @@ export function mountBoardViewport(root: HTMLElement): () => void {
   /** Use layout coordinates so scene entrance transforms and pan offsets never affect scale. */
   const measure = (): void => {
     const reserve = dock?.offsetHeight ?? 0
+    // Free play reserves both HUD bands in its scene layout, including split-screen Twin.
+    if (host.classList.contains('free-game')) return
     if (reserve && app && !dock?.matches('.story-dock'))
       app.style.setProperty('--dock-space', reserve + 'px')
     const bottom = Math.min(window.innerHeight - reserve, host.getBoundingClientRect().bottom)

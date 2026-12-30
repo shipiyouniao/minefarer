@@ -217,7 +217,7 @@ export function twinTemplate(language: Language, state: Twin, inputMode: BoardIn
 
   return `${difficultyTemplate(language, state.difficulty, false)}<div class="variant-metrics ${sharedStyles['variant-metrics']}">${metric(t.steps, state.moves)}${metric('A · ' + common.progress, `${stats(state.a).revealed} / ${state.a.cells.length - state.a.config.mines}`)}${metric('B · ' + common.progress, `${stats(state.b).revealed} / ${state.a.cells.length - state.a.config.mines}`)}</div>
     <p class="variant-status ${sharedStyles['variant-status']}" role="status" tabindex="-1">${status}</p>
-    <div class="twin-tools ${sharedStyles['twin-tools']}"><button class="secondary-button ${sharedStyles['secondary-button']}" data-control="restart">${common.restart}</button></div>
+    <button class="free-reset" data-control="restart" aria-label="${common.restart}" title="${common.restart}">${icon('reset')}<span>${common.restart}</span></button>
     ${state.a.phase === 'won' || state.b.phase === 'won' ? `<p class="variant-note ${sharedStyles['variant-note']}">${t.safePartner}</p>` : ''}
     <div class="board-play-area"><div class="action-dock ${gameplayStyles['action-dock']} compact-dock ${gameplayStyles['compact-dock']}">${boardControlsTemplate(language, inputMode, 'data-control')}</div><div class="twin-layout">${boardFrame('a', 'A', `<div class="tw:flex tw:items-center tw:gap-3">${mineCounterTemplate(language, state.a, 'a')}${boardZoomTemplate(t.zoom)}</div>`)}${boardFrame('b', 'B', mineCounterTemplate(language, state.b, 'b'))}</div></div>`
 }
