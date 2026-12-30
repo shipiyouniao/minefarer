@@ -148,26 +148,39 @@ export const enMessages: MessageCatalog = {
   'field.irreversible': 'Once the car leaves, today’s choice is final.',
   'field.lastTrain': 'Last car up the hill',
   'field.crossPass': 'Cross now',
-  'field.passRescue': 'Lumi bends to the pipe. “Still knocking. If we leave now, he’ll have to wait for the morning shift.”',
-  'field.passCarry': 'The letter is still in your pocket. Leave now and it will miss the last mail car.',
+  'field.passRescue':
+    'Lumi bends to the pipe. “Still knocking. If we leave now, he’ll have to wait for the morning shift.”',
+  'field.passCarry':
+    'The letter is still in your pocket. Leave now and it will miss the last mail car.',
   'field.passReturn': 'Toma took back the letter. You won’t make his last mail car if you go on.',
-  'field.passForgot': 'Lumi tugs at your cape. “Toma’s waiting by the lunch shop. Cross now and we won’t get back before dark.”',
-  'field.holdLetter': '“Still got the letter? Don’t wave it about. Mum’s here. Try the post office. If you want to take supper first, talk to her.”',
+  'field.passForgot':
+    'Lumi tugs at your cape. “Toma’s waiting by the lunch shop. Cross now and we won’t get back before dark.”',
+  'field.holdLetter':
+    '“Still got the letter? Don’t wave it about. Mum’s here. Try the post office. If you want to take supper first, talk to her.”',
   'field.backLetter': '“Got a clean sheet? I’ll draw the cart for them instead.”',
-  'field.mailResult': '“The trial ticket came. We had words. He left without his lunch tin. Could you take it to Reedbank?”',
-  'field.supperResult': '“See? The empty tins pull the full ones uphill. He drew all night. This morning he asked what I’d charge for half the shop.”',
-  'field.noLetter': '“You could’ve told me it was out of your way. I’ve been cooking for two.” The noodles have soaked up the broth.',
-  'field.noVisit': '“Slept right through it. Thought the tram bell was Mum hitting the pot lid.” One bowl sits by the stove.',
-  'field.hurtHand': 'He waits for the last customer to leave. “Mind opening this? My grip hasn’t come back since the crew carried me out.”',
-  'field.postQuestion': 'The postman looks uphill. “The shipyard will get his letter in time. If I take the car, his mother carries supper up on foot. Still want me to go?”',
-  'field.foodQuestion': '“You’ll help me push? There are dozens of tins.” Toma folds his letter. “If supper goes first, the shipwright will have left.”',
-  'field.giveLetter': '“Will you take this to the post office? Once Mum calls me in to eat I’ll never leave. Unless you want to help push her cart first?”',
+  'field.mailResult':
+    '“The trial ticket came. We had words. He left without his lunch tin. Could you take it to Reedbank?”',
+  'field.supperResult':
+    '“See? The empty tins pull the full ones uphill. He drew all night. This morning he asked what I’d charge for half the shop.”',
+  'field.noLetter':
+    '“You could’ve told me it was out of your way. I’ve been cooking for two.” The noodles have soaked up the broth.',
+  'field.noVisit':
+    '“Slept right through it. Thought the tram bell was Mum hitting the pot lid.” One bowl sits by the stove.',
+  'field.hurtHand':
+    'He waits for the last customer to leave. “Mind opening this? My grip hasn’t come back since the crew carried me out.”',
+  'field.postQuestion':
+    'The postman looks uphill. “The shipyard will get his letter in time. If I take the car, his mother carries supper up on foot. Still want me to go?”',
+  'field.foodQuestion':
+    '“You’ll help me push? There are dozens of tins.” Toma folds his letter. “If supper goes first, the shipwright will have left.”',
+  'field.giveLetter':
+    '“Will you take this to the post office? Once Mum calls me in to eat I’ll never leave. Unless you want to help push her cart first?”',
   'field.takeBack': '“You think I should post it myself? All right. Hand it over.”',
   'field.sendMail': 'Send the mail',
   'field.sendSupper': 'Take supper uphill',
   'field.acceptLetter': 'Take the letter',
   'field.returnLetter': 'Give it back',
-  'field.tomaShipyard': '“Toma? See those new boots under the keel? First day he got paid, half went straight home.”',
+  'field.tomaShipyard':
+    '“Toma? See those new boots under the keel? First day he got paid, half went straight home.”',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',
@@ -931,7 +944,7 @@ export const enMessages: MessageCatalog = {
   'story.trail': 'Along the old trail',
   'story.approach': 'Lights beyond the trees',
   'story.wake-line':
-    'Gold dust? Looks like dragon tooth… Stay still! There’s a knot by your foot. Step on it and it’ll blow. Show me that 1.',
+    'Gold dust? Looks like dragon tooth… Stay still! There’s a magic knot by your foot. Step on it and it’ll blow. Show me that 1.',
   'story.read-task': 'Select the glowing number to inspect its eight neighboring cells.',
   'story.flag-line':
     'One click on the probe. That 1 means one knot in the eight squares around it. Flag the only covered square.',
@@ -2371,13 +2384,13 @@ export const enMessages: MessageCatalog = {
   'finale.chapter-camp-1':
     'That little dragon on the sole… It’s on my clipping. The royal knights! You really know her?',
   'finale.chapter-camp-2':
-    'She called you Captain. Look, even the little house on this half of the map flies a pirate flag.',
+    'She called you Captain, right? Is that little house on Fried Egg Island yours?',
   'finale.chapter-camp-3':
-    'When we were kids I told her Fried Egg Island was full of pirates. The truth is… I made up the whole island.',
+    'Aye, home of the pirate captain. Lumi, I’m sorry. I made it up for her when we were kids. The whole island.',
   'finale.chapter-camp-4':
-    '…I’ve been saving for that trip for ten years! Oh well. There’s enough to get you two to Reedbank. I’ll wait for the wounded to cross.',
+    '…I’ve been saving up to go there since I was eight. I could’ve bought those boots! Here, take the coach to Reedbank. I’ll wait for the wounded to cross.',
   'finale.chapter-camp-5':
-    'I owe you. …Listen. The clock tower’s done. Why are there two more bells up in the hills?',
+    'I owe you a pair of boots. …Shh. The clock tower’s done ringing. Did you hear one more up on the north ridge?',
   'rail.title': 'Side story · Knocking in the old mine',
   'rail.task': 'Old-mine rescue',
   'rail.task-detail':
@@ -2479,12 +2492,14 @@ export const enMessages: MessageCatalog = {
   'battle-lesson.attack':
     'You can attack now. Press the highlighted button or click the adjacent enemy to spend 2 action points. Keep a retreat route and check the next warning.',
   'battle-lesson.reopen': 'Learn on this battlefield',
-  'dialogue.places': 'quarry|old ferry|ferry|watchtower|Reed channels|North Road|Quarry Yard',
+  'dialogue.places':
+    'quarry|old ferry|ferry|watchtower|Reed channels|North Road|Quarry Yard|Lanternrest Woodlands|Fried Egg Island|Reedbank Shipyard|Reedbank|Ridge Observatory|Old Waterway|control room|Northwest bridge|the pass|Pressure Cove|shipyard|mine entrance|north ridge|loading yard',
   'dialogue.items':
-    'satchel|beacon|water gauge|sluice|power relay|lift|spindle|recollection lantern|minecart|anchor|echo|hourglass|web|nest|crystal',
-  'dialogue.warnings': 'do not step|danger|do not touch|rising tide|cut the power',
+    'satchel|beacon|water gauge|sluice|power relay|lift|spindle|recollection lantern|minecart|anchor|echo|hourglass|web|nest|crystal|gold tooth|dragon tooth|probe|alarm clock|blue book|star chart|red boots|shield pylons|brake platform|winch|plank|ship’s bell|empty berth|harpoon|gold water|dragon bell|relay',
+  'dialogue.warnings':
+    'do not step|danger|do not touch|rising tide|cut the power|magic knot|one knot|knots|flagged mine|mines|Stay still|Stay clear|Get back|keep clear',
   'rail.rumor-1':
-    'Shh. Ear to the pipe. I’ll tap twice… Hear that? Three knocks back from the quarry.',
+    'Wait. This pipe runs to the quarry. Let me try two taps… Listen! Three knocks back.',
   'rail.rumor-2': 'Try it again… Three more. Someone’s trapped down there!',
   'rail.rumor-3':
     'There’s an old mine east of the loading yard. The lunch tins never came back today. Let’s look in when we can.',
