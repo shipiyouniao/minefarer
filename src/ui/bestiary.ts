@@ -15,6 +15,14 @@ import { encounterTier } from '../game/encounter-tiers.js'
 /** Notes stay out of combat and are only composed for a recorded species. */
 function notes(l: Language, b: Beast): readonly string[] {
   switch (b) {
+    case 'hare':
+      return [message(l, 'field.beastHare'), message(l, 'field.patternHare')]
+    case 'owl':
+      return [message(l, 'field.beastOwl'), message(l, 'field.patternOwl')]
+    case 'heron':
+      return [message(l, 'field.beastHeron'), message(l, 'field.patternHeron')]
+    case 'crab':
+      return [message(l, 'field.beastCrab'), message(l, 'field.patternCrab')]
     case 'fox':
       return [message(l, 'field.beastFox'), message(l, 'field.patternFox')]
     case 'stag':
@@ -27,13 +35,26 @@ function notes(l: Language, b: Beast): readonly string[] {
 }
 
 const chapters: readonly (readonly Specimen[])[] = [
-  ['stag', 'fox', 'hatchling', 'bastion', 'brood', 'mirror', 'magnetic', 'clock', 'echo', 'matrix'],
-  ['ray', 'moth', 'tide', 'keelcrab'],
+  [
+    'stag',
+    'fox',
+    'hare',
+    'owl',
+    'hatchling',
+    'bastion',
+    'brood',
+    'mirror',
+    'magnetic',
+    'clock',
+    'echo',
+    'matrix',
+  ],
+  ['ray', 'moth', 'crab', 'heron', 'tide', 'keelcrab'],
 ]
 
 /** Use an exact journal category so a guardian never reveals an undiscovered creature. */
 function animal(kind: Specimen): kind is Beast {
-  return kind === 'stag' || kind === 'fox' || kind === 'ray' || kind === 'moth'
+  return roster.some((s) => s.beast === kind)
 }
 
 /** Standard encounter values, showing the two separate health pools for the twins. */

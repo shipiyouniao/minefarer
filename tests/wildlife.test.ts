@@ -73,7 +73,7 @@ test('connected ranges support all species, independent movement, predation and 
       )
       assert.equal(
         valley(a.position % width, Math.floor(a.position / width)),
-        a.beast === 'ray' || a.beast === 'moth',
+        ['ray', 'moth', 'crab', 'heron'].includes(a.beast),
       )
       actions.add(a.activity)
     }
@@ -110,7 +110,7 @@ test('short pursuit checks route, noise and escape room', () => {
       null,
     )
   }
-  const d = animalAt(8, index(123, 48)),
+  const d = animalAt(8, index(133, 52)),
     trail = new Trail(land)
   const clear = (n: number) => trail.safe(n) && n !== d.position
   for (const i of [d.position - 3, d.position - width - 1])
@@ -322,8 +322,8 @@ test('a patrolling predator joins at the turn boundary and attacks the prey only
 })
 test('a mid-fight kill grants a single journal entry and reward before retreat', () => {
   const t = new Trail(land)
-  const beetle = animalAt(14, index(100, 133)),
-    fox = animalAt(2, index(99, 136))
+  const beetle = animalAt(14, index(100, 134)),
+    fox = animalAt(2, index(99, 137))
   t.position = beetle.position - width
   beetle.hp = 1
   const pop = flock(beetle, fox)

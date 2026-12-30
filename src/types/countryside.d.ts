@@ -36,6 +36,10 @@ export interface TrailAction {
 }
 
 export type SightKind =
+  | 'eyrie'
+  | 'kiln'
+  | 'kite'
+  | 'crossing'
   | 'mill'
   | 'oak'
   | 'arch'

@@ -43,6 +43,14 @@ export function worldSceneName(language: Language, id: StoryScene['id']): string
 /** Field caches, minimap and chart share the same map key and display name. */
 export function sightName(l: Language, kind: import('../types/countryside.js').SightKind): string {
   switch (kind) {
+    case 'eyrie':
+      return message(l, 'field.sight-eyrie')
+    case 'kiln':
+      return message(l, 'field.sight-kiln')
+    case 'kite':
+      return message(l, 'field.sight-kite')
+    case 'crossing':
+      return message(l, 'field.sight-crossing')
     case 'mill':
       return message(l, 'field.sight-mill')
     case 'oak':

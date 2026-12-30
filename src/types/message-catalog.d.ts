@@ -97,6 +97,22 @@ export interface MessageCatalog {
   readonly 'field.codexFish': string
   readonly 'field.catalogue': string
   readonly 'field.guardianStance': string
+  readonly 'field.sight-eyrie': string
+  readonly 'field.sight-kiln': string
+  readonly 'field.sight-kite': string
+  readonly 'field.sight-crossing': string
+  readonly 'field.hare': string
+  readonly 'field.owl': string
+  readonly 'field.crab': string
+  readonly 'field.heron': string
+  readonly 'field.beastHare': string
+  readonly 'field.patternHare': string
+  readonly 'field.beastOwl': string
+  readonly 'field.patternOwl': string
+  readonly 'field.beastCrab': string
+  readonly 'field.patternCrab': string
+  readonly 'field.beastHeron': string
+  readonly 'field.patternHeron': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

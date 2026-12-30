@@ -313,7 +313,7 @@ export function traveler() {
   oval(body, bronze, 0, 0.653, 0.353, 0.067, 0.067, 0.032)
   rim(body, brass, 0, 0.653, 0.377, 0.052, 0.009)
   oval(body, brass, 0, 0.653, 0.376, 0.048, 0.048, 0.026)
-  function pose(now, speed, moving, tilt, reduced) {
+  function pose(now, speed, moving, tilt, reduced, climbing = false) {
     const t = reduced ? 0 : now * 0.001
     body.position.y = moving ? 0.044 * Math.abs(speed) : 0.0045 * Math.sin(t * 2.8)
     body.rotation.z = moving ? 0.043 * speed : 0
@@ -327,7 +327,8 @@ export function traveler() {
     for (const { leg, arm, s } of limbs) {
       leg.rotation.x = -s * 0.58 * speed
       leg.position.y = 0.309 + Math.max(0, s * speed) * 0.029
-      arm.rotation.x = s * 0.226 * speed
+      arm.rotation.x = climbing ? -2.09 + s * 0.54 * speed : s * 0.226 * speed
+      if (climbing) leg.position.y += 0.11 + speed * s * 0.09
     }
   }
   // A sheathed blade and shoulder guards move with the traveler. Their meshes are built once.

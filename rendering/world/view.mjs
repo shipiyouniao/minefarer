@@ -208,7 +208,7 @@ export class WorldView extends Valley {
       h: (this.h / this.distance()) * 2,
     })
     for (const { t, destination, dx, dz } of this.view.signs) {
-      const p = this.screen(t.x, 0.14, t.z)
+      const p = this.screen(t.x, terrainHeight(t) + 0.08, t.z)
       if (!p.visible || p.x < 0 || p.x > this.w || p.y < 0 || p.y > this.h) continue
       const name = destination.name.split(' · ').at(-1).replace('营地北面的旧路', '北路')
       const w = ctx.measureText(name).width + font + 29
@@ -228,7 +228,7 @@ export class WorldView extends Valley {
         )
       )
         continue
-      const next = this.screen(t.x + dx, 0.14, t.z + dz)
+      const next = this.screen(t.x + dx, terrainHeight(t) + 0.08, t.z + dz)
       const hit = { x, y, w, h, destination }
       this.signHits.push(hit)
       occupied.push(hit)
@@ -307,7 +307,7 @@ export class WorldView extends Valley {
         (this.motion && this.route.includes(t.i))
       )
         continue
-      const p = this.screen(t.x, 0.12, t.z)
+      const p = this.screen(t.x, terrainHeight(t) + 0.06, t.z)
       if (!p.visible || p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue
       const r = clamp((this.h / this.distance()) * 0.15, 5, 15)
       ctx.beginPath()
@@ -355,6 +355,7 @@ export class WorldView extends Valley {
     this.lowerTiles(now)
     const pending = this.stream.pending
     if (this.stream.update(this.camera, this.focus)) {
+      this.combat?.sync(this.view.world.animals)
       this.visibleTiles = [...this.stream.visible].flatMap((k) => this.stream.cache.get(k).tiles)
       this.labelsInView = this.visibleTiles.filter((t) => t.title && t.station == null)
       this.renderer.shadowMap.needsUpdate = true

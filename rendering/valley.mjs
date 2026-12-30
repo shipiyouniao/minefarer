@@ -274,7 +274,7 @@ function createWater() {
 
 function terrainHeight(t) {
   if (t.kind === 'rock' || t.kind === 'water') return -0.315
-  if (t.kind === 'bridge') return 0.12
+  if (t.kind === 'bridge') return (t.rise ?? 0) + 0.12
   return (t.rise ?? 0) + (t.kind === 'open' ? 0.06 : 0.345)
 }
 const numberInk = [
@@ -294,13 +294,14 @@ function tileGeometry(b, t, y) {
   const { x, z } = t,
     add = b.add
   if (t.kind === 'bridge') {
-    const v = t.bridge.vertical
+    const v = t.bridge.vertical,
+      deck = t.rise ?? 0
     for (let sign of [-1, 1]) {
       add(
         cube,
         '#72402a',
         x + (v ? 0.32 * sign : 0),
-        -0.028,
+        deck - 0.028,
         z + (v ? 0 : 0.32 * sign),
         v ? 0.1 : 1,
         0.16,
@@ -310,7 +311,7 @@ function tileGeometry(b, t, y) {
         timber,
         '#643c27',
         x + (v ? 0.405 * sign : 0.35),
-        0.035,
+        deck + 0.035,
         z + (v ? 0.35 : 0.405 * sign),
         0.083,
         0.35,
@@ -322,7 +323,7 @@ function tileGeometry(b, t, y) {
         block,
         j % 2 ? '#c58d50' : '#e2a956',
         x + (v ? 0 : j * 0.2),
-        0.066,
+        deck + 0.066,
         z + (v ? j * 0.2 : 0),
         v ? 0.88 : 0.186,
         0.107,
@@ -334,7 +335,7 @@ function tileGeometry(b, t, y) {
             timber,
             '#653923',
             x + (v ? d : j * 0.2),
-            0.125,
+            deck + 0.125,
             z + (v ? j * 0.2 : d),
             0.044,
             0.021,
@@ -1486,16 +1487,24 @@ export class Valley {
   animate(now, dt) {
     const { hero, motion } = this
     let speed = 0
+    this.climbing = false
     if (motion && !this.portrait && !this.inputBlocked?.()) {
       motion.elapsed += dt * 1000
       const u = clamp(motion.elapsed / motion.duration, 0, 1)
-      const p = u * (motion.path.length - 1),
-        j = Math.min(Math.floor(p), motion.path.length - 2),
+      let p = u * (motion.path.length - 1)
+      if (motion.arrival) {
+        const times = motion.arrival
+        let k = Math.floor(motion.distance)
+        while (k < times.length - 2 && times[k + 1] <= motion.elapsed) k++
+        p = k + clamp((motion.elapsed - times[k]) / (times[k + 1] - times[k]), 0, 1)
+        motion.distance = p
+      }
+      const j = Math.min(Math.floor(p), motion.path.length - 2),
         v = p - j
       const a = this.view.tiles[motion.path[j]],
         b = this.view.tiles[motion.path[j + 1]]
       this.stride(a, b, v, now, 0.57)
-      speed = Math.sin(p * Math.PI * 2)
+      speed = Math.sin(p * Math.PI * (this.climbing ? 8 : 2))
       if (u === 1) {
         this.motion = null
         motion.arrive()
@@ -1506,7 +1515,7 @@ export class Valley {
       hero.position.y = this.surface(this.view.tiles[this.view.player], now)
     this.shadow.position.set(hero.position.x, hero.position.y + 0.017, hero.position.z)
     const tilt = this.portrait ? 0.042 : clamp((this.pitch - 8) * 0.54, 0, 29) * rad
-    this.pose(now, speed, !!this.motion && !this.portrait, tilt, this.reduced)
+    this.pose(now, speed, !!this.motion && !this.portrait, tilt, this.reduced, this.climbing)
   }
   frame(now) {
     this.frameHandle = requestAnimationFrame(this.frame)

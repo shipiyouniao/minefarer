@@ -1,3 +1,5 @@
+import { reliefDetail, gully } from './crags.mjs'
+import { chasm, shelfHeight } from './terrain.mjs'
 import { refreshBounds } from '../bevel.mjs'
 import { waymark } from './waymarks.mjs'
 import { district } from './district.mjs'
@@ -160,6 +162,7 @@ class ChunkSlot {
             this.add(cube, rise ? '#93634b' : '#9e7856', x, -0.33 + rise / 2, z, 1, 0.36 + rise, 1)
           }
           tileGeometry(this, t, terrainHeight(t))
+          if (t.rise) reliefDetail(this.add, t)
           this.owner = i
           if (t.footing) {
             for (const side of [-1, 1]) {
@@ -440,10 +443,12 @@ function scenery(add, land, x, z) {
     rand = (k) => hash(x, z, k),
     r = rand(2),
     v = rand(4)
+  if (chasm.has(i)) return gully(add, i, x, z)
   const mark = land.world?.sights?.get(i)
   if (mark) {
-    add(cube, '#9e7856', x, -0.33, z, 1, 0.68, 1)
-    waymark(add, mark, x, z)
+    const y = shelfHeight(i)
+    add(cube, '#9e7856', x, -0.33 + y / 2, z, 1, 0.68 + y, 1)
+    waymark(add, mark, x, z, y)
     return
   }
   const west = valley(x, z)

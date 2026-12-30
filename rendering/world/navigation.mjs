@@ -1,4 +1,4 @@
-import { width, height, index, hash, valley } from './terrain.mjs'
+import { width, height, index, hash, valley, ladders, stairs, chasm } from './terrain.mjs'
 import { clamp } from '../geometry.mjs'
 
 function gem(ctx, x, y, r, main, angle) {
@@ -110,6 +110,10 @@ function paper(view) {
             ? '#ccb97e'
             : '#95ae83'
     if (tiles[i]?.rise) ctx.fillStyle = tiles[i].rise > 1 ? '#b58061' : '#cfb68f'
+    if (chasm.has(i)) ctx.fillStyle = '#4b495a'
+    if (stairs.has(i)) ctx.fillStyle = '#f5db9f'
+    if (ladders.has(i)) ctx.fillStyle = '#914e38'
+    if (tiles[i]?.bridge) ctx.fillStyle = '#ac7749'
     if (tiles[i]?.plot?.shop)
       ctx.fillStyle = tiles[i].plot.shop.shell.has(i) ? '#804331' : '#d77943'
     else if (tiles[i]?.plot?.surface === 'boards') ctx.fillStyle = '#cf9c68'

@@ -91,6 +91,11 @@ export class WorldField {
       const r = id === 'camp' || id === 'reed-camp' ? 29 : id.startsWith('quarry-') ? 21 : 19
       discover(this.visible, this.centers.get(id)!, r)
     }
+    for (const [i, s] of this.land.caches)
+      if (seen.has(s.area)) {
+        discover(this.visible, i, 12)
+        if (s.kind === 'crossing') discover(this.visible, index(143, 89), 20)
+      }
     for (const route of this.land.passages)
       if (
         (seen.has(route.from) && seen.has(route.to) && canCross(route, p)) ||

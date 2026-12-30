@@ -113,6 +113,29 @@ export const enMessages: MessageCatalog = {
   'field.catalogue': 'Recorded',
   'field.guardianStance':
     'It raises its claws toward the bow. A strike on the flank rings the bell on its shell.',
+  'field.sight-eyrie': 'Eagle’s Perch',
+  'field.sight-kiln': 'Twin Kilns',
+  'field.sight-kite': 'Kite Bluff',
+  'field.sight-crossing': 'Echo Span',
+  'field.hare': 'Peg Hare',
+  'field.owl': 'Dusk Owl',
+  'field.crab': 'Copperclaw',
+  'field.heron': 'Reed Heron',
+  'field.beastHare': 'Greengrocers put stones on the lids. By morning two carrots are gone anyway.',
+  'field.patternHare':
+    'Kicks at your footprint and the eight squares a knight could reach from it.',
+  'field.beastOwl':
+    'It watches from the kiln roofs. Miners swear it can tell whose cap fell halfway down the hill.',
+  'field.patternOwl':
+    'Dives at the last two targets. Its wingtips sweep the ring two steps from the newer one.',
+  'field.beastCrab':
+    'Net menders hide their shears when it passes. It drags anything shiny into its hole.',
+  'field.patternCrab':
+    'Clamps down on your square and both flanking lines, alternating axes. A miss exposes its belly.',
+  'field.beastHeron':
+    'I thought someone had left a fishing rod in the reeds. Then the rod blinked.',
+  'field.patternHeron':
+    'Thrusts in a straight line two tiles past its prey. Vulnerable after a miss.',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',

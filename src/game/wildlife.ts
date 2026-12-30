@@ -14,7 +14,7 @@ export function pursue(
   clear: (i: number) => boolean,
 ): Contact | null {
   const { position, beast } = animal
-  if (beast === 'stag' || beast === 'moth' || !clear(player) || position === player) return null
+  if ((beast !== 'fox' && beast !== 'ray') || !clear(player) || position === player) return null
   const dx = Math.abs((position % width) - (player % width)),
     dz = Math.abs(Math.floor(position / width) - Math.floor(player / width))
   if (beast === 'fox' ? walked < 3 || dx + dz > 3 : (dx !== 0 && dz !== 0) || dx + dz > 4)
@@ -182,7 +182,7 @@ export class Skirmish {
         a.rest ||
         !this.ground.has(a.position) ||
         this.foes.some((f) => f.animal === a) ||
-        !['ray', 'fox'].includes(a.beast) ||
+        !['ray', 'fox', 'heron', 'owl'].includes(a.beast) ||
         span(a.position, this.player) > 4
       )
         continue
@@ -211,10 +211,30 @@ export class Skirmish {
     const prey = this.alive
       .filter((g) => hunts(kind, g.animal.beast) && span(g.square, f.square) <= 5)
       .sort((a, b) => span(a.square, f.square) - span(b.square, f.square))[0]
+    const last = f.aim
     f.aim = prey?.square ?? this.player
     f.forecast = [...this.ground].filter((n) => {
       const x = (n % width) - (f.aim % width),
         z = Math.floor(n / width) - Math.floor(f.aim / width)
+      // Feints leave a second footprint. Owls rake the landing and the square they last saw.
+      if (kind === 'owl') return n === last || n === f.aim || span(n, f.aim) === 2
+      if (kind === 'hare')
+        return (
+          n === f.aim ||
+          (Math.abs(x) === 1 && Math.abs(z) === 2) ||
+          (Math.abs(x) === 2 && Math.abs(z) === 1)
+        )
+      if (kind === 'crab') return n === f.aim || (this.turn % 2 ? Math.abs(x) : Math.abs(z)) === 1
+      if (kind === 'heron') {
+        // A narrow thrust passes through the target and continues for two squares.
+        const dx = (f.aim % width) - (f.square % width),
+          dz = Math.floor(f.aim / width) - Math.floor(f.square / width)
+        const stride = Math.max(Math.abs(dx), Math.abs(dz), 1)
+        for (let k = 1; k <= stride + 2; k++)
+          if (x + dx === Math.round((k * dx) / stride) && z + dz === Math.round((k * dz) / stride))
+            return true
+        return false
+      }
       return kind === 'stag'
         ? this.turn % 2
           ? z === 0
@@ -240,7 +260,7 @@ export class Skirmish {
         this.taken += harm
         this.life -= harm
       }
-      if (kind === 'stag' || kind === 'fox') f.exposed = !hit
+      if (kind === 'stag' || kind === 'fox' || kind === 'crab' || kind === 'heron') f.exposed = !hit
       for (const other of this.alive) {
         if (other === f || !f.forecast.includes(other.square) || !hunts(kind, other.animal.beast))
           continue
