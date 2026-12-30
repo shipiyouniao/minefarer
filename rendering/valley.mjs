@@ -1,4 +1,3 @@
-import { WildArena } from './wild-arena.mjs'
 import { Arena, turnDuration } from './arena.mjs'
 import { Fleet } from './vessels.mjs'
 import * as T from 'three'
@@ -690,10 +689,6 @@ export class Valley {
       this.picker.setMatrixAt(t.i, dot.matrix)
     }
     this.picker.boundingSphere = null
-    if (view.wild) {
-      this.skirmish ??= new WildArena(this, view.wild)
-      this.skirmish.draw(view.wild, prev?.wild)
-    }
     this.remesh()
     this.highlight(null, [], [])
     this.renderer.shadowMap.needsUpdate = true
@@ -991,8 +986,6 @@ export class Valley {
     this.dirty = true
   }
   followCenter() {
-    if (this.view.wild && this.offset >= 0)
-      return this.aim.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2 + 0.34)
     if (this.view.battle && this.offset >= 0) {
       return this.aim.set((this.view.width - 1) / 2, 0, (this.view.height - 1) / 2 + 0.68)
     }
@@ -1020,14 +1013,6 @@ export class Valley {
         ? 1.61 * Math.max((w * a + h * b) / ratio, h * a + w * b)
         : (1.87 * Math.hypot(w, h)) / Math.min(1, ratio)
       return Math.min(fit * Math.exp(this.overheadZoom), this.camera.far - 20)
-    }
-    if (this.view.wild) {
-      const side = this.view.width * (Math.abs(Math.cos(this.yaw)) + Math.abs(Math.sin(this.yaw)))
-      return clamp(
-        Math.max(1.65 * side, (side * 1.6) / ratio + side * 0.21) * Math.exp(this.offset),
-        6.5,
-        70,
-      )
     }
     if (this.view.battle) {
       // Fit the opponent and all clue edges on portrait screens as well as wide ones.
@@ -1213,7 +1198,7 @@ export class Valley {
     if (label) return label.index
     this.ray.setFromCamera({ x: (x / this.w) * 2 - 1, y: 1 - (y / this.h) * 2 }, this.camera)
     const hit = this.movingHit(this.ray.intersectObject(this.picker, false)[0])
-    const boss = this.arena?.pick(this.ray) ?? this.skirmish?.pick(this.ray)
+    const boss = this.arena?.pick(this.ray)
     if (boss && (!hit || boss.distance <= hit.distance)) return boss.index
     const ship = this.fleet?.pick(this.ray)
     if (ship && (!hit || ship.distance <= hit.distance)) return ship.index
@@ -1529,7 +1514,6 @@ export class Valley {
     this.fleet?.animate(now)
     this.moveCurrent(now)
     this.arena?.animate(now)
-    this.skirmish?.animate(now)
     if (!this.arena?.cinematic(now)) this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
@@ -1545,7 +1529,6 @@ export class Valley {
         this.paintClues(now)
         this.fleet?.drawRoutes()
         this.arena?.clues()
-        this.skirmish?.clues(now)
         this.onChange()
       }
     }
@@ -1554,7 +1537,6 @@ export class Valley {
       this.motion ||
       this.cycle ||
       this.arena?.fx ||
-      this.skirmish?.fx ||
       this.view.battle?.shot ||
       this.fleet?.trip ||
       this.changed.size ||
@@ -1581,8 +1563,6 @@ export class Valley {
     this.backdrop.dispose()
     this.sun.shadow.dispose()
     this.renderer.dispose()
-    // Each hunt borrows a second context. Release it before another hunt can evict the world.
-    if (this.skirmish) this.renderer.forceContextLoss()
   }
 }
 

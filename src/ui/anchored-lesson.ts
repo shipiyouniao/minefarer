@@ -37,7 +37,12 @@ export function mountAnchoredLesson(
       projected && target?.matches('[data-cell]') ? frame.querySelector('.field-anchor') : target
     )?.getBoundingClientRect()
     const leftEdge = Math.max(board.left, 0) - bounds.left + 8
-    const rightEdge = Math.min(board.right, innerWidth) - bounds.left - 8
+    // The vertical field toolbar includes the bag and bestiary even during the prologue.
+    const tools =
+      projected && surface ? frame.querySelector('.field-tools')?.getBoundingClientRect() : null
+    const limit = tools && tools.height > tools.width ? tools.left : innerWidth
+    const rightEdge = Math.min(board.right, limit) - bounds.left - 8
+    if (tools) panel.style.maxWidth = Math.max(0, rightEdge - leftEdge) + 'px'
     const topEdge = Math.max(board.top, 0) - bounds.top + 8
     const bottomEdge = Math.min(board.bottom, visibleBottom) - bounds.top - 8
 

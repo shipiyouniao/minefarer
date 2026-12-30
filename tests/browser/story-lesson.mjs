@@ -37,6 +37,7 @@ async function guide(page, step, index) {
       box: box.toJSON(),
       target: target.toJSON(),
       width: innerWidth,
+      rail: document.querySelector('.field-tools').getBoundingClientRect().left,
       dock: dock.top,
       visible: !element.hidden,
       fits: element.querySelector('p').getBoundingClientRect().bottom <= box.bottom - 5,
@@ -53,7 +54,7 @@ async function guide(page, step, index) {
   assert.equal(geometry.fits, true, JSON.stringify(geometry))
   assert.equal(geometry.overlap, false, JSON.stringify(geometry))
   assert.ok(
-    geometry.box.left >= 0 && geometry.box.right <= geometry.width,
+    geometry.box.left >= 0 && geometry.box.right <= Math.min(geometry.width, geometry.rail),
     JSON.stringify(geometry),
   )
   assert.ok(geometry.box.top >= 0 && geometry.box.bottom <= geometry.dock, JSON.stringify(geometry))
@@ -90,16 +91,22 @@ async function flatEncounter(page) {
     })
     await fallback.goto(page.url())
     await fallback.locator('.field-tools small').waitFor()
+    await fallback.locator('.bestiary-control').tap()
+    await fallback.locator('.field-bestiary[open]').waitFor()
+    await fallback.keyboard.press('Escape')
+    await fallback.locator('.traveler-sheet').tap()
+    await fallback.locator('.gear-sheet[open]').waitFor()
+    await fallback.keyboard.press('Escape')
     await fallback.locator('.wild-track').press('Enter')
     await fallback.locator('[data-move="begin"]').tap()
     const grid = fallback.locator('.wild-grid')
     await grid.waitFor()
     assert.equal(await fallback.locator('.wild-ground canvas').count(), 0)
     assert.ok((await grid.boundingBox()).width > 240)
-    const cell = grid.locator('[data-wild-cell="12"]')
+    const cell = grid.locator('.closed:enabled').first()
     await fallback.locator('[data-move="flag"]').tap()
     await cell.tap()
-    assert.ok(await cell.evaluate((el) => el.classList.contains('flag')))
+    assert.equal(await grid.locator('.flag').count(), 1)
     await fallback.locator('[data-move="leave"]').tap()
     assert.equal(await fallback.locator('.wild-battle').count(), 0)
   } finally {
@@ -112,39 +119,67 @@ async function encounter(page, language, width, touch) {
   const track = page.locator('.wild-track')
   const panel = page.locator('dialog.wild-battle[open]')
   const move = (name) => panel.locator(`[data-move="${name}"]`)
-  const surface = panel.locator('.wild-ground.rendered canvas').first()
-
-  await track.press('Enter')
-  await move('begin').press('Enter')
-  const arena = await surface.evaluateHandle((canvas) => canvas.getContext('webgl2'))
+  const surface = page.locator('.field-surface canvas').first()
+  const canvas = await surface.elementHandle()
+  const rail = page.locator('.field-tools')
+  const book = rail.locator('.bestiary-control')
+  await rail.locator('.traveler-sheet').waitFor()
+  const banner = await page.locator('.story-banner').boundingBox()
+  const tasks = await page.locator('.story-sidebar').boundingBox()
+  assert.ok(banner.x + banner.width < tasks.x)
+  assert.ok(tasks.y + tasks.height < (await rail.boundingBox()).y)
+  await book.click()
+  assert.equal(await page.locator('.field-bestiary [data-species]').count(), 0)
   await page.keyboard.press('Escape')
-  assert.ok(await arena.evaluate((gl) => gl.isContextLost()))
-  await arena.dispose()
   await track.press('Enter')
   await move('begin').press('Enter')
-  assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth))
-  await surface.waitFor()
-  await page.screenshot({
-    path: `.native/story-lesson-screenshots/${language}-${width}-encounter.png`,
-  })
+  assert.equal(await panel.locator('canvas,details').count(), 0)
   const cell = (i) => panel.locator('[data-wild-cell="' + i + '"]')
+  const den = 122 * 208 + 76
+  const start = den - 208
+  assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(start))
+  assert.ok((await cell(start).innerText()).includes('♟'))
   assert.equal(await move('attack').isDisabled(), true)
-  await cell(12).press('f')
-  await cell(20).press('f')
-  assert.ok(await cell(13).evaluate((el) => el.classList.contains('open')))
-  await cell(11).press('Enter')
-  await move('end').press('Enter')
-  await cell(10).press('Enter')
-  await cell(9).press('Enter')
-  await cell(2).press('Enter')
+  await cell(den + 208 + 4).press('f')
+  await cell(den + 1).press('Enter')
+  await page.keyboard.press('Escape')
+  await book.click()
+  assert.equal(await page.locator('.field-bestiary [data-species]').count(), 0)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.field-steps').getAttribute('data-position'), String(den + 1))
+  await track.press('Enter')
+  await move('begin').press('Enter')
+  assert.equal(await cell(den + 208 + 4).evaluate((el) => el.classList.contains('flag')), true)
+  assert.ok(
+    await surface.evaluate(
+      (el, original) => el === original && !el.getContext('webgl2').isContextLost(),
+      canvas,
+    ),
+  )
+  await page.screenshot({
+    path: '.native/story-lesson-screenshots/' + language + '-' + width + '-encounter.png',
+  })
+  await cell(start).press('Enter')
   await move('end').press('Enter')
   if (touch) await move('attack').tap()
-  else await move('attack').press('Enter')
+  else await move('attack').click()
+  await cell(den + 1).press('Enter')
+  await move('end').press('Enter')
+  await move('attack').press('Enter')
   assert.equal(await panel.locator('.wild-grid button:enabled').count(), 0)
   await move('leave').press('Enter')
   assert.equal(await track.count(), 0)
+  assert.ok(await surface.evaluate((el, original) => el === original, canvas))
+  await canvas.dispose()
   await page.reload()
   await page.locator('[data-story-scene="trail"]').waitFor()
+  await book.click()
+  const journal = page.locator('dialog.field-bestiary[open]')
+  assert.equal(await journal.locator('[data-species]').count(), 1)
+  assert.ok((await journal.locator('section').innerText()).includes('13'))
+  await journal.locator('canvas').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.field-surface canvas').first().waitFor()
   assert.equal(await track.count(), 0)
   assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
 }
@@ -153,6 +188,7 @@ try {
   for (const [width, language] of [
     [320, 'zh'],
     [320, 'ja'],
+    [320, 'en'],
     [390, 'en'],
     [1440, 'zh'],
   ]) {
@@ -218,7 +254,7 @@ try {
     await page.locator('[data-story-scene="trail"]').waitFor()
     assert.equal(await page.locator('[data-story-lesson]').count(), 0)
     assert.equal(await page.locator('.story-hearts').innerText(), '♥♥♥')
-    if (language === 'en') await flatEncounter(page)
+    if (width === 390) await flatEncounter(page)
     await encounter(page, language, width, touch)
     assert.deepEqual(errors, [])
     await page.close()

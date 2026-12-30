@@ -16,7 +16,13 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
   const clearedDens = [
     ...new Set(dens.filter((d) => ids.includes(d.home)).map((d) => d.home)),
   ].sort((a, b) => ids.indexOf(a) - ids.indexOf(b))
+  // Recent clears from older builds also count as confirmed kills.
+  const known = o.array('bestiary') ?? []
+  const bestiary = dens
+    .filter((d) => known.includes(d.home) || clearedDens.includes(d.home))
+    .map((d) => d.home)
   return {
+    ...(bestiary.length ? { bestiary } : {}),
     ...(clearedDens.length ? { clearedDens } : {}),
     combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0,
     forged,

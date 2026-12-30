@@ -206,6 +206,8 @@ export class WorldField {
           !!tile &&
           !tile.site &&
           !tile.plot &&
+          !tile.bridge &&
+          !this.land.caches.has(n) &&
           !tile.den &&
           !tile.icon
         )
@@ -243,6 +245,10 @@ export class WorldField {
       (n) => this.outsideAt(n),
       (n) => ground.has(n),
     )
+  }
+  /** Keep the public terrain snapshot available for in-place wildlife encounters. */
+  get terrain(): FieldFrame {
+    return this.frame!
   }
   /** Resolve an interaction against the exact terrain projected into the frame. */
   get exploration(): Trail {

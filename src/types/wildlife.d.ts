@@ -20,12 +20,9 @@ export interface WildPlan {
 export type WildBlock =
   'points' | 'approach' | 'range' | 'shell' | 'glow' | 'flags' | 'spent' | 'over'
 export interface WildProjection {
-  readonly actor: number
-  readonly kind: Beast
-  readonly gear: readonly string[]
-  readonly turn: number
-  readonly health: number
+  readonly enemy: number
+  readonly exposed: boolean
+  readonly hp: number
   readonly life: number
   readonly flash: readonly number[]
-  readonly exposed: boolean
 }

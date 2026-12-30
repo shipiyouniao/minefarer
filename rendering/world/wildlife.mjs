@@ -132,30 +132,49 @@ export class Wildlife {
       m.root.rotation.y = -0.42
     }
   }
+  /** Reuse the model and turntable in the journal without moving the live animal. */
+  preview(beast) {
+    const s = this.scene
+    if (this.specimen) {
+      s.scene.remove(this.specimen.root)
+      this.specimen.pulse.material.dispose()
+      this.specimen = null
+    }
+    s.hero.visible = !beast
+    if (!beast) return
+    const m = (this.specimen = miniature({ beast, home: -1 }))
+    m.root.position.copy(s.hero.position)
+    m.root.scale.setScalar(1.21)
+    m.root.rotation.y = s.portrait.yaw + 0.46
+    s.scene.add(m.root)
+  }
   pick(ray) {
     const bodies = []
     for (const m of this.models.values()) if (m.root.visible) bodies.push(m.body)
     const hit = ray.intersectObjects(bodies, true)[0]
-    if (hit) return { distance: hit.distance, home: hit.object.userData.home }
+    if (hit)
+      return {
+        distance: hit.distance,
+        home:
+          this.current?.den.home === hit.object.userData.home
+            ? this.current.route.at(-1)
+            : hit.object.userData.home,
+      }
   }
   show(state) {
     const s = this.scene,
       now = performance.now()
     if (state && !this.current) {
       this.start = now
-      this.heading = s.hero.rotation.y
-      this.old = s.focus.clone()
-      // Follow mode compares this point to the ground plane, even when motion is reduced.
-      s.focus.copy(s.hero.position).setY(0)
       s.panKeys.clear()
     }
     if (!state && this.current) {
       const m = this.models.get(this.current.den.home)
       m.pulse.visible = false
+      m.pulse.scale.setScalar(1)
       m.body.scale.setScalar(1)
       m.body.rotation.z = 0
-      s.hero.rotation.y = this.heading
-      s.focus.copy(this.old)
+      this.fx = null
       this.sync(s.view.world.animals)
     }
     this.current = state
@@ -187,7 +206,7 @@ export class Wildlife {
       a = s.view.tiles[c.route[Math.floor(q)]],
       b = s.view.tiles[c.route[Math.ceil(q)]]
     const dir = Math.atan2(last.x - p.x, last.z - p.z)
-    s.hero.rotation.y = dir - 0.42
+    if (!s.motion) s.hero.rotation.y = dir - 0.42
     m.root.rotation.y = dir + Math.PI + 0.52
     m.root.position.set(
       T.MathUtils.lerp(a.x, b.x, q % 1),
@@ -198,27 +217,56 @@ export class Wildlife {
       s.renderer.shadowMap.needsUpdate = true
       this.awaitingShadow = false
     }
+    const hunt = s.view.world.hunt
+    m.root.visible = hunt?.hp !== 0
+    m.pulse.material.color.set(hunt?.exposed ? '#62ebc9' : '#ffbb53')
     m.pulse.visible = true
+    if (this.fx) {
+      const f = Math.min(1, (now - this.fx.start) / 440)
+      m.body.rotation.z = (this.fx.hit ? 0.34 : -0.15) * Math.sin(Math.PI * f)
+      m.pulse.scale.setScalar(1 + Math.sin(Math.PI * f) * 0.4)
+      s.dirty = true
+      if (f >= 1) this.fx = null
+    }
     if (u < 1) s.dirty = true
   }
-  frame() {
+  update(next, prev) {
+    if (!next || !prev || this.scene.reduced) return
+    if (next.hp < prev.hp || next.flash.length || next.life < prev.life) {
+      this.fx = { start: performance.now(), hit: next.hp < prev.hp, danger: next.flash }
+    }
+  }
+  /** Resolve the forecast on the original world stones, after the clue layer. */
+  paint(now) {
+    if (!this.fx) return
     const s = this.scene,
-      h = s.hero.position,
-      e = s.view.tiles[this.current.route.at(-1)],
-      camera = s.camera
-    const dx = e.x - h.x,
-      dz = e.z - h.z
-    const center = s.aim.set(
-      (h.x + e.x) * 0.5,
-      h.y + (s.h < 530 ? -0.38 : s.w < 580 ? -0.18 : 0.27),
-      (h.z + e.z) * 0.5,
-    )
-    const r = Math.max(s.h < 530 ? 7 : 5.45, 4.5 / camera.aspect)
-    camera.position
-      .set(-dz * 0.88 + 0.08 * dx, 0.47, dx * 0.88 + 0.08 * dz)
-      .multiplyScalar(r)
-      .add(center)
-    camera.lookAt(center)
-    camera.updateMatrixWorld()
+      { ctx } = s
+    const f = Math.min(1, (now - this.fx.start) / 440)
+    const hit = this.fx.hit
+    const cells = hit
+      ? [s.view.world.hunt.enemy]
+      : this.fx.danger.length
+        ? this.fx.danger
+        : [s.view.player]
+    ctx.save()
+    ctx.globalAlpha = 1 - f
+    ctx.strokeStyle = hit ? '#fff2a8' : '#ff7057'
+    ctx.lineWidth = 3
+    ctx.shadowColor = hit ? '#ff893d' : '#a82b24'
+    ctx.shadowBlur = 8
+    for (const i of cells) {
+      const t = s.view.tiles[i]
+      if (!t) continue
+      const p = s.screen(t.x, terrainHeight(t) + 0.15 + f * 0.42, t.z)
+      if (!p.visible) continue
+      const r = (s.h / s.distance()) * (0.31 + f * 0.46)
+      ctx.beginPath()
+      if (hit) {
+        ctx.moveTo(p.x - r, p.y + r * 0.7)
+        ctx.lineTo(p.x + r, p.y - r)
+      } else ctx.ellipse(p.x, p.y, r, r * 0.53, 0, 0, 2 * Math.PI)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 }

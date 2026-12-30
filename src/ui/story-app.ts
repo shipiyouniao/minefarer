@@ -1,5 +1,5 @@
 import { fightWild, beastLabel } from './wildlife.js'
-import { character } from '../game/adventurer.js'
+import { bestiary } from './bestiary.js'
 import { gearSheet } from './adventurer.js'
 import { AdventureField } from './adventure-field.js'
 import { tradeName, townDirectory } from './town.js'
@@ -701,9 +701,19 @@ export class StoryApp implements MountedGame {
     notebook.className = 'traveler-sheet'
     notebook.setAttribute('aria-label', message(state.language, 'field.gear'))
     notebook.title = message(state.language, 'field.gear')
-    notebook.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6V4q0-2 4-2t4 2v2M5 8q0-3 7-3t7 3l2 11q0 3-4 3H7q-4 0-4-3Z"/><path d="M4 11q8 6 16 0m-8 2v4M8 21v-5m8 5v-5"/></svg><b>${message(state.language, 'field.rank', { n: character(state.progress).level })}</b>`
+    notebook.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6V4q0-2 4-2t4 2v2M5 8q0-3 7-3t7 3l2 11q0 3-4 3H7q-4 0-4-3Z"/><path d="M4 11q8 6 16 0m-8 2v4M8 21v-5m8 5v-5"/></svg>`
     notebook.onclick = () => this.openGear(false)
-    stage.append(notebook)
+    const book = document.createElement('button')
+    book.className = 'bestiary-control'
+    book.title = message(state.language, 'field.bestiary')
+    book.setAttribute('aria-label', book.title)
+    book.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H6a3 3 0 0 1 0-6h13V3H6a3 3 0 0 0-3 3v12m15-3v6M7 18h9"/><path d="M9 12q0-4 2.5-4t2.5 4z" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r=".65"/><circle cx="11.5" cy="6" r=".65"/><circle cx="15" cy="8" r=".65"/></svg>'
+    book.onclick = () => {
+      if (this.moving || this.panel || this.root.querySelector('dialog[open]')) return
+      bestiary(this.root, state.language, state.progress.hero, this.field)
+    }
+    stage.querySelector('.field-tools')!.prepend(notebook, book)
     const footsteps = document.createElement('div')
     footsteps.className = 'field-steps'
     footsteps.dataset['position'] = String(i)
@@ -1006,6 +1016,7 @@ export class StoryApp implements MountedGame {
           this.root,
           this.language,
           contact,
+          this.world,
           this.session,
           this.field,
           this.sounds,
@@ -1028,7 +1039,7 @@ export class StoryApp implements MountedGame {
       this.service ||
       this.recollection ||
       this.root.querySelector(
-        'dialog.story-dialogue[open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
+        'dialog.story-dialogue[open], dialog.signal-dialogue[open], dialog.rescue-reward[open],dialog.wild-battle[open]',
       )
     )
       return
@@ -1422,6 +1433,7 @@ export class StoryApp implements MountedGame {
 
     this.sounds.unlock()
 
+    if (this.root.querySelector('.wild-battle[open]')) return
     const button = event.target.closest<HTMLElement>(
       '[data-story-cell], [data-story-action], [data-control]',
     )

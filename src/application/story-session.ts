@@ -200,9 +200,11 @@ export class StorySession {
       this.camp.saveStory(
         {
           ...progress,
+          trail: battle.trail.checkpoint(),
           hero: {
             ...hero,
             combatXP: hero.combatXP + battle.xp,
+            bestiary: [...new Set([...(hero.bestiary ?? []), battle.den.home])],
             clearedDens: [battle.den.home, ...recent.slice(0, 2)],
           },
         },
@@ -212,7 +214,7 @@ export class StorySession {
     }
     if (!battle.life && battle.hp > 0) {
       const left = progress.trail.health - 1
-      this.saveTrail({ ...progress.trail, position: null, health: left > 0 ? left : 3 })
+      this.saveTrail({ ...battle.trail.checkpoint(), position: null, health: left > 0 ? left : 3 })
       return true
     }
     return false
