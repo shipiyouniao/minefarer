@@ -60,3 +60,9 @@ The [WebGL prologue screenshot](screenshots/prologue-webgl.jpg) shows the first 
 Sound generated the original instrumental recording for `rendering/riverbank.mp3`. The loop uses four ten-second phrases. A phase-aligned crossfade replaces the incomplete pickup at the end. Matching audio extends 240 ms past both loop points to keep MP3 edge padding out of playback.
 
 > Original seamless instrumental exploration loop for a cozy miniature fantasy adventure puzzle game beside a winding river. 72 BPM, gentle 6/8 lilt, 24 bars in D major with a hint of Lydian brightness. Warm fingerpicked nylon guitar ripples and a soft violoncello pulse, airy wooden flute offers a spare playful wandering phrase with long rests, soft felt piano answers high like sun on water. D add9, Gmaj7, Bm7, A sus4; gentle middle variation, return to the starting voicing exactly on the loop boundary. Warm small acoustic room. Understated calm and curious, soft transient details, space for game sounds. Consistent restrained dynamics. No vocals, no big drums, no ending flourish or fade, the last pickup flows directly into the first bar.
+
+## Fishing and trades
+
+The angular timber piers and floats use the same instanced geometry as other outdoor landmarks. The rhythm panel uses a hand-drawn SVG bobber and fish. The [old bank](screenshots/angling-before.jpg), [new pier](screenshots/angling-after.jpg) and [beat track](screenshots/angling-reel.jpg) show the same Reedbank save in Chrome at 1280 × 800. The [direction sequence](screenshots/angling-mobile.jpg) shows the touch controls at 320 × 780.
+
+Sound generated the original instrumental cue for `rendering/float.mp3`. A woodblock pulse marks each beat under flute and marimba. The 120 BPM loop runs from 0.25 to 32.25 seconds, covering 64 beats. A cast uses six eight-beat phrases. The scan line and input windows follow the same audio clock.
