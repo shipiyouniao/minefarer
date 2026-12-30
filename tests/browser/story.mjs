@@ -226,10 +226,13 @@ try {
   await page.locator('[data-story-scene="camp"]').waitFor()
   await finishDialogue(page)
   await geometry(page)
+  const book = page.locator('.traveler-sheet')
+  if (await book.isVisible()) await book.click()
   await page.locator('.title-trigger').click()
   assert.equal(await page.locator('.title-options').isVisible(), true)
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('.title-options').isVisible(), false)
+  if (await page.locator('.gear-sheet[open]').count()) await page.keyboard.press('Escape')
   let save = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('minesweeper.variants.v1.expedition')),
   )

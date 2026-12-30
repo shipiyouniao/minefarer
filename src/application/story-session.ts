@@ -227,14 +227,17 @@ export class StorySession {
   }
 
   /** Apply a border reveal only after the outdoor approach animation has finished. */
-  revealFromTrail(locals: readonly number[]): void {
-    if (this.current) this.current = revealBorder(this.current, locals)
+  revealFromTrail(locals: readonly number[], health: number): number {
+    if (!this.current || !locals.length) return health
+    this.current = revealBorder({ ...this.current, health }, locals)
+    return this.current.health
   }
 
   /** Outdoor progress and one-time rewards share the same write as the current hearts. */
   saveTrail(memory: import('../types/story.js').TrailMemory, reward = 0): void {
     const progress = this.camp.story
-    if (this.current) this.current = { ...this.current, health: memory.health }
+    if (this.current && this.current.phase !== 'fallen')
+      this.current = { ...this.current, health: memory.health }
     this.camp.saveStory(
       {
         ...progress,

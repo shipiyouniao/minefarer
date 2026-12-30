@@ -12,6 +12,8 @@ export interface FieldTile {
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
+  readonly decor?: import('./town.js').Decoration | 'partition'
+  readonly sprout?: 'bare' | 'growing' | 'ready'
   readonly footing?: boolean
   readonly overlap?: boolean
   readonly danger?: boolean
@@ -21,6 +23,7 @@ export interface FieldTile {
   readonly flow?: string
   readonly cue?: string
   readonly dock?: boolean
+  readonly rise?: number
   readonly tint?: string
   readonly frontier?: boolean
   readonly scope?: boolean
@@ -60,7 +63,6 @@ export interface FieldWorld {
   readonly chartRevision: number
   readonly water: ReadonlySet<number>
   readonly points: readonly MapPoint[]
-  readonly roads: readonly (readonly number[])[]
   readonly changed: readonly FieldTile[]
   readonly region: string
 }
@@ -148,14 +150,15 @@ export interface Field {
   readonly follow: boolean
   configure(settings: FieldSettings): void
   draw(frame: FieldFrame, settings: FieldSettings): void
+  stopWalk(): number | null
   walk(path: readonly number[]): Promise<void>
   portrait(
     slot: HTMLElement | null,
     worn: readonly string[],
-    beast?: import('./wildlife.js').Beast,
+    beast?: import('./wildlife.js').Specimen,
   ): void
   turnPortrait(direction: number): void
-  populate(animals: readonly import('./wildlife.js').Animal[]): void
+  populate(animals: readonly import('./wildlife.js').Animal[], changed?: readonly FieldTile[]): void
   clash(state: import('./wildlife.js').Contact | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void

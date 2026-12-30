@@ -1,3 +1,8 @@
+import { TitleMenu } from './title-menu.js'
+import { titleTemplate } from './title-template.js'
+import { parseVariantCommand } from './variant-input.js'
+import { buildings } from '../game/towns.js'
+import { buildingName, memento } from './town.js'
 import { character, GEAR, STARTER } from '../game/adventurer.js'
 import type { AdventureField } from './adventure-field.js'
 import type { CampSession } from '../application/camp-session.js'
@@ -73,6 +78,48 @@ export function gearSheet(
     turns[0]!.onclick = () => field.turnPortrait(-1)
     turns[1]!.onclick = () => field.turnPortrait(1)
   }
+  let menu: TitleMenu | undefined
+  if (!forge) {
+    const host = document.createElement('div')
+    host.className = 'gear-titles'
+    const opened = camp.story.trail?.opened
+    const keeps = buildings.filter((s) => s.chest !== undefined && opened?.includes(s.chest))
+    if (keeps.length) {
+      const found = document.createElement('details')
+      const summary = document.createElement('summary')
+      summary.textContent = message(l, 'field.keepsakes') + ' · ' + keeps.length
+      found.append(summary)
+      for (const shop of keeps) {
+        const line = document.createElement('p')
+        line.textContent = buildingName(l, shop.trade) + ' · ' + memento(l, shop.trade)
+        found.append(line)
+      }
+      dialog.querySelector('.gear-content section')!.prepend(found)
+    }
+    dialog.querySelector('.gear-content section')!.prepend(host)
+    /** Selecting a title must leave the portrait, scroll position and sheet intact. */
+    const refreshTitle = (): void => {
+      menu?.dispose()
+      host.innerHTML = titleTemplate(l, camp.camp)
+      menu = new TitleMenu(host.querySelector<HTMLElement>('.title-cabinet')!, (cue) =>
+        sounds.play(cue),
+      )
+    }
+    refreshTitle()
+    host.onclick = (event) => {
+      event.stopPropagation()
+      const value =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>('[data-control]')?.dataset['control']
+          : null
+      const command = value ? parseVariantCommand(value) : null
+      if (command?.type !== 'equip-title') return
+      const changed = camp.title(command.value)
+      sounds.play(changed ? 'confirm' : 'blocked')
+      refreshTitle()
+      host.querySelector<HTMLButtonElement>('.title-trigger')?.focus({ preventScroll: true })
+    }
+  }
   /** Recompute cost and stat deltas after each accepted transaction. */
   const paint = (): void => {
     const story = camp.story,
@@ -143,6 +190,7 @@ export function gearSheet(
   paint()
   root.append(dialog)
   dialog.onclose = () => {
+    menu?.dispose()
     if (dialog.isConnected) {
       if (slot) field.portrait(null, camp.story.hero?.worn ?? [])
       dialog.remove()

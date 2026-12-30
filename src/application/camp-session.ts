@@ -1,3 +1,4 @@
+import { improve, extensionCost } from '../game/house.js'
 import { fit, gear, STARTER } from '../game/adventurer.js'
 import type { GearId } from '../types/adventurer.js'
 import { recordStoryFacts, storyTaskReward } from '../game/story-quests.js'
@@ -299,6 +300,32 @@ export class CampSession {
         supplies: Math.min(Number.MAX_SAFE_INTEGER, save.camp.supplies + (active ? 200 : 0)),
       },
     })
+  }
+
+  /** Save the wallet and household together so switching slots never transfers vegetables or fees. */
+  house(action: import('../types/town.js').HouseAction, now: number): boolean {
+    const save = this.read(),
+      story = save.story
+    if (!story) return false
+    const house = improve(story, save.camp.supplies, action, now)
+    if (!house) return false
+    const hero = { ...(story.hero ?? STARTER), house }
+    const trail = story.trail
+    this.repository.saveExpedition({
+      ...save,
+      camp: {
+        ...save.camp,
+        supplies: save.camp.supplies - (action.type === 'extend' ? extensionCost : 0),
+      },
+      story: {
+        ...story,
+        hero,
+        ...(action.type === 'eat' && trail
+          ? { trail: { ...trail, health: trail.health + 1 } }
+          : {}),
+      },
+    })
+    return true
   }
 
   /** Buying a permanent piece and paying the smith are one atomic change to the shared envelope. */

@@ -11,7 +11,7 @@ import { EXPEDITION_RULES_REVISION } from '../../.native/tests/src/persistence/e
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const base = process.env.GAME_URL || 'http://127.0.0.1:4173/minefarer/'
-const key = 'minesweeper.variants.v1.expedition'
+const key = (base.endsWith('/dev/') ? 'minefarer.dev:' : '') + 'minefarer.adventure.v1'
 const fixtures = [51, 52, 53, 54, 48].map((seed) => battleFixture(seed).entered)
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || undefined,
@@ -22,6 +22,9 @@ const context = await browser.newContext({
   reducedMotion: 'reduce',
 })
 await context.addInitScript((key) => {
+  // The target here is the accessible fallback grid. The GPU battles run in guardian-field.
+  if (new URL(location.href).searchParams.get('ruleset') === 'expedition')
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
   const fixture = sessionStorage.getItem('annotation-fixture')
   if (fixture) {
     localStorage.setItem(key, fixture)
@@ -29,6 +32,7 @@ await context.addInitScript((key) => {
   }
 }, key)
 const page = await context.newPage()
+page.setDefaultTimeout(6500)
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 await mkdir(new URL('../../.native/annotation-ui/', import.meta.url), { recursive: true })
@@ -42,6 +46,11 @@ async function seed(fixture, language = 'en') {
   )
   await page.reload()
   await page.locator('[data-side="a"]').waitFor()
+  await page.locator('.field-tools small').first().waitFor({ state: 'attached' })
+  for (const name of ['[data-scene="skip"]', '[data-battle-skip]']) {
+    const button = page.locator(name)
+    if (await button.isVisible()) await button.click()
+  }
 }
 
 /** Inspect accepted actions without reaching into the live application object. */
@@ -149,7 +158,11 @@ try {
     )
     await page.keyboard.press('s')
     assert.equal(await page.locator('.suspected-safe').count(), 0)
-    await page.locator('[data-control="safe-mode"]').click()
+    for (const step of ['flag', 'mark-safe']) {
+      const mode = page.locator('.mode-cycle')
+      await mode.click()
+      assert.equal(await mode.getAttribute('data-mode'), step)
+    }
     await hidden.click()
     assert.deepEqual((await actions()).at(-1), { type: 'mark-safe', index })
     await page.reload()
@@ -197,7 +210,7 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         `${language} ${width} overflow`,
       )
-      assert.equal(await page.locator('.board-controls button').count(), 4)
+      assert.equal(await page.locator('[data-control="cycle-mode"]').count(), 1)
       if (language === 'zh' && (width === 390 || width === 3840))
         await page.screenshot({
           path: new URL(
@@ -208,8 +221,8 @@ try {
         })
     }
     await page.locator('[data-control="help"]').click()
-    await page.locator('.board-help details').click()
-    assert.ok((await page.locator('.board-help').innerText()).includes('Vimium'))
+    await page.locator('dialog[open]').waitFor()
+    assert.ok((await page.locator('dialog[open]').innerText()).length > 20)
     await page.keyboard.press('Escape')
   }
 
@@ -304,19 +317,18 @@ try {
   // The same modes and vim keys work without tactical movement in classic play.
   for (const language of ['en', 'zh', 'ja']) {
     await page.goto(`${base}?ruleset=classic&lang=${language}`)
-    const modes = ['reveal-mode', 'flag-mode', 'safe-mode', 'chord-mode']
-    assert.equal(
-      await page.locator('[data-action="reveal-mode"]').getAttribute('aria-pressed'),
-      'true',
-    )
-    for (const selected of modes) {
-      await page.locator(`[data-action="${selected}"]`).click()
-      for (const mode of modes)
-        assert.equal(
-          await page.locator(`[data-action="${mode}"]`).getAttribute('aria-pressed'),
-          String(mode === selected),
-        )
+    await page.locator('#board .cell').first().focus()
+    await page.keyboard.press('?')
+    await page.locator('.board-help details summary').click({ timeout: 3000 })
+    assert.ok((await page.locator('.board-help').innerText()).includes('Vimium'))
+    await page.keyboard.press('Escape')
+    const mode = page.locator('[data-action="cycle-mode"]')
+    for (const name of ['reveal', 'flag', 'mark-safe', 'chord']) {
+      assert.equal(await mode.getAttribute('data-mode'), name)
+      assert.ok(await mode.getAttribute('aria-label'))
+      await mode.click()
     }
+    assert.equal(await mode.getAttribute('data-mode'), 'reveal')
   }
   await page.goto(`${base}?ruleset=classic&lang=en`)
   await page.evaluate(() => localStorage.removeItem('minesweeper.v3.game.easy'))
@@ -332,7 +344,11 @@ try {
     await page.keyboard.press(key)
     assert.equal(await page.evaluate(() => document.activeElement.dataset.cell), String(expected))
   }
-  await page.locator('[data-action="safe-mode"]').click()
+  for (const step of ['flag', 'mark-safe']) {
+    const mode = page.locator('.mode-cycle')
+    await mode.click()
+    assert.equal(await mode.getAttribute('data-mode'), step)
+  }
   await first.focus()
   await page.keyboard.press('Space')
   assert.equal(await page.locator('#board .suspected-safe').count(), 1)

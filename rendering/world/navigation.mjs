@@ -45,7 +45,11 @@ export function questMarkers(scene) {
     const shared = view.world.targets.some((t) => t.i === target.i && t.main !== target.main)
     const t = view.tiles[target.i]
     if (!t || target.i === view.lesson) continue
-    const local = scene.screen(t.x, t.icon === 'waypost' ? 0.78 : t.icon ? 1.8 : 0.55, t.z)
+    const local = scene.screen(
+      t.x,
+      (t.rise ?? 0) + (t.icon === 'waypost' ? 0.78 : t.icon ? 1.8 : 0.55),
+      t.z,
+    )
     const dx = t.x - scene.focus.x,
       dz = t.z - scene.focus.z
     const x = dx * Math.cos(yaw) - dz * Math.sin(yaw)
@@ -105,6 +109,7 @@ function paper(view) {
           : west
             ? '#ccb97e'
             : '#95ae83'
+    if (tiles[i]?.rise) ctx.fillStyle = tiles[i].rise > 1 ? '#b58061' : '#cfb68f'
     if (tiles[i]?.plot?.shop)
       ctx.fillStyle = tiles[i].plot.shop.shell.has(i) ? '#804331' : '#d77943'
     else if (tiles[i]?.plot?.surface === 'boards') ctx.fillStyle = '#cf9c68'
@@ -118,18 +123,6 @@ function paper(view) {
       ctx.lineTo(x + 0.5, z + 0.56)
       ctx.fill()
     }
-  }
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  for (const path of world.roads) {
-    ctx.beginPath()
-    for (const i of path) ctx.lineTo((i % width) + 0.5, Math.floor(i / width) + 0.5)
-    ctx.strokeStyle = '#825636'
-    ctx.lineWidth = 0.9
-    ctx.stroke()
-    ctx.strokeStyle = '#fff1c7'
-    ctx.lineWidth = 0.48
-    ctx.stroke()
   }
   return canvas
 }

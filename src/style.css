@@ -32,6 +32,7 @@
 @import './field.css';
 @import './title.css';
 @import './free.css';
+@import './codex.css';
 
 /* Resets stay below component styles and opt-in utilities. */
 @layer base {

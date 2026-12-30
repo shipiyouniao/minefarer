@@ -90,6 +90,7 @@ export interface MilestoneDefinition {
 
 /** Cumulative accepted play, stored in the same envelope as the action journal. */
 export interface MilestoneProgress {
+  readonly hatchling?: boolean
   readonly challenges?: readonly MilestoneId[]
   readonly attempt?:
     | undefined

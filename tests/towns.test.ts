@@ -13,12 +13,12 @@ import { decodeAdventurer } from '../src/persistence/adventurer-decoder.js'
 import { JsonObjectReader } from '../src/persistence/json-reader.js'
 import { Trail } from '../src/game/trail.js'
 
-test('each town has seven working entrances, an open counter and two-way footpaths', () => {
+test('shops, homes and the cottage have working entrances, an open counter and two-way footpaths', () => {
   const land = new Countryside(),
     trail = new Trail(land)
   for (const city of ['camp', 'reed-camp'] as const) {
     const stores = buildings.filter((s) => s.city === city)
-    assert.equal(stores.length, 7)
+    assert.equal(stores.length, city === 'camp' ? 10 : 11)
     assert.ok([...land.lots.values()].filter((p) => p.city === city).length > 500)
     const [cx, cz] = layout[city],
       plaza = index(cx, cz)
@@ -28,10 +28,16 @@ test('each town has seven working entrances, an open counter and two-way footpat
         assert.ok(!land.covered.has(n) && !land.water.has(n))
         assert.equal(land.cells[n]?.plot?.shop, shop)
       }
-      assert.ok(!allowed(shop.merchant))
-      for (const wall of shop.shell) assert.ok(!allowed(wall))
-      for (const path of [hike(plaza, shop.service, allowed), hike(shop.service, plaza, allowed)]) {
-        assert.ok(path?.includes(shop.door), city + '/' + shop.trade)
+      assert.ok(hike(plaza, shop.door, allowed), shop.trade)
+      for (const keeper of shop.counters) {
+        assert.ok(!allowed(keeper.merchant))
+        for (const wall of shop.shell) assert.ok(!allowed(wall))
+        for (const path of [
+          hike(plaza, keeper.service, allowed),
+          hike(keeper.service, plaza, allowed),
+        ]) {
+          assert.ok(path?.includes(shop.door), city + '/' + shop.trade)
+        }
       }
       assert.ok(
         !land.passages.some((r) => r.path.some((i) => shop.shell.has(i) || shop.inside.has(i))),
@@ -86,4 +92,77 @@ test('gear decoding, quest recommendations and level differences stay bounded', 
   assert.equal(monsterXP(100, 7, 7), 100)
   assert.ok(monsterXP(100, 8, 7) > 100)
   assert.equal(monsterXP(100, 30, 1), 172)
+})
+
+test('an indoor find is claimed on arrival and its reward survives reload without respawning', () => {
+  const land = new Countryside()
+  for (const house of buildings) {
+    if (house.chest === undefined) continue
+    const t = new Trail(land)
+    const a = t.plan(house.door, house.chest, false)
+    assert.ok(a)
+    assert.equal(t.opened.size, 0)
+    assert.equal(t.apply(a), house.city === 'camp' ? 90 : 145)
+    const restored = new Trail(land, t.checkpoint())
+    assert.ok(restored.opened.has(house.chest))
+    assert.equal(restored.apply(a), 0)
+  }
+})
+
+test('cottage crops, improvements and first furniture changes follow the chosen story save', async () => {
+  const { cottage, cropTime, extensionCost, improve } = await import('../src/game/house.js')
+  const { EMPTY_STORY } = await import('../src/application/camp-session.js')
+  const p = { ...EMPTY_STORY, facts: ['ferry-channel-cleared' as const] }
+  assert.equal(improve(EMPTY_STORY, 1000, { type: 'plot', slot: 1 }, 1), null)
+  const a = improve(p, 0, { type: 'plot', slot: 0 }, 1)!
+  const h = { ...p, hero: { combatXP: 0, forged: [], worn: [], house: a } }
+  assert.equal(improve(h, 0, { type: 'plot', slot: 0 }, cropTime), null)
+  assert.equal(improve(h, 0, { type: 'plot', slot: 0 }, cropTime + 1)?.radishes, 1)
+  assert.equal(improve(h, extensionCost - 1, { type: 'extend' }, 0), null)
+  assert.equal(improve(h, 0, { type: 'place', piece: 'desk', slot: 4 }, 0), null)
+  const b = improve(h, extensionCost, { type: 'extend' }, 0)!
+  const next = { ...p, hero: { ...h.hero, house: b } }
+  assert.equal(improve(next, extensionCost, { type: 'extend' }, 0), null)
+  assert.equal(improve(next, 0, { type: 'place', slot: 5, piece: 'vase' }, 0)?.decor[5], 'vase')
+  assert.equal(cottage.decor[5], 'empty')
+  const decoded = decodeAdventurer(
+    JsonObjectReader.from({
+      house: { ...b, decor: ['bogus'], planted: [-1, '77', 6], radishes: -2 },
+    }),
+  )
+  assert.deepEqual(decoded?.house?.planted, [0, 0, 6, 0])
+  assert.equal(decoded?.house?.decor[0], 'bed')
+  assert.equal(decoded?.house?.radishes, 0)
+})
+
+test('rotated buildings keep their outside aprons clear and their gallery upstairs', () => {
+  const land = new Countryside(),
+    trail = new Trail(land)
+  for (const city of ['camp', 'reed-camp'] as const) {
+    const stores = buildings.filter((s) => s.city === city)
+    assert.equal(new Set(stores.map((s) => s.front)).size, 4)
+    for (const shop of stores) {
+      assert.ok(trail.safe(shop.door + shop.front), city + '/' + shop.trade)
+      const heights = new Set([...shop.inside, ...shop.shell].map((i) => land.cells[i]?.rise ?? 0))
+      assert.equal(heights.size, 1, city + '/' + shop.trade)
+      if (shop.trade !== 'missions') continue
+      assert.ok(shop.landing)
+      const up = shop.counters.find((c) => c.trade === 'equipment')!.service
+      assert.equal(land.lots.get(up)?.elevation, 1.9)
+      for (const [start, end] of [
+        [shop.door, up],
+        [up, shop.door],
+      ] as const) {
+        const path = hike(start, end, (i) => trail.safe(i))
+        assert.ok(path)
+        assert.equal(path.filter((i) => land.lots.get(i)?.stair).length, 4)
+        for (let n = 1; n < path.length; n++) {
+          const d =
+            (land.lots.get(path[n]!)?.elevation ?? 0) -
+            (land.lots.get(path[n - 1]!)?.elevation ?? 0)
+          assert.ok(Math.abs(d) < 0.39)
+        }
+      }
+    }
+  }
 })

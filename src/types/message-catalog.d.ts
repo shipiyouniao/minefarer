@@ -24,6 +24,55 @@ export interface MessageCatalog {
   readonly 'field.replaceSlot': string
   readonly 'field.guest': string
   readonly 'field.slotFailure': string
+  readonly 'field.kitchen': string
+  readonly 'field.post': string
+  readonly 'field.clockshop': string
+  readonly 'field.loft': string
+  readonly 'field.boatshop': string
+  readonly 'field.fisher': string
+  readonly 'field.kitchenNPC': string
+  readonly 'field.postNPC': string
+  readonly 'field.clockshopNPC': string
+  readonly 'field.loftNPC': string
+  readonly 'field.boatshopNPC': string
+  readonly 'field.fisherNPC': string
+  readonly 'field.kitchenBefore': string
+  readonly 'field.kitchenAfter': string
+  readonly 'field.postLine': string
+  readonly 'field.clockshopLine': string
+  readonly 'field.loftLine': string
+  readonly 'field.boatshopLine': string
+  readonly 'field.fisherBefore': string
+  readonly 'field.fisherAfter': string
+  readonly 'field.receipt': string
+  readonly 'field.spindleNote': string
+  readonly 'field.manifest': string
+  readonly 'field.fare': string
+  readonly 'field.cottage': string
+  readonly 'field.cottageClosed': string
+  readonly 'field.garden': string
+  readonly 'field.harvest': string
+  readonly 'field.sow': string
+  readonly 'field.sprout': string
+  readonly 'field.radishes': string
+  readonly 'field.furnish': string
+  readonly 'field.carpenter': string
+  readonly 'field.addRoom': string
+  readonly 'field.addRoomDone': string
+  readonly 'field.hire': string
+  readonly 'field.cabinet': string
+  readonly 'field.bed': string
+  readonly 'field.desk': string
+  readonly 'field.vase': string
+  readonly 'field.emptySpace': string
+  readonly 'field.backRooms': string
+  readonly 'field.leftSide': string
+  readonly 'field.rightSide': string
+  readonly 'field.upgradeHint': string
+  readonly 'field.eatRadish': string
+  readonly 'field.receive': string
+  readonly 'field.keepsakes': string
+  readonly 'field.chest': string
   readonly 'field.newGame': string
   readonly 'field.continueGame': string
   readonly 'field.mainMenu': string
@@ -34,6 +83,20 @@ export interface MessageCatalog {
   readonly 'field.noSaves': string
   readonly 'field.loadSlot': string
   readonly 'field.bossActs': string
+  readonly 'field.codex': string
+  readonly 'field.wildGroup': string
+  readonly 'field.roomGroup': string
+  readonly 'field.guardianGroup': string
+  readonly 'field.wildChapter': string
+  readonly 'field.riverChapter': string
+  readonly 'field.silhouette': string
+  readonly 'field.larva': string
+  readonly 'field.larvaNote': string
+  readonly 'field.larvaAttack': string
+  readonly 'field.codexHp': string
+  readonly 'field.codexFish': string
+  readonly 'field.catalogue': string
+  readonly 'field.guardianStance': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string
@@ -71,6 +134,11 @@ export interface MessageCatalog {
   readonly 'field.closed': string
   readonly 'field.haul': string
   readonly 'field.undiscovered': string
+  readonly 'field.guild': string
+  readonly 'field.temple': string
+  readonly 'field.hall': string
+  readonly 'field.outfitter': string
+  readonly 'field.market': string
   readonly 'field.forge': string
   readonly 'field.inn': string
   readonly 'field.merchant': string

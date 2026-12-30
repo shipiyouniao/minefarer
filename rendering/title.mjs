@@ -28,6 +28,8 @@ export function openTitle(canvas, frame, settings) {
   const scene = new Title(canvas, document.createElement('canvas'), frame, () =>
     canvas.classList.add('ready'),
   )
+  scene.renderBudget = 1800000
+  scene.resize()
   scene.draw(frame)
   scene.hero.scale.setScalar(1.24)
   scene.scene.fog = new T.FogExp2('#ffc690', 0.042)

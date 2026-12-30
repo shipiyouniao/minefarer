@@ -224,7 +224,7 @@ try {
       await geometry(page, `${service}-${width}`)
       await page.locator('dialog[open] [data-story-action="back"]').click()
       assert.equal(await page.locator('.camp-facility[open]').count(), 0)
-      await page.locator('.city-actions [data-talk]+button').click()
+      await page.locator('.city-actions [data-leave-house]').click()
       await page.locator('[data-district="reed-camp"]').waitFor()
     }
     await page.locator('[data-story-scene="reed-camp"]').waitFor()

@@ -1,3 +1,4 @@
+import { nextFrameTime } from '../frame-time.mjs'
 import { Valley, terrainHeight } from '../valley.mjs'
 import { clamp } from '../geometry.mjs'
 import { Stream } from './stream.mjs'
@@ -8,6 +9,7 @@ export class WorldView extends Valley {
   constructor(canvas, labels, land, notify) {
     super(canvas, labels, notify)
     this.view = land
+    this.renderBudget = 2800000
     this.labelHits = []
     this.changed = new Map()
     this.stream = new Stream(this.terrain, land)
@@ -28,7 +30,14 @@ export class WorldView extends Valley {
   }
   followCenter() {
     const t = this.view.tiles[this.view.player]
-    return this.motion ? this.hero.position.clone().setY(0) : new T.Vector3(t.x, 0, t.z)
+    const focus = this.motion ? this.hero.position.clone() : new T.Vector3(t.x, t.rise ?? 0, t.z)
+    const idx = Math.round(focus.z) * width + Math.round(focus.x)
+    const room = this.view.tiles[idx]?.plot?.shop
+    if (room?.inside.has(idx)) {
+      focus.x = (focus.x + room.x) / 2
+      focus.z = (focus.z + room.z) / 2
+    }
+    return focus
   }
   lookAtPlayer() {
     this.panKeys.clear()
@@ -175,7 +184,7 @@ export class WorldView extends Valley {
   paintSigns() {
     const ctx = this.ctx,
       compact = this.w < 700 || this.h < 500
-    const font = clamp(this.h * 0.017, compact ? 12 : 14, 24),
+    const font = clamp(this.h * 0.017, compact ? 12 : 14, 24) * (this.textScale ?? 1),
       h = font + 16
     this.signHits = []
     ctx.font = '600 ' + font + 'px "Microsoft YaHei", sans-serif'
@@ -327,19 +336,27 @@ export class WorldView extends Valley {
       !this.dirty &&
       !this.panKeys.size &&
       !this.motion &&
+      !this.combat?.moving &&
+      !this.combat?.fx &&
       !this.changed.size &&
       !this.stream.pending &&
-      (this.reduced || now - this.lastDraw < 70)
+      this.reduced
     )
       return
+    const deadline = nextFrameTime(now, this.fps, this.nextDraw)
+    if (deadline === null) return
+    this.nextDraw = deadline
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
-    if (!this.blocked) this.animate(now, dt)
+    // A modal can point the camera elsewhere while the traveler waits at the same step.
+    const waiting = this.motion && this.inputBlocked?.() && !this.combat?.current
+    if (!this.blocked && !waiting) this.animate(now, dt)
     this.updateCamera(dt)
     this.lowerTiles(now)
     const pending = this.stream.pending
     if (this.stream.update(this.camera, this.focus)) {
       this.visibleTiles = [...this.stream.visible].flatMap((k) => this.stream.cache.get(k).tiles)
+      this.labelsInView = this.visibleTiles.filter((t) => t.title && t.station == null)
       this.renderer.shadowMap.needsUpdate = true
     }
     if (this.sun.target.position.distanceTo(this.focus) > 4) {
@@ -355,7 +372,7 @@ export class WorldView extends Valley {
     }
     this.lastDraw = now
     this.dirty = !!(
-      (!this.mapPreview && (this.motion || this.changed.size)) ||
+      (!this.mapPreview && ((!waiting && this.motion) || this.changed.size)) ||
       (this.follow && this.focus.distanceTo(this.followCenter()) > 0.002)
     )
   }

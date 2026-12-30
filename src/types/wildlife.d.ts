@@ -6,6 +6,7 @@ export interface Species {
   readonly level: number
   readonly area: PlaceId
 }
+export type Specimen = Beast | 'hatchling' | import('./tactical.js').EncounterKind
 export type Behavior = 'wander' | 'graze' | 'escape' | 'stalk' | 'feed' | 'glide' | 'fight'
 export interface Animal extends Species {
   readonly name?: string

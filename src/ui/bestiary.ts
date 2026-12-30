@@ -2,7 +2,7 @@ import { message, translations } from '../i18n.js'
 import { beastHealth, species as roster } from '../game/ecology.js'
 import type { Adventurer } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
-import type { Beast } from '../types/wildlife.js'
+import type { Beast, Specimen } from '../types/wildlife.js'
 import type { AdventureField } from './adventure-field.js'
 import { speciesName } from './wildlife.js'
 import { worldSceneName } from './world-copy.js'
@@ -21,86 +21,172 @@ function notes(l: Language, b: Beast): readonly string[] {
   }
 }
 
-/** Field notes stay available as the local population changes. */
+import type { MilestoneProgress } from '../types/milestones.js'
+import type { EncounterKind } from '../types/tactical.js'
+import { bossScript } from './boss-scripts.js'
+import { tacticalCopy } from './tactical-copy.js'
+import { encounterTier } from '../game/encounter-tiers.js'
+
+const chapters: readonly (readonly Specimen[])[] = [
+  ['stag', 'fox', 'hatchling', 'bastion', 'brood', 'mirror', 'magnetic', 'clock', 'echo', 'matrix'],
+  ['ray', 'moth', 'tide', 'keelcrab'],
+]
+
+/** Use an exact journal category so a guardian never reveals an undiscovered creature. */
+function animal(kind: Specimen): kind is Beast {
+  return kind === 'stag' || kind === 'fox' || kind === 'ray' || kind === 'moth'
+}
+
+/** Standard encounter values, showing the two separate health pools for the twins. */
+function referenceHp(kind: EncounterKind): string {
+  const tier = encounterTier().health
+  if (kind === 'mirror') return 10 + tier + ' × 2'
+  if (kind === 'keelcrab') return '30'
+  if (kind === 'matrix') return String(18 + 3 * tier)
+  return String((kind === 'echo' ? 18 : 20) + 2 * tier)
+}
+
+/** Both preview pages and completion totals are derived from the same list of species. */
+export function recorded(
+  specimen: Specimen,
+  hero: Adventurer | undefined,
+  history: MilestoneProgress | undefined,
+): boolean {
+  if (animal(specimen))
+    return roster.some((d) => d.beast === specimen && hero?.bestiary?.includes(d.id))
+  return specimen === 'hatchling' ? !!history?.hatchling : !!history?.bossKinds.includes(specimen)
+}
+
+/** One turntable for the whole book. Closing restores the previous world camera. */
 export function bestiary(
   root: HTMLElement,
   l: Language,
   hero: Adventurer | undefined,
   field: AdventureField,
+  history?: MilestoneProgress,
 ): void {
-  const known = roster
-    .filter((d) => hero?.bestiary?.includes(d.id))
-    .filter(
-      (d, i, all) =>
-        all.findIndex((a) => a.beast === d.beast && a.level === d.level && a.area === d.area) === i,
-    )
-  const species = [...new Set(known.map((d) => d.beast))]
-  const dlg = document.createElement('dialog')
-  dlg.className = 'field-settings field-bestiary'
-  dlg.setAttribute('aria-labelledby', 'bestiary-heading')
-  dlg.innerHTML = `<form method="dialog"><header><h2 id="bestiary-heading">${message(l, 'field.bestiary')}</h2><button aria-label="${translations[l].close}">×</button></header></form>`
-  const form = dlg.querySelector('form')!
-  root.append(dlg)
-  if (!species.length) {
-    const empty = document.createElement('p')
-    empty.textContent = message(l, 'field.unrecorded')
-    form.append(empty)
-    dlg.onclose = () => dlg.remove()
-    dlg.showModal()
-    return
-  }
-  const nav = document.createElement('nav')
-  nav.setAttribute('aria-label', message(l, 'field.bestiary'))
-  const body = document.createElement('div')
-  body.className = 'specimen-body'
-  const slot = field.active ? document.createElement('div') : null
-  const entry = document.createElement('section')
-  entry.setAttribute('aria-live', 'polite')
-  body.append(entry)
-  form.append(nav, body)
-  if (slot) {
-    slot.className = 'gear-portrait'
-    body.prepend(slot)
-    for (const direction of [-1, 1]) {
-      const turn = document.createElement('button')
-      turn.type = 'button'
-      turn.textContent = direction < 0 ? '↶' : '↷'
-      turn.setAttribute(
-        'aria-label',
-        direction < 0 ? message(l, 'field.turnLeft') : message(l, 'field.turnRight'),
-      )
-      turn.onclick = () => field.turnPortrait(direction)
-      slot.append(turn)
+  const all = chapters.flat()
+  const seen = all.filter((k) => recorded(k, hero, history))
+  const book = document.createElement('dialog')
+  book.className = 'field-bestiary'
+  book.setAttribute('aria-labelledby', 'bestiary-heading')
+  const chapterNames = [message(l, 'story.atlas-woodland'), message(l, 'story.atlas-reedbank')]
+  const headings = [message(l, 'field.wildChapter'), message(l, 'field.riverChapter')]
+  const missing = message(l, 'field.silhouette')
+  book.innerHTML = `<form method="dialog">
+ <header><h2 id="bestiary-heading">${message(l, 'field.codex')}</h2><strong>${message(l, 'field.bestiary')}</strong><span>${message(l, 'field.catalogue')} <b data-total>${seen.length} / ${all.length}</b></span><button aria-label="${translations[l].close}">×</button></header>
+ <div class="pages"><div class="folio"><nav aria-label="${message(l, 'field.bestiary')}"></nav><div class="contents"></div></div>
+ <article class="folio"><div class="specimen-model"><button type="button" aria-label="${message(l, 'field.turnLeft')}">↶</button><button type="button" aria-label="${message(l, 'field.turnRight')}">↷</button></div><section aria-live="polite"></section></article></div>
+ </form>`
+  const tabs = book.querySelector('nav')!,
+    list = book.querySelector<HTMLElement>('.contents')!,
+    entry = book.querySelector('section')!,
+    slot = book.querySelector<HTMLElement>('.specimen-model')!
+  const controls = slot.querySelectorAll('button')
+  controls.forEach((b, i) => {
+    b.onclick = () => field.turnPortrait(i ? 1 : -1)
+    b.hidden = !field.active
+  })
+  const memo = new Map<number, Specimen>()
+  /** Label a known entry only after a recorded defeat. */
+  const name = (k: Specimen): string =>
+    animal(k)
+      ? speciesName(l, k)
+      : k === 'hatchling'
+        ? message(l, 'field.larva')
+        : bossScript(k, l).title
+  /** Render notes and the projected specimen without replacing the dialogue element or camera. */
+  const show = (chapter: number, k: Specimen): void => {
+    memo.set(chapter, k)
+    const id = all.indexOf(k),
+      known = seen.includes(k)
+    for (const row of list.querySelectorAll('button'))
+      row.setAttribute('aria-pressed', String(Number(row.dataset['folio']) === id))
+    slot.classList.toggle('silhouette', !known)
+    const label = String(id + 1).padStart(2, '0')
+    const head = `<small>№ ${label}　·　${chapterNames[chapter]}</small><h3>${known ? name(k) : missing}</h3>`
+    if (!known) entry.innerHTML = head + '<p>―　✧　―</p>'
+    else {
+      const cards = animal(k)
+        ? roster
+            .filter((d) => d.beast === k && hero?.bestiary?.includes(d.id))
+            .filter(
+              (d, i, arr) => arr.findIndex((o) => o.area === d.area && o.level === d.level) === i,
+            )
+        : []
+      const stat = animal(k)
+        ? `<ul>${cards.map((d) => `<li>${worldSceneName(l, d.area)} <span>${message(l, 'field.rank', { n: d.level })}</span> <b>${message(l, 'field.beastHp')} ${beastHealth(d)}</b></li>`).join('')}</ul>`
+        : k === 'hatchling'
+          ? ''
+          : `<b>${message(l, 'field.codexHp')}　${referenceHp(k)}</b>`
+      const [intro, attack] = animal(k)
+        ? notes(l, k)
+        : k === 'hatchling'
+          ? [message(l, 'field.larvaNote'), message(l, 'field.larvaAttack')]
+          : [
+              bossScript(k, l).subtitle,
+              k === 'keelcrab' ? message(l, 'field.guardianStance') : tacticalCopy(l, k).hint,
+            ]
+      entry.innerHTML =
+        head + stat + `<p>${intro}</p><h4>${message(l, 'field.attackStyle')}</h4><p>${attack}</p>`
     }
-  }
-  /** List only actual victories, including different levels of the same animal. */
-  const show = (kind: Beast): void => {
-    for (const el of nav.querySelectorAll('button'))
-      el.setAttribute('aria-pressed', String(el.dataset['species'] === kind))
-    const [intro, attack] = notes(l, kind)
-    const rows = known
-      .filter((d) => d.beast === kind)
-      .map(
-        (d) =>
-          `<li><span>${worldSceneName(l, d.area)}</span><span>${message(l, 'field.rank', { n: d.level })}</span><b>${message(l, 'field.beastHp')} ${beastHealth(d)}</b></li>`,
-      )
-      .join('')
-    entry.innerHTML = `<h2>${speciesName(l, kind)}</h2><ul>${rows}</ul><p>${intro}</p><h3>${message(l, 'field.attackStyle')}</h3><p>${attack}</p>`
     entry.scrollTop = 0
-    if (slot) field.portrait(slot, hero?.worn ?? [], kind)
+    if (field.active) field.portrait(slot, hero?.worn ?? [], k)
+    else slot.textContent = known ? '✧' : '?'
   }
-  for (const kind of species) {
+  /** Keep the selection per chapter. The first unlocked entry is the default landing. */
+  const chapter = (i: number): void => {
+    const pages = chapters[i]!
+    for (const [j, tab] of tabs.querySelectorAll('button').entries())
+      tab.setAttribute('aria-pressed', String(i === j))
+    list.replaceChildren()
+    let section = ''
+    for (const k of pages) {
+      const title = animal(k)
+        ? message(l, 'field.wildGroup')
+        : k === 'hatchling'
+          ? message(l, 'field.roomGroup')
+          : message(l, 'field.guardianGroup')
+      if (section !== title) {
+        section = title
+        const heading = document.createElement('h3')
+        heading.textContent = section
+        list.append(heading)
+      }
+      const row = document.createElement('button'),
+        id = all.indexOf(k),
+        known = seen.includes(k)
+      row.type = 'button'
+      row.dataset['folio'] = String(id)
+      if (known) row.dataset['species'] = k
+      row.innerHTML = `<small>${String(id + 1).padStart(2, '0')}</small><strong>${known ? name(k) : '？？？'}</strong><span aria-hidden="true">${known ? '✦' : '◇'}</span>`
+      if (!known) row.setAttribute('aria-label', missing + ' ' + (id + 1))
+      row.onclick = () => show(i, k)
+      list.append(row)
+    }
+    show(i, memo.get(i) ?? pages.find((k) => seen.includes(k)) ?? pages[0]!)
+    list.scrollTop = 0
+    list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }
+  for (const [i, items] of chapters.entries()) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = speciesName(l, kind)
-    button.dataset['species'] = kind
-    button.onclick = () => show(kind)
-    nav.append(button)
+    button.dataset['chapter'] = String(i + 1)
+    button.setAttribute('aria-label', headings[i] + ' · ' + chapterNames[i])
+    button.innerHTML = `<strong>${chapterNames[i]}</strong><small>${items.filter((k) => seen.includes(k)).length} / ${items.length}</small>`
+    button.onclick = () => chapter(i)
+    tabs.append(button)
   }
-  dlg.onclose = () => {
-    if (slot && dlg.isConnected) field.portrait(null, hero?.worn ?? [])
-    dlg.remove()
+  book.onclose = () => {
+    if (book.isConnected && field.active) field.portrait(null, hero?.worn ?? [])
+    book.remove()
   }
-  dlg.showModal()
-  show(species[0]!)
+  root.append(book)
+  book.showModal()
+  chapter(
+    Math.max(
+      0,
+      chapters.findIndex((items) => items.some((k) => seen.includes(k))),
+    ),
+  )
 }

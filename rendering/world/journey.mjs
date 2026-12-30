@@ -61,15 +61,34 @@ export class Journey extends WorldView {
     }
     const player = frame.tiles[frame.player]
     if (
-      this.first ||
-      Math.hypot(this.hero.position.x - player.x, this.hero.position.z - player.z) > 4
+      !this.motion &&
+      (this.first ||
+        Math.hypot(this.hero.position.x - player.x, this.hero.position.z - player.z) > 4)
     ) {
-      this.focus.set(player.x, 0, player.z)
+      this.focus.set(player.x, player.rise ?? 0, player.z)
       this.follow = true
     }
-    if (this.first && player.place?.endsWith('camp')) this.offset = 0.39
+    if (this.first && (world.region === 'camp' || world.region === 'reed-camp')) {
+      this.offset = world.interior !== null ? 0.42 : 0.69
+      const room = frame.tiles[world.interior]?.plot?.shop
+      if (room?.trade === 'cottage') this.pitch = 66
+      if (room?.landing) {
+        this.offset = 0.72
+        this.pitch = 61
+      }
+      if (room)
+        this.yaw =
+          ({ south: 0, north: Math.PI, east: Math.PI / 2, west: -Math.PI / 2 }[room.facing] ?? 0) -
+          0.08
+      this.focus.copy(this.followCenter())
+    } else if (
+      this.first &&
+      !player.place &&
+      ['blockade-pass', 'quarry-yard'].includes(world.region)
+    )
+      this.offset = 0.57
     this.first = false
-    this.hero.position.set(player.x, terrainHeight(player), player.z)
+    if (!this.motion) this.hero.position.set(player.x, terrainHeight(player), player.z)
     this.openStones(
       world.changed.filter(
         (t) => old.tiles[t.i]?.kind === 'closed' && t.kind === 'open' && frame.tiles[t.i],

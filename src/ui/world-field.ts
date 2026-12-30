@@ -1,4 +1,5 @@
 import { atlasRegionForScene } from '../game/atlas-regions.js'
+import { cottage, hasCottage, alcoves, ripeness } from '../game/house.js'
 import { beastLabel } from './wildlife.js'
 import { Ecology, hunts, span } from '../game/ecology.js'
 import { pursue } from '../game/wildlife.js'
@@ -14,7 +15,7 @@ import type { StoryViewState, StoryScene } from '../types/story.js'
 import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
-import { tradeName } from './town.js'
+import { buildingName, counterName } from './town.js'
 import { bearings } from './world-objectives.js'
 import { message } from '../i18n.js'
 import { storyField } from './story-field.js'
@@ -52,10 +53,11 @@ export class WorldField {
   private frame: FieldFrame | null = null
   private seen = new Set<PlaceId>()
   private active: StoryScene = STORY_ATLAS_SCENES[0]!
+  private keys = false
+  private planted: readonly number[] = []
   private base = 0
   private readonly centers = new Map<PlaceId, number>()
   private readonly open: Passage[] = []
-  private readonly tracks = new Set<number>()
   private readonly gates = new Map<number, Passage>()
 
   /** Keep map icons fixed at actual walkable anchors. */
@@ -85,9 +87,8 @@ export class WorldField {
     this.footprint = key
     this.seen = seen
     this.visible.fill(0)
-    this.tracks.clear()
     for (const id of seen) {
-      const r = id === 'camp' || id === 'reed-camp' ? 25 : id.startsWith('quarry-') ? 21 : 19
+      const r = id === 'camp' || id === 'reed-camp' ? 29 : id.startsWith('quarry-') ? 21 : 19
       discover(this.visible, this.centers.get(id)!, r)
     }
     for (const route of this.land.passages)
@@ -96,7 +97,6 @@ export class WorldField {
         this.open.includes(route)
       ) {
         for (const i of route.path) {
-          this.tracks.add(i)
           discover(this.visible, i, 10)
         }
       }
@@ -115,6 +115,7 @@ export class WorldField {
       for (let y = z - 7; y <= z + 7; y++) this.visible.fill(0, index(x - 8, y), index(x + 9, y))
     }
     for (const road of this.open) for (const i of road.path) discover(this.visible, i, 2)
+    for (const [i, plot] of this.land.lots) if (seen.has(plot.city)) this.visible[i] = 1
     // An unseen puzzle stays under cloud until the traveler reaches the surrounding district.
     for (const s of STORY_ATLAS_SCENES)
       if (!seen.has(s.id)) {
@@ -140,6 +141,37 @@ export class WorldField {
     if (!c || c.place || !this.visible[i]) return
     return this.open.find((r) => inDistrict(i, r.to, c.plot?.city))
   }
+  /** Find the nearest reachable verge of a known neighbour without auto-opening any squares. */
+  approachDistrict(state: StoryViewState, target: number, destination: string): TrailAction | null {
+    if (!this.open.some((p) => p.to === destination)) return null
+    const start = this.trail.position ?? this.base
+    const ground = this.crossing(state)
+    /** Rank approachable ground by its distance to the requested tile. */
+    const distance = (n: number) =>
+      Math.abs((n % width) - (target % width)) +
+      Math.abs(Math.floor(n / width) - Math.floor(target / width))
+    const previous = new Map<number, number>([[start, start]])
+    let closest: number | null = null
+    for (const i of previous.keys()) {
+      if (
+        this.district(i)?.to === destination &&
+        this.trail.safe(i) &&
+        !this.land.cells[i]?.plot?.shop
+      ) {
+        if (closest === null || distance(i) < distance(closest)) closest = i
+        if (distance(i) <= 1) break
+      }
+      for (const n of steps(i)) {
+        if (previous.has(n)) continue
+        if (ground.has(n) || (this.outsideAt(n) && this.trail.safe(n))) previous.set(n, i)
+      }
+    }
+    if (closest === null) return null
+    const path = [closest]
+    while (path[0] !== start) path.unshift(previous.get(path[0]!)!)
+    return { action: 'walk', destination: closest, path }
+  }
+
   /** Public walkable cells for keyboard play use the same paths as pointer movement. */
   get paths(): readonly Passage[] {
     return this.open
@@ -191,6 +223,9 @@ export class WorldField {
   }
   /** Exclude the current position of each roaming animal, not its old trail. */
   outsideAt(i: number): boolean {
+    const t = this.last[i]
+    if (t?.decor && t.decor !== 'empty') return false
+    if (t?.plot?.shop?.trade === 'cottage' && !this.keys) return false
     return this.available(i) && !this.population?.at(i)
   }
   /** Sight and story barriers never move with an animal. */
@@ -212,6 +247,25 @@ export class WorldField {
     this.frame = { ...f, world: { ...world, animals, changed: [] } }
     return animals
   }
+  /** Rebuild the four garden plots at most once per growth cycle. */
+  mature(now: number): FieldTile[] {
+    if (!this.planted.length) return []
+    const changed: FieldTile[] = []
+    for (const [i, p] of this.land.lots) {
+      const t = this.last[i]
+      if (
+        p.garden === undefined ||
+        t?.sprout !== 'growing' ||
+        ripeness(this.planted[p.garden] ?? 0, now) !== 'ready'
+      )
+        continue
+      const ready: FieldTile = { ...t, sprout: 'ready' }
+      this.last[i] = ready
+      changed.push(ready)
+    }
+    return changed
+  }
+
   /** Exclude unseen individuals and show an immutable snapshot to the view. */
   private present(): Animal[] {
     if (this.active.id === 'awakening') return []
@@ -260,12 +314,16 @@ export class WorldField {
         .sort((a, b) => a.path.length - b.path.length)[0] ?? null
     )
   }
-  /** Project the same eight visible neighbors across a scene boundary.
-   * Wilderness generation reserves a mine-free verge around each authored puzzle. */
+  /** Flags belonging to the local board must count once at a trail clue. */
+  borderFlags(center: number): number {
+    return this.land
+      .around(center)
+      .filter((i) => this.tile(i)?.place === this.active.id && this.tile(i)?.kind === 'flag').length
+  }
+
+  /** Return just the closed local neighbours after a successful chord. */
   border(center: number): number[] {
-    if (this.land.nearby.get(center)) return []
     const around = this.land.around(center)
-    if (around.some((i) => this.tile(i)?.kind === 'flag')) return []
     return around.flatMap((i) => {
       const t = this.tile(i)
       return t?.kind === 'closed' && t.place === this.active.id && t.local !== undefined
@@ -291,6 +349,7 @@ export class WorldField {
       (n) => this.outsideAt(n),
       (n) => ground.has(n),
       secondary && this.border(i).length > 0,
+      secondary ? this.borderFlags(i) : 0,
     )
   }
   /** Keep the public terrain snapshot available for in-place wildlife encounters. */
@@ -316,13 +375,11 @@ export class WorldField {
     this.fog(state)
     if (trail.position !== null && !this.visible[trail.position]) trail.position = null
     const tiles: FieldTile[] = []
-    const roads: (readonly number[])[] = []
     const points: MapPoint[] = []
     this.gates.clear()
     for (const link of this.land.passages) {
       if (!this.seen.has(link.from)) continue
       const open = canCross(link, state.progress)
-      if ((this.seen.has(link.to) && open) || this.open.includes(link)) roads.push(link.path)
       if (link.from !== scene.id) continue
       if (!open && link.from !== 'awakening' && link.from !== 'trail') {
         const block = link.path.find(
@@ -391,7 +448,15 @@ export class WorldField {
           tint: '#dfc397',
         }
       } else
-        tiles[i] = { ...t, i, x: i % width, z: Math.floor(i / width), local: t.i, place: scene.id }
+        tiles[i] = {
+          ...t,
+          rise: this.land.cells[i]?.rise ?? 0,
+          i,
+          x: i % width,
+          z: Math.floor(i / width),
+          local: t.i,
+          place: scene.id,
+        }
     }
     const sights = new Map<number, import('../types/countryside.js').SightKind>()
     for (const [goal, s] of this.land.caches) {
@@ -411,11 +476,21 @@ export class WorldField {
       })
     }
     const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
+    const house = state.progress.hero?.house ?? cottage
+    const home = hasCottage(state.progress)
+    this.keys = home
+    this.planted = home && scene.id === 'reed-camp' ? house.planted : []
+    const clock = Date.now()
     for (const c of this.land.cells) {
       if (!c || c.place || !this.visible[c.i]) continue
       const { i, site, plot } = c
       const shop = plot?.shop
+      const counter = shop?.counters.find((c) => c.merchant === i)
       const indoors = !!shop && trail.position !== null && shop.inside.has(trail.position)
+      const furnishing =
+        shop?.trade === 'cottage' ? alcoves.indexOf(c.i - index(shop.x, shop.z)) : -1
+      const partition =
+        shop?.trade === 'cottage' && !house.extended && c.z === shop.z - 2 && shop.inside.has(i)
       const tint =
         plot?.surface === 'floor'
           ? c.z % 2
@@ -443,15 +518,18 @@ export class WorldField {
         block?.from === 'camp' || block?.to === 'northwest-bridge' || block?.to === 'quarry-yard'
       let tile: FieldTile = {
         ...c,
-        tint:
-          this.tracks.has(i) && !closed && !plot && !site
-            ? '#e2b67a'
-            : this.land.detours.has(i) && !plot && !site
-              ? '#cfb582'
-              : tint,
-        ...(shop && ((i === shop.door && !indoors) || (i === shop.merchant && indoors))
-          ? { title: tradeName(l, shop.trade) }
+        ...(plot?.elevation ? { rise: (c.rise ?? 0) + plot.elevation } : {}),
+        tint,
+        ...(partition
+          ? { decor: 'partition' as const }
+          : furnishing >= 0
+            ? { decor: house.decor[furnishing]! }
+            : {}),
+        ...(home && plot?.garden !== undefined
+          ? { sprout: ripeness(house.planted[plot.garden] ?? 0, clock) }
           : {}),
+        ...(shop && i === shop.door && !indoors ? { title: buildingName(l, shop.trade) } : {}),
+        ...(counter && indoors ? { title: counterName(l, counter) } : {}),
         kind,
         number: closed ? 0 : (this.land.nearby.get(i) ?? 0),
         ...(closed ? { frontier: steps(i).some((n) => trail.safe(n)) } : {}),
@@ -459,8 +537,9 @@ export class WorldField {
         ...(site && c.station !== undefined
           ? { lit: !!(lamp & (1 << c.station)), title: siteName(l, site) }
           : {}),
-        ...(cache ? { icon: 'treasure', title: sightName(l, cache.kind) } : {}),
-        ...(reward ? { icon: 'treasure', title: siteName(l, site) } : {}),
+        ...(cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
+          ? { icon: 'treasure' }
+          : {}),
         ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
       }
       if (trail.deck(i))
@@ -515,12 +594,7 @@ export class WorldField {
     }
     const changed: FieldTile[] = []
     // A completed ferry changes the chart even if the player stays in the same region.
-    // Immutable paths let us compare the two sets of open roads by reference.
-    const previous = this.frame?.world
-    let redrawChart =
-      previous?.discovery !== this.footprint ||
-      previous.roads.length !== roads.length ||
-      roads.some((path, n) => path !== previous.roads[n])
+    let redrawChart = this.frame?.world?.discovery !== this.footprint
     for (let i = 0; i < Math.max(tiles.length, this.last.length); i++) {
       const a = this.last[i],
         b = tiles[i]
@@ -533,6 +607,8 @@ export class WorldField {
         a.tint === b.tint &&
         a.icon === b.icon &&
         a.title === b.title &&
+        a.decor === b.decor &&
+        a.sprout === b.sprout &&
         a.heading === b.heading &&
         a.frontier === b.frontier &&
         a.lit === b.lit &&
@@ -566,7 +642,6 @@ export class WorldField {
         targets,
         points,
         water: this.land.water,
-        roads,
         region: scene.id,
         changed,
         visible: this.visible,

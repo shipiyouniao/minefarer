@@ -1,3 +1,4 @@
+import { cottage, furnishings } from '../game/house.js'
 import { species } from '../game/ecology.js'
 import { GEAR, gear } from '../game/adventurer.js'
 import type { Adventurer, GearId } from '../types/adventurer.js'
@@ -27,7 +28,25 @@ export function decodeAdventurer(o: JsonObjectReader | null | undefined): Advent
       )
     })
     .map((d) => d.id)
+  const room = o.child('house')
+  const crop = room?.number('radishes') ?? 0
+  const house = room
+    ? {
+        extended: room.value('extended') === true,
+        decor: cottage.decor.map(
+          (fallback, i) => furnishings.find((id) => room.array('decor')?.[i] === id) ?? fallback,
+        ),
+        planted: cottage.planted.map((_, i) => {
+          const n = room.array('planted')?.[i]
+          return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 8640000000000000
+            ? n
+            : 0
+        }),
+        radishes: Number.isSafeInteger(crop) ? Math.min(999, Math.max(0, crop)) : 0,
+      }
+    : null
   return {
+    ...(house ? { house } : {}),
     ...(bestiary.length ? { bestiary } : {}),
     combatXP: Number.isSafeInteger(xp) ? Math.max(0, Math.min(1e8, xp)) : 0,
     forged,
