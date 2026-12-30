@@ -84,6 +84,13 @@ async function dialogue(page) {
   assert.equal(await page.locator('.signal-dialogue[open]').count(), 0)
 }
 
+/** The room HUD puts non-combat actions inside the drawer in portrait and landscape phones. */
+async function openDetails(page) {
+  await page.locator('.dungeon-field .field-surface canvas').first().waitFor()
+  const button = page.locator('.room-details')
+  if (await button.isVisible()) await button.click()
+}
+
 /** Browser geometry catches clipped choices, broken art and accidental body overflow. */
 async function geometry(page, name) {
   await page
@@ -126,7 +133,20 @@ try {
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
     await page.locator('.field-surface').waitFor()
     await page.locator('[data-story-cell="16"]').press('Enter')
-    await walkCountry(page, 'reed-camp')
+    await walkCountry(page, 'reed-camp', async (dialog) => {
+      assert.equal(
+        await dialog.locator('strong').innerText(),
+        message(language, 'field.closeWindow'),
+      )
+      await dialog.locator('.field-accept').click()
+    })
+    assert.equal(
+      await page.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k)).story.inventory.hero.letter,
+        key,
+      ),
+      'late',
+    )
     await page.locator('[data-story-scene="reed-camp"]').waitFor()
     await page.locator('[data-signal-scene="reed-arrival"]').waitFor()
     await geometry(page, `arrival-${width}`)
@@ -203,6 +223,7 @@ try {
     )
     assert.deepEqual(resumed, departure)
     await geometry(page, `relay-${width}`)
+    await openDetails(page)
     await page.locator('[data-control="retreat"]').click()
     await page.locator('dialog[open] [data-control="confirm"]').click()
     await page.locator('dialog[open] [data-control="camp"]').click()
@@ -254,6 +275,7 @@ try {
     { key, value: bossFixture() },
   )
   await page.goto(`${base}?ruleset=expedition&lang=zh`)
+  await openDetails(page)
   await page.locator('.battle-reference-actions').waitFor()
   assert.equal(await page.locator('.prologue-replay').count(), 0)
   assert.equal(await page.locator('.boss-dialogue[open], .signal-dialogue[open]').count(), 0)
@@ -275,6 +297,7 @@ try {
     for (const language of ['zh', 'en', 'ja']) {
       await page.goto(`${base}?ruleset=expedition&lang=${language}`)
       const objective = page.locator('.signal-objective')
+      await openDetails(page)
       await objective.waitFor()
       await page.locator('.dungeon-field .field-surface').waitFor()
       assert.equal(

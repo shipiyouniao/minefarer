@@ -5,10 +5,7 @@ import { VariantRepository } from '../../.native/tests/src/persistence/variant-r
 import { ExpeditionSession } from '../../.native/tests/src/application/expedition-session.js'
 import { CampSession } from '../../.native/tests/src/application/camp-session.js'
 import { StorySession } from '../../.native/tests/src/application/story-session.js'
-import { actExpedition } from '../../.native/tests/src/game/expedition.js'
-import { deduceMines } from '../../.native/tests/src/game/mine-deduction.js'
-import { approachPath } from '../../.native/tests/src/game/dungeon-path.js'
-import { relayReady } from '../../.native/tests/src/game/floor-circuits.js'
+import { towerPlan } from '../../.native/tests/tests/journey-helpers.js'
 import { createStoryRun } from '../../.native/tests/src/game/story.js'
 import { checkpointStory } from '../../.native/tests/src/game/story-checkpoint.js'
 import {
@@ -45,48 +42,6 @@ function towerDoor(repo) {
     mapOwned: true,
     journal: null,
   })
-}
-
-/** Solve the two tower stages using visible numbers and any ready relay. */
-function towerPlan(run) {
-  const actions = []
-  const apply = (action) => {
-    const next = actExpedition(run, action)
-    if (next === run) return false
-    run = next
-    actions.push(action)
-    return true
-  }
-  for (let floor = 1; floor <= 3; floor++) {
-    for (let turn = 0; turn < 200 && run.phase === 'exploring'; turn++) {
-      let changed = false
-      const known = deduceMines(run.game, run.walls)
-      for (const index of known.mines)
-        if (run.game.cells[index].visibility === 'hidden')
-          changed = apply({ type: 'flag', index }) || changed
-      for (const index of known.safe)
-        if (
-          index !== run.exit &&
-          run.game.cells[index].visibility === 'hidden' &&
-          approachPath(run, index)
-        )
-          changed = apply({ type: 'reveal', index }) || changed
-      for (const relay of run.circuits?.relays ?? [])
-        if (relayReady(run, relay))
-          changed = apply({ type: 'interact', index: relay.index }) || changed
-      if (!changed) break
-    }
-    if (run.circuits?.record != null) apply({ type: 'move', index: run.circuits.record })
-    apply({
-      type: run.game.cells[run.exit].visibility === 'hidden' ? 'reveal' : 'move',
-      index: run.exit,
-    })
-    if (run.phase === 'exploring') apply({ type: 'move', index: run.exit })
-    assert.equal(run.phase, floor === 3 ? 'won' : 'reward')
-    if (floor < 3)
-      apply(run.offers[0] ? { type: 'relic', relic: run.offers[0] } : { type: 'descend' })
-  }
-  return actions
 }
 
 // Exercise every accepted floor transition. Snapshot entry journals before any actions on that floor.

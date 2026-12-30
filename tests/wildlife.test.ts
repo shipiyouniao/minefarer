@@ -1,3 +1,4 @@
+import { defeatWild } from './journey-helpers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { character } from '../src/game/adventurer.js'
@@ -127,29 +128,7 @@ function win(d: Animal, at = d.position - width): Skirmish {
     }),
     at,
   )
-  for (let turn = 0; turn < 60 && b.hp && b.life; turn++) {
-    const goal = b.lamp >= 0 && !b.focus.exposed ? b.lamp : b.enemy
-    const distance = new Map([[goal, 0]])
-    for (const [i, n] of distance)
-      for (const j of steps(i)) {
-        if (!distance.has(j) && b.free(j) && b.trail.safe(j)) distance.set(j, n + 1)
-      }
-    for (let j = 0; j < 6; j++) {
-      if (b.act(b.enemy) || !b.points) break
-      const best = steps(b.player).find((i) => distance.get(i) === distance.get(b.player)! - 1)
-      if (best === undefined || best === b.enemy || !b.act(best)) break
-    }
-    if (!b.hp) break
-    if (b.targets.includes(b.player)) {
-      const next = [...distance.keys()].find(
-        (i) => i !== b.enemy && !b.targets.includes(i) && typeof b.plan(i) !== 'string',
-      )
-      if (next !== undefined) b.act(next)
-    }
-    assert.ok(b.act(-1), d.id + ' turn ' + b.turn + ' at ' + b.player + ' against ' + b.enemy)
-  }
-  assert.equal(b.hp, 0, d.area)
-  assert.ok(!b.act(-1))
+  defeatWild(b, d)
   return b
 }
 
