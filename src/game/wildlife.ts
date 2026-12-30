@@ -315,29 +315,29 @@ export class Skirmish {
   }
   /** The guide takes a short, safe path while the unarmed traveler runs. */
   retreat(): number[] {
+    if (!this.points) return []
     const parent = new Map<number, number>([[this.player, this.player]])
     const trail = this.focus.animal.area === 'trail'
-    let best: number | undefined
+    let best: number[] = []
     for (const i of parent.keys()) {
       if (this.outsideReach(i)) {
-        best ??= i
-        if (!trail || i % width > this.player % width) {
-          best = i
-          break
-        }
+        const route = [i]
+        while (route[0] !== this.player) route.unshift(parent.get(route[0]!)!)
+        // Prefer east toward Lantern Camp only when that exit is reachable this turn.
+        // Otherwise follow the shortest escape so recalculating cannot send Lumi back.
+        if (route.length > this.points + 1)
+          return best.length ? best : route.slice(0, this.points + 1)
+        if (!trail || i % width > this.player % width) return route
+        if (!best.length) best = route
+        continue
       }
-      for (const n of steps(i).sort((a, b) => {
-        // The protected trail runs east out of the clearing toward Lantern Camp.
-        const dir = this.focus.animal.area === 'trail' ? 1 : 0
-        return dir * ((b % width) - (a % width))
-      })) {
+      const near = steps(i)
+      if (trail) near.sort((a, b) => (b % width) - (a % width))
+      for (const n of near) {
         if (!parent.has(n) && this.free(n) && this.trail.safe(n)) parent.set(n, i)
       }
     }
-    if (best === undefined) return []
-    const route = [best]
-    while (route[0] !== this.player) route.unshift(parent.get(route[0]!)!)
-    return route.slice(0, this.budget + 1)
+    return best
   }
   /** A timeout resolves the same telegraphed turn as an explicit end-turn input. */
   surge(ms: number, paused: boolean): boolean {
@@ -460,8 +460,11 @@ export class Skirmish {
       if (!this.trail.flags.delete(i)) this.trail.flags.add(i)
     } else if (order.action === 'chord') this.dig(this.chord(i))
     else {
-      if (order.action === 'open') this.dig([i])
-      this.player = this.trail.position = this.trail.safe(i) ? i : order.path.at(-2)!
+      // A distant click can end at an earlier escape square. Save the same destination we animated.
+      if (order.action === 'open') this.dig([order.target])
+      this.player = this.trail.position = this.trail.safe(order.target)
+        ? order.target
+        : order.path.at(-2)!
       if (order.path.includes(this.lamp))
         for (const f of this.alive) if (f.animal.beast === 'moth') f.exposed = true
     }

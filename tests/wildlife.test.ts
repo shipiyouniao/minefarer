@@ -370,6 +370,34 @@ test('taking time on the first board still leaves the guide a way past the fox',
   )
   assert.ok(fox.rest < 2)
 })
+test('a distant escape click saves exactly the last animated square within budget', () => {
+  const trail = new Trail(land)
+  const fox = animalAt(55, index(90, 120))
+  trail.position = index(90, 121)
+  const contact = pursue(fox, trail.position, 2, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, flock(fox))
+  const beyond = index(95, 121)
+  const plan = fight.plan(beyond)
+  assert.ok(typeof plan !== 'string')
+  assert.equal(plan.target, index(94, 121))
+  assert.equal(plan.path.at(-1), plan.target)
+  assert.equal(plan.cost, fight.points)
+  assert.ok(fight.act(beyond))
+  assert.equal(fight.points, 0)
+  assert.ok(fight.escaped)
+  assert.equal(fight.player, plan.target)
+  assert.equal(new Trail(land, trail.checkpoint()).position, plan.target)
+})
+test('the unarmed guide takes an available side exit instead of doubling back for the eastern trail', () => {
+  const trail = new Trail(land)
+  const fox = animalAt(55, index(95, 109))
+  trail.position = index(98, 109)
+  const contact = pursue(fox, trail.position, 4, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, flock(fox))
+  const route = fight.retreat()
+  assert.ok(fight.act(route.at(-1)!))
+  assert.ok(fight.escaped)
+})
 test('guide gives the starter weapon once and bare hands cannot strike or provoke', () => {
   const repo = new VariantRepository(new MemoryStorage()),
     camp = new CampSession(repo),
