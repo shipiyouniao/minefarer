@@ -10,6 +10,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 
 
 /** Finish only visible dialogue so pointer actions remain real and cannot pierce a modal. */
 async function dialogue(page) {
+  await page.locator('.world-loading').waitFor({ state: 'detached' })
   for (let i = 0; i < 20 && (await page.locator('dialog.story-dialogue[open]').count()); i++)
     await page.locator('[data-story-action="dialogue"]').click()
   assert.equal(await page.locator('dialog.story-dialogue[open]').count(), 0)

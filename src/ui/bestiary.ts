@@ -1,5 +1,5 @@
 import { message, translations } from '../i18n.js'
-import { beastHealth, dens } from '../game/wildlife.js'
+import { beastHealth, species as roster } from '../game/ecology.js'
 import type { Adventurer } from '../types/adventurer.js'
 import type { Language } from '../types/localization.js'
 import type { Beast } from '../types/wildlife.js'
@@ -21,14 +21,19 @@ function notes(l: Language, b: Beast): readonly string[] {
   }
 }
 
-/** A permanent specimen book, independent of the short-lived respawn list and equipment. */
+/** Field notes stay available as the local population changes. */
 export function bestiary(
   root: HTMLElement,
   l: Language,
   hero: Adventurer | undefined,
   field: AdventureField,
 ): void {
-  const known = dens.filter((d) => hero?.bestiary?.includes(d.home))
+  const known = roster
+    .filter((d) => hero?.bestiary?.includes(d.id))
+    .filter(
+      (d, i, all) =>
+        all.findIndex((a) => a.beast === d.beast && a.level === d.level && a.area === d.area) === i,
+    )
   const species = [...new Set(known.map((d) => d.beast))]
   const dlg = document.createElement('dialog')
   dlg.className = 'field-settings field-bestiary'

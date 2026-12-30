@@ -51,6 +51,7 @@ export function directions(
 
 /** A bounded delta over deterministic terrain. The story session still owns the nearby doorway. */
 export class Trail {
+  wildlife?: import('../types/wildlife.js').PopulationMemory
   readonly land: Countryside
   readonly revealed = new Set<number>()
   readonly flags = new Set<number>()
@@ -65,6 +66,7 @@ export class Trail {
   constructor(land: Countryside, m?: TrailMemory) {
     this.land = land
     if (!m) return
+    if (m.wildlife) this.wildlife = m.wildlife
     this.lights = m.lights
     this.winches = m.winches
     for (const i of m.revealed) if (land.covered.has(i) && !land.mines.has(i)) this.revealed.add(i)
@@ -79,6 +81,7 @@ export class Trail {
   /** Save only cells whose state differs from the generated terrain. */
   checkpoint(): TrailMemory {
     return {
+      ...(this.wildlife ? { wildlife: this.wildlife } : {}),
       revealed: [...this.revealed],
       flagged: [...this.flags],
       triggered: [...this.triggered],
@@ -123,6 +126,7 @@ export class Trail {
     secondary: boolean,
     access: (n: number) => boolean = () => true,
     through: (n: number) => boolean = () => false,
+    border: boolean = false,
   ): TrailAction | null {
     const c = this.land.cells[i]
     if (!access(i)) return null
@@ -132,7 +136,18 @@ export class Trail {
       return { action: 'flag', path: [start], destination: i }
     if (this.flags.has(i)) return null
     const station = c?.station !== undefined && !this.deck(i)
-    if (secondary && (station || !this.land.nearby.get(i))) return null
+    if (secondary) {
+      const around = this.land.around(i)
+      if (
+        station ||
+        around.filter((n) => this.flags.has(n)).length !== (this.land.nearby.get(i) ?? 0) ||
+        (!border &&
+          !around.some(
+            (n) => this.land.covered.has(n) && !this.revealed.has(n) && !this.flags.has(n),
+          ))
+      )
+        return null
+    }
     const path = hike(start, i, (n) => through(n) || (this.safe(n) && access(n)), closed || station)
     if (!path) return null
     return {
@@ -184,7 +199,7 @@ export class Trail {
     }
     if (a.action === 'chord' && i === standing) {
       const around = this.land.around(i)
-      if (around.filter((n) => this.flags.has(n)).length === this.land.nearby.get(i))
+      if (around.filter((n) => this.flags.has(n)).length === (this.land.nearby.get(i) ?? 0))
         for (const n of around) if (this.health > 0 && this.excavate(n)) this.health--
     }
     if (this.health === 0) {

@@ -2128,3 +2128,106 @@ dialog.wild-battle.fighting {
     white-space: nowrap;
   }
 }
+.world-loading {
+  background: #102239;
+  overflow: hidden;
+}
+.world-loading > * {
+  visibility: hidden;
+}
+.world-loading::before {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  content: attr(data-loading);
+  color: #f4d599;
+  font:
+    600 clamp(15px, 1.5vw, 24px) Georgia,
+    serif;
+  letter-spacing: 0.12em;
+  background: radial-gradient(ellipse at 50% 48%, #254767, #101d31 68%);
+}
+.world-loading::after {
+  content: '';
+  position: fixed;
+  z-index: 101;
+  left: 50%;
+  top: calc(50% - 58px);
+  width: 23px;
+  height: 23px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #fbd485;
+  box-shadow: 0 0 25px #edbb6088;
+  outline: 1px solid #ffd882;
+  outline-offset: 7px;
+}
+.wild-battle header:has(.foes, .wave-clock) {
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+.wild-battle header .foes,
+.wild-battle header .wave-clock {
+  display: flex;
+  align-items: center;
+  flex: 1 1 100%;
+  gap: 6px;
+}
+.wild-battle .foes button {
+  font-size: 0.86em;
+  padding: 0.35em 0.5em;
+  min-width: 0;
+}
+.wild-battle .foes [aria-pressed='true'] {
+  border-color: #ffd180;
+  color: #ffe2a9;
+}
+.wild-battle .wave-clock {
+  color: #79dcff;
+  font-size: 14px;
+}
+.wild-battle .wave-clock span {
+  font: 700 22px/1 Georgia;
+}
+.wild-battle .wave-clock progress {
+  flex: 1;
+  margin: 0;
+  accent-color: #3abffb;
+}
+.wild-battle header .wave-clock progress::-webkit-progress-value {
+  background: #3abffb;
+}
+.wild-battle .wave-clock b {
+  min-width: 1.5em;
+  text-align: center;
+}
+@media (max-height: 480px) {
+  .wild-battle header:has(.foes, .wave-clock) {
+    padding: 0.25em 0.5em;
+    row-gap: 3px;
+  }
+  .wild-battle header .foes,
+  .wild-battle header .wave-clock {
+    grid-column: 1/-1;
+  }
+}
+
+.map-notice {
+  position: fixed;
+  left: 50%;
+  bottom: max(14%, 90px);
+  translate: -50% 0;
+  z-index: 38;
+  pointer-events: none;
+  user-select: none;
+  color: #f7edd6;
+  background: #12233aea;
+  border: 1px solid #cdaa6d88;
+  padding: 0.65em 1.2em;
+  border-radius: 1em;
+  width: max-content;
+  max-width: 85vw;
+  font-size: clamp(13px, 1vw, 18px);
+  text-align: center;
+}

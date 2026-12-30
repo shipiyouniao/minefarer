@@ -178,6 +178,26 @@ function revealStoryGround(board: StoryBoard, target: number): StoryBoard {
   return { ...board, game: { ...board.game, cells } }
 }
 
+/** Open the active scene's share of a zero clue centered on the outdoor path.
+ * Leave both the stored foothold and the player's outdoor coordinate untouched. */
+export function revealBorder(run: StoryRun, locals: readonly number[]): StoryRun {
+  if (run.phase !== 'exploring' || !locals.length) return run
+  let board = run.board
+  for (const i of locals) {
+    const cell = board.game.cells[i]
+    if (cell?.visibility === 'hidden' && !cell.mine && !board.walls.includes(i))
+      board = revealStoryGround(board, i)
+  }
+  if (board === run.board) return run
+  const safe = board.scene.teachingSafe
+  return {
+    ...run,
+    board,
+    practicedReveal:
+      run.practicedReveal || (safe !== null && board.game.cells[safe]?.visibility === 'revealed'),
+  }
+}
+
 /** Apply physical exploration, recoverable damage, teaching and explicit scene transitions. */
 export function actStory(run: StoryRun, action: StoryAction): StoryRun {
   if (action.type === 'return') {
@@ -243,7 +263,6 @@ export function actStory(run: StoryRun, action: StoryAction): StoryRun {
     )
     if (
       cell.visibility !== 'revealed' ||
-      cell.adjacent === 0 ||
       around.filter((index) => run.board.game.cells[index]!.visibility === 'flagged').length !==
         cell.adjacent ||
       !around.some((index) => run.board.game.cells[index]!.visibility === 'hidden') ||

@@ -166,11 +166,11 @@ export const enMessages: MessageCatalog = {
   'field.beastMoth':
     'At dusk the children carry empty lanterns to the ferry. When a moth settles on the wick, they have light for the walk home.',
   'field.patternStag': 'Alternates horizontal and vertical charges. Its shell opens after a miss.',
-  'field.patternFox':
-    'Follows running footsteps and pounces in a cross. A missed pounce leaves it open to double damage.',
-  'field.patternRay':
-    'Chases in a straight line. Sends waves three tiles wide, alternating between rows and columns.',
   'field.patternMoth': 'Scatters dust along diagonals. Lands when the lure lamp is lit.',
+  'field.patternRay':
+    'Chases in a straight line and hunts low-flying moths. Blue waves alternate directions every 8.5 seconds.',
+  'field.patternFox':
+    'Tracks footsteps and pounces in a cross. A miss leaves it open to double damage. It also hunts Oakshield beetles.',
   'field.loading': 'Unfolding the map…',
   'field.quickSpan':
     'Tap the dashes on the water or a gold ring across the channel to build. Tap the bridge to take it back.',

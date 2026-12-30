@@ -43,10 +43,11 @@ function sceneName(state: StoryViewState): string {
 export { storySiteName } from './story-assets.js'
 
 /** Build cell labels exclusively from public visibility, never covered mine truth. */
-function cellTemplate(state: StoryViewState, index: number): string {
+function cellTemplate(state: StoryViewState, index: number, flat: boolean): string {
   const { board, language, run } = state
   const cell = board.game.cells[index]!
   const gate = run ? storyGateTemplate(run, language, index) : null
+  if (!flat && (board.walls.includes(index) || board.scene.water?.includes(index))) return ''
   if (gate) return gate
 
   if (board.scene.water?.includes(index))
@@ -268,17 +269,19 @@ function cellTemplate(state: StoryViewState, index: number): string {
 
   const name = `${Math.floor(index / board.game.config.width) + 1}, ${(index % board.game.config.width) + 1}: ${label}`
 
-  return `<button class="story-cell ${board.scene.bridge?.includes(index) ? 'story-bridge-plank' : ''} ${covered ? 'is-covered' : 'is-open'} ${flagged ? 'is-flagged' : ''} ${triggered ? 'is-triggered' : ''} ${lit ? 'is-teaching' : ''} ${scoped ? 'is-scope' : ''} ${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? 'is-site' : ''}" ${control ? `data-story-mechanism="${index}" data-operated="${!!run?.operated.includes(index)}"` : ''} data-number="${number}" data-cell="${index}" data-story-cell="${index}" ${fieldIcon ? `data-field-icon="${fieldIcon}" data-field-title="${escapeHtml(fieldTitle)}"` : ''} ${site ? `data-story-facility="${site.destination}"` : ''} tabindex="${index === state.player ? 0 : -1}" aria-label="${escapeHtml(name)}" ${run?.phase === 'fallen' ? 'disabled' : ''}>${content}${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? `<span class="story-site-label">${label}</span>` : ''}</button>`
+  return `<button class="story-cell ${board.scene.bridge?.includes(index) ? 'story-bridge-plank' : ''} ${covered ? 'is-covered' : 'is-open'} ${flagged ? 'is-flagged' : ''} ${triggered ? 'is-triggered' : ''} ${lit ? 'is-teaching' : ''} ${scoped ? 'is-scope' : ''} ${site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate ? 'is-site' : ''}" ${control ? `data-story-mechanism="${index}" data-operated="${!!run?.operated.includes(index)}"` : ''} data-number="${number}" data-cell="${index}" data-story-cell="${index}" ${fieldIcon ? `data-field-icon="${fieldIcon}" data-field-title="${escapeHtml(fieldTitle)}"` : ''} ${site ? `data-story-facility="${site.destination}"` : ''} tabindex="${index === state.player ? 0 : -1}" aria-label="${escapeHtml(name)}" ${run?.phase === 'fallen' ? 'disabled' : ''}>${flat ? content : ''}${flat && (site || exit || entrance || quarryGate || ridgeGate || waterwayGate || portal || causewayGate || pressureGate || wreckGate || ferryGate || bastionGate) ? `<span class="story-site-label">${label}</span>` : ''}</button>`
 }
 
 /** A single movable overlay keeps the chibi traveler above cell edges and clues. */
-function sceneBoard(state: StoryViewState): string {
+function sceneBoard(state: StoryViewState, flat: boolean): string {
+  if (!flat)
+    return `<div class="story-board" role="group" aria-label="${sceneName(state)}">${state.board.game.cells.map((_, i) => cellTemplate(state, i, false)).join('')}</div>`
   const width = state.board.game.config.width
   const player = state.run ? 'player' : professionSprite(state.loadout.profession)
   const cell = state.board.game.cells[state.player]!
   const number = cell.visibility === 'revealed' && !cell.mine ? cell.adjacent : 0
 
-  return `<div class="story-board" role="group" aria-label="${sceneName(state)}" style="--columns:${width};--rows:${state.board.game.config.height}">${state.board.game.cells.map((_cell, index) => cellTemplate(state, index)).join('')}<div class="story-traveler" aria-hidden="true" data-number="${number}" data-player="${state.player}" style="--player-x:${state.player % width};--player-y:${Math.floor(state.player / width)}">${spriteImage(player)}${number ? `<span class="story-clue-badge">${number}</span>` : ''}</div></div>`
+  return `<div class="story-board" role="group" aria-label="${sceneName(state)}" style="--columns:${width};--rows:${state.board.game.config.height}">${state.board.game.cells.map((_cell, index) => cellTemplate(state, index, true)).join('')}<div class="story-traveler" aria-hidden="true" data-number="${number}" data-player="${state.player}" style="--player-x:${state.player % width};--player-y:${Math.floor(state.player / width)}">${spriteImage(player)}${number ? `<span class="story-clue-badge">${number}</span>` : ''}</div></div>`
 }
 
 /** Teach the two primary interactions in the same fixed bottom control area as other modes. */
@@ -290,7 +293,7 @@ function sceneDock(state: StoryViewState): string {
 }
 
 /** Camp services reuse the existing purchasing and loadout templates instead of duplicating them. */
-export function storyTemplate(state: StoryViewState): string {
+export function storyTemplate(state: StoryViewState, flat = true): string {
   const { language, run } = state
   const t = translations[language]
   const notice =
@@ -310,7 +313,7 @@ export function storyTemplate(state: StoryViewState): string {
   <main class="story-main" data-story-scene="${state.board.scene.id}">
     ${!state.storageAvailable ? `<p role="alert">${message(language, 'story.storage')}</p>` : ''}
     <section class="story-banner glass-panel" style="--story-hero:url('${hero}')"><div><p class="eyebrow">${run ? (run.floor < 3 ? message(language, 'story.prologue') : reed ? message(language, 'story.atlas-reedbank') : message(language, 'story.world-road')) : 'MINEFARER / CAMP'}</p><h1 data-route-heading>${sceneName(state)}</h1>${run && run.floor < 3 ? `<p>${run.floor + 1} / 3</p>` : ''}</div></section>
-    <div class="story-layout"><section class="story-stage glass-panel"><div class="story-zoom">${boardZoomTemplate(variantCopy(language).zoom)}</div><div class="board-viewport story-viewport">${sceneBoard(state)}</div>${notice ? `<p class="story-notice" role="status">${notice}</p>` : ''}</section><aside class="story-sidebar glass-panel">${pinnedStoryTasks(state)}${run ? '' : `<div class="story-loadout">${spriteImage(professionSprite(state.loadout.profession))}<h2>${professionCopy(language, state.loadout.profession).name}</h2>${titleTemplate(language, state.camp)}<p>${state.loadout.equipment.map((id) => equipmentCopy(language, id).name).join(' · ') || campLabel(language, 'empty')}</p></div>`}</aside></div>
+    <div class="story-layout"><section class="story-stage glass-panel"><div class="story-zoom">${boardZoomTemplate(variantCopy(language).zoom)}</div><div class="board-viewport story-viewport">${sceneBoard(state, flat)}</div>${notice ? `<p class="story-notice" role="status">${notice}</p>` : ''}</section><aside class="story-sidebar glass-panel">${pinnedStoryTasks(state)}${run ? '' : `<div class="story-loadout">${spriteImage(professionSprite(state.loadout.profession))}<h2>${professionCopy(language, state.loadout.profession).name}</h2>${titleTemplate(language, state.camp)}<p>${state.loadout.equipment.map((id) => equipmentCopy(language, id).name).join(' · ') || campLabel(language, 'empty')}</p></div>`}</aside></div>
   </main>${storyDialogueTemplate(state)}${storyQuestPanel(state)}${sceneDock(state)}${state.service ? `<dialog class="camp-facility"><button class="facility-close" data-story-action="back" aria-label="${t.close}">×</button><div class="story-service">${campTemplate(language, state.camp, state.loadout.profession, state.loadout.equipment, state.service)}</div></dialog>` : ''}`
 }
 

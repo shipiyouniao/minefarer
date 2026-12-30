@@ -25,7 +25,7 @@ export function miniature(d) {
     m.position.set(x, y, z)
     m.scale.set(w, h, b)
     m.castShadow = true
-    m.userData.home = d.home
+    m.userData.animal = d.id
     body.add(m)
     return m
   }
@@ -118,19 +118,47 @@ export class Wildlife {
     this.current = null
   }
   sync(animals) {
-    for (const m of this.models.values()) m.root.visible = false
-    for (const d of animals) {
-      if (!this.models.has(d.home)) {
-        const m = miniature(d)
-        this.models.set(d.home, m)
-        this.scene.scene.add(m.root)
+    const now = performance.now()
+    const ids = new Set(animals.map((d) => d.id))
+    for (const [id, m] of this.models)
+      if (!ids.has(id)) {
+        m.root.visible = false
+        m.travel = null
       }
-      const m = this.models.get(d.home)
-      const t = this.scene.view.tiles[d.home]
-      m.root.position.set(t.x, terrainHeight(t), t.z)
+    for (const d of animals) {
+      if (!this.models.has(d.id)) {
+        const model = miniature(d)
+        model.root.visible = false
+        this.models.set(d.id, model)
+        this.scene.scene.add(model.root)
+      }
+      const m = this.models.get(d.id)
+      const t = this.scene.view.tiles[d.position]
+      if (!t) {
+        m.root.visible = false
+        continue
+      }
+      const end = new T.Vector3(t.x, terrainHeight(t), t.z)
+      if (!m.root.visible || m.root.position.distanceTo(end) > 1.55 || this.scene.reduced) {
+        m.travel = null
+        m.root.position.copy(end)
+      } else if (m.cell !== d.position) {
+        m.travel = {
+          from: m.root.position.clone(),
+          to: end,
+          start: now,
+          duration: d.activity === 'escape' ? 320 : d.activity === 'stalk' ? 465 : 810,
+        }
+        m.root.rotation.y = Math.atan2(t.x - m.root.position.x, t.z - m.root.position.z)
+      }
+      m.hp = d.hp
+      m.cell = d.position
+      m.activity = d.activity
       m.root.visible = true
-      m.root.rotation.y = -0.42
+      m.pulse.visible = false
     }
+    this.scene.dirty = true
+    this.scene.renderer.shadowMap.needsUpdate = true
   }
   /** Reuse the model and turntable in the journal without moving the live animal. */
   preview(beast) {
@@ -142,7 +170,7 @@ export class Wildlife {
     }
     s.hero.visible = !beast
     if (!beast) return
-    const m = (this.specimen = miniature({ beast, home: -1 }))
+    const m = (this.specimen = miniature({ beast, id: -1 }))
     m.root.position.copy(s.hero.position)
     m.root.scale.setScalar(1.21)
     m.root.rotation.y = s.portrait.yaw + 0.46
@@ -152,14 +180,12 @@ export class Wildlife {
     const bodies = []
     for (const m of this.models.values()) if (m.root.visible) bodies.push(m.body)
     const hit = ray.intersectObjects(bodies, true)[0]
-    if (hit)
-      return {
-        distance: hit.distance,
-        home:
-          this.current?.den.home === hit.object.userData.home
-            ? this.current.route.at(-1)
-            : hit.object.userData.home,
-      }
+    if (!hit) return
+    const id = hit.object.userData.animal
+    return {
+      distance: hit.distance,
+      cell: this.current?.animal.id === id ? this.current.route.at(-1) : this.models.get(id).cell,
+    }
   }
   show(state) {
     const s = this.scene,
@@ -169,7 +195,7 @@ export class Wildlife {
       s.panKeys.clear()
     }
     if (!state && this.current) {
-      const m = this.models.get(this.current.den.home)
+      const m = this.models.get(this.current.animal.id)
       m.pulse.visible = false
       m.pulse.scale.setScalar(1)
       m.body.scale.setScalar(1)
@@ -189,16 +215,50 @@ export class Wildlife {
       c = this.current
     for (const [home, m] of this.models) {
       if (!m.root.visible) continue
+      if (m.travel) {
+        const p = Math.max(0, Math.min(1, (now - m.travel.start) / m.travel.duration))
+        m.root.position.lerpVectors(m.travel.from, m.travel.to, p * p * (3 - 2 * p))
+        if (m.kind !== 'moth' && m.kind !== 'ray')
+          m.root.position.y += 0.074 * Math.abs(Math.sin(3 * Math.PI * p))
+        if (p >= 1) {
+          m.travel = null
+          s.renderer.shadowMap.needsUpdate = true
+        }
+        s.dirty = true
+      }
       const f = t * 4 + home
       m.body.position.y = (m.kind === 'moth' || m.kind === 'ray' ? 0.093 : 0.019) * Math.sin(f)
-      m.body.rotation.x = Math.sin(f * 0.61) * 0.046
+      m.body.rotation.x =
+        (m.activity === 'graze' || m.activity === 'feed' ? 0.36 + 0.16 * Math.sin(f) : 0) +
+        Math.sin(f * 0.61) * 0.046
+      const enemy = s.view.world.hunt?.opponents.find((f) => f.square === m.cell)
+      if (enemy) {
+        m.pulse.visible = true
+        m.pulse.material.color.set(
+          enemy.exposed
+            ? '#72eabc'
+            : enemy.square === s.view.world.hunt.enemy
+              ? '#ffcd54'
+              : '#f08a5c',
+        )
+        const aim = s.view.tiles[enemy.aim]
+        if (aim)
+          m.root.rotation.y = Math.atan2(aim.x - m.root.position.x, aim.z - m.root.position.z)
+      }
       for (const [i, w] of m.wings.entries()) {
         if (m.kind === 'moth') w.rotation.y = (i === 0 ? -1 : 1) * (0.35 + 0.45 * Math.cos(f * 2))
         else w.rotation.z = (i === 0 ? -1 : 1) * (0.21 + 0.23 * Math.cos(f))
       }
     }
     if (!c) return
-    const m = this.models.get(c.den.home)
+    const m = this.models.get(c.animal.id)
+    if (!m?.root.visible) {
+      if (this.fx) {
+        s.dirty = true
+        if (now - this.fx.start > 440) this.fx = null
+      }
+      return
+    }
     const last = s.view.tiles[c.route.at(-1)],
       p = s.hero.position
     const u = s.reduced ? 1 : T.MathUtils.clamp((now - this.start) / 420, 0, 1)
@@ -218,8 +278,11 @@ export class Wildlife {
       this.awaitingShadow = false
     }
     const hunt = s.view.world.hunt
-    m.root.visible = hunt?.hp !== 0
-    m.pulse.material.color.set(hunt?.exposed ? '#62ebc9' : '#ffbb53')
+    m.root.visible = m.root.visible && hunt?.hp !== 0
+    const foe = hunt?.opponents.find((f) => f.square === c.route.at(-1))
+    m.pulse.material.color.set(
+      foe?.exposed ? '#62ebc9' : !hunt || hunt.enemy === foe?.square ? '#ffbb53' : '#f08a5c',
+    )
     m.pulse.visible = true
     if (this.fx) {
       const f = Math.min(1, (now - this.fx.start) / 440)

@@ -152,9 +152,10 @@ export const zhMessages: MessageCatalog = {
   'field.beastRay': '船家把它背上的黄斑叫作碎金。退潮时，一道道金光会逆着水流往上游去。',
   'field.beastMoth': '一到傍晚，渡口的孩子就提着空灯笼去等它。等它歇在灯芯上，回家的路就亮了。',
   'field.patternStag': '横冲与纵冲交替。扑空时甲壳会张开。',
-  'field.patternFox': '追赶连续的脚步声，猛扑落点及四邻。扑空后受到双倍伤害。',
-  'field.patternRay': '沿直线追击。掀起三格宽的浪，横竖交替。',
   'field.patternMoth': '沿对角线撒下鳞粉。引蛾灯亮起后才会落地。',
+  'field.patternRay': '沿直线追击，也会扑向贴水飞过的月灯蛾。蓝色浪线每 8.5 秒横竖交替一次。',
+  'field.patternFox':
+    '循着脚步声扑向目标，连同四邻一起攻击。扑空时受到双倍伤害。橡盔甲虫是它的猎物。',
   'field.loading': '正在铺开地图…',
   'field.quickSpan': '点水面上的短线，或点对岸的金圈架桥。站稳后点桥板，就能把它收回来。',
   'field.spanHelp': '短板跨两格，长板跨四格。点金圈就能架桥。收桥时，先走到想停留的那一岸。',

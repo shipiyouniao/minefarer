@@ -43,5 +43,48 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
     return null
   const flags = new Set(flagged)
   if (triggered.some((i) => !flags.has(i)) || revealed.some((i) => flags.has(i))) return null
-  return { position, revealed, flagged, triggered, opened, lights, winches, health }
+  const wildlife = raw.child('wildlife')
+  const clock = wildlife?.number('clock') ?? 0
+  const members: [number, number, number, number, number][] = []
+  for (const row of wildlife?.array('members')?.slice(0, 96) ?? []) {
+    if (
+      !Array.isArray(row) ||
+      row.length !== 5 ||
+      !row.every((x) => typeof x === 'number' && Number.isSafeInteger(x))
+    )
+      continue
+    const [id, cell, hp, rest, heading] = row
+    if (
+      typeof id !== 'number' ||
+      typeof cell !== 'number' ||
+      typeof hp !== 'number' ||
+      typeof rest !== 'number' ||
+      typeof heading !== 'number'
+    )
+      continue
+    if (
+      id < 1 ||
+      id > 9999 ||
+      (!valid(cell) && cell !== -1) ||
+      hp < 0 ||
+      hp > 999 ||
+      rest < 0 ||
+      rest > 300 ||
+      heading < 0 ||
+      heading > 3
+    )
+      continue
+    members.push([id, cell, hp, rest, heading])
+  }
+  return {
+    position,
+    revealed,
+    flagged,
+    triggered,
+    opened,
+    lights,
+    winches,
+    health,
+    ...(wildlife ? { wildlife: { clock: valid(clock) ? clock : 0, members } } : {}),
+  }
 }

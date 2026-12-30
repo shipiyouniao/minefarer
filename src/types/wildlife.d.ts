@@ -1,15 +1,34 @@
 import type { PlaceId } from './countryside.js'
-
 export type Beast = 'fox' | 'stag' | 'ray' | 'moth'
-export interface Den {
-  readonly area: PlaceId
-  readonly home: number
+export interface Species {
+  readonly id: number
   readonly beast: Beast
   readonly level: number
+  readonly area: PlaceId
+}
+export type Behavior = 'wander' | 'graze' | 'escape' | 'stalk' | 'feed' | 'glide' | 'fight'
+export interface Animal extends Species {
+  readonly name?: string
+  position: number
+  hp: number
+  rest: number
+  heading: number
+  activity: Behavior
 }
 export interface Contact {
-  readonly den: Den
+  readonly animal: Animal
   readonly route: readonly number[]
+}
+export interface PopulationMemory {
+  readonly clock: number
+  readonly members: readonly (readonly [number, number, number, number, number])[]
+}
+export interface Opponent {
+  readonly animal: Animal
+  readonly square: number
+  exposed: boolean
+  forecast: number[]
+  aim: number
 }
 export interface WildPlan {
   readonly action: 'step' | 'open' | 'flag' | 'chord' | 'attack' | 'end'
@@ -20,6 +39,7 @@ export interface WildPlan {
 export type WildBlock =
   'points' | 'approach' | 'range' | 'shell' | 'glow' | 'flags' | 'spent' | 'over'
 export interface WildProjection {
+  readonly opponents: readonly { square: number; exposed: boolean; aim: number }[]
   readonly enemy: number
   readonly exposed: boolean
   readonly hp: number

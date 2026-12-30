@@ -51,6 +51,13 @@ export function createField(hooks, initial) {
     const names = (scene.visibleTiles ?? scene.view.tiles).filter(
       (t) => t.title && t.station == null,
     )
+    if (scene.view.world)
+      for (const a of scene.view.world.animals) {
+        const model = scene.combat.models.get(a.id)
+        if (!model?.root.visible) continue
+        const p = model.root.position
+        names.push({ i: a.position, title: a.name, x: p.x, z: p.z })
+      }
     // The world fills the viewport. Skip both drawing and picking labels behind its controls.
     const hud =
       scene.view.world && names.length
@@ -68,8 +75,9 @@ export function createField(hooks, initial) {
     const occupied = []
     for (const tile of names) {
       if (
-        tile.i === scene.view.player ||
-        scene.motion ||
+        !tile.title ||
+        (!scene.view.world && tile.i === scene.view.player) ||
+        (scene.motion && !scene.view.world) ||
         (tile.i === scene.view.lesson && tile.icon === 'exit')
       )
         continue
@@ -78,8 +86,8 @@ export function createField(hooks, initial) {
         terrainHeight(tile) +
           (tile.plot?.shop && tile.i === tile.plot.shop.door
             ? 2.45
-            : tile.icon === 'treasure'
-              ? 0.66
+            : tile.icon === 'treasure' || tile.icon === 'waypost'
+              ? 0.71
               : 1.41),
         tile.z,
       )
@@ -331,6 +339,12 @@ export function createField(hooks, initial) {
     },
     turnPortrait(direction) {
       if (scene.portrait) scene.orbit(direction * 78, 0)
+    },
+    populate(animals) {
+      if (!scene.view.world) return
+      scene.view = { ...scene.view, world: { ...scene.view.world, animals } }
+      scene.combat.sync(animals)
+      scene.dirty = true
     },
     clash(state) {
       reset()

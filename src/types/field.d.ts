@@ -4,15 +4,16 @@ export interface FieldTile {
   readonly x: number
   readonly z: number
   readonly kind: 'open' | 'closed' | 'flag' | 'rock' | 'water' | 'bridge'
+  readonly heading?: number
   readonly number: number
   readonly mark?: string
   readonly icon?: string
-  readonly den?: import('./wildlife.js').Den
   readonly tip?: string
   readonly label?: string
   readonly title?: string
   readonly bridge?: { readonly vertical: boolean }
   readonly footing?: boolean
+  readonly overlap?: boolean
   readonly danger?: boolean
   readonly loose?: number
   readonly track?: readonly number[]
@@ -51,7 +52,7 @@ export interface FieldWorld {
   readonly hunt?: import('./wildlife.js').WildProjection
   readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
   readonly interior: number | null
-  readonly animals: readonly import('./wildlife.js').Den[]
+  readonly animals: readonly import('./wildlife.js').Animal[]
   readonly worn: readonly string[]
   readonly targets: readonly Objective[]
   readonly visible: Uint8Array
@@ -147,6 +148,7 @@ export interface Field {
     beast?: import('./wildlife.js').Beast,
   ): void
   turnPortrait(direction: number): void
+  populate(animals: readonly import('./wildlife.js').Animal[]): void
   clash(state: import('./wildlife.js').Contact | null): void
   face(action: 'follow' | 'top' | 'in' | 'out'): void
   pan(key: string, held: boolean): void
