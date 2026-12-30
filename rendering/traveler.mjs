@@ -313,7 +313,7 @@ export function traveler() {
   oval(body, bronze, 0, 0.653, 0.353, 0.067, 0.067, 0.032)
   rim(body, brass, 0, 0.653, 0.377, 0.052, 0.009)
   oval(body, brass, 0, 0.653, 0.376, 0.048, 0.048, 0.026)
-  function pose(now, speed, moving, tilt, reduced, climbing = false) {
+  function pose(now, speed, moving, tilt, reduced, climbing = false, cue = null) {
     const t = reduced ? 0 : now * 0.001
     body.position.y = moving ? 0.044 * Math.abs(speed) : 0.0045 * Math.sin(t * 2.8)
     body.rotation.z = moving ? 0.043 * speed : 0
@@ -329,6 +329,26 @@ export function traveler() {
       leg.position.y = 0.309 + Math.max(0, s * speed) * 0.029
       arm.rotation.x = climbing ? -2.09 + s * 0.54 * speed : s * 0.226 * speed
       if (climbing) leg.position.y += 0.11 + speed * s * 0.09
+    }
+    if (cue && !reduced && !moving) {
+      const phase = Math.min(1, Math.max(0, (now - cue.start) / 970))
+      const lift = Math.sin(phase * Math.PI)
+      const speak = cue.cast === 'player'
+      const gesture = speak ? cue.gesture : 'listen'
+      head.rotation.y += lift * (speak ? 0.27 : -0.42)
+      head.rotation.x +=
+        gesture === 'wake'
+          ? 0.78 * (1 - phase)
+          : lift * (gesture === 'nod' ? 0.39 : gesture === 'point' ? -0.17 : 0.15)
+      body.rotation.z += lift * (gesture === 'steady' ? -0.13 : 0.065)
+      body.position.y -= gesture === 'wake' ? 0.234 * (1 - phase) : 0
+      for (const { arm, s } of limbs) {
+        if (gesture === 'offer') arm.rotation.x -= lift * 1.52
+        else if (s === 1 && gesture === 'point') arm.rotation.x -= lift * 1.95
+        else if (s === 1 && gesture === 'greet')
+          arm.rotation.x -= lift * (2.45 + 0.41 * Math.sin(phase * 19))
+        else if (s === -1 && gesture === 'wake') arm.rotation.x -= lift * 1.32
+      }
     }
   }
   // A sheathed blade and shoulder guards move with the traveler. Their meshes are built once.

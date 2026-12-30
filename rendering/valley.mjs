@@ -1515,7 +1515,15 @@ export class Valley {
       hero.position.y = this.surface(this.view.tiles[this.view.player], now)
     this.shadow.position.set(hero.position.x, hero.position.y + 0.017, hero.position.z)
     const tilt = this.portrait ? 0.042 : clamp((this.pitch - 8) * 0.54, 0, 29) * rad
-    this.pose(now, speed, !!this.motion && !this.portrait, tilt, this.reduced, this.climbing)
+    this.pose(
+      now,
+      speed,
+      !!this.motion && !this.portrait,
+      tilt,
+      this.reduced,
+      this.climbing,
+      this.portrait ? null : this.dramaticCue,
+    )
   }
   frame(now) {
     this.frameHandle = requestAnimationFrame(this.frame)

@@ -1,3 +1,6 @@
+import { lastCart } from '../game/post-cart.js'
+import { TOMA_CAMP_CELL } from '../game/rail-story.js'
+import { buildings } from '../game/towns.js'
 import type { Objective } from '../types/field.js'
 import type { StoryTask, StoryViewState } from '../types/story.js'
 import type { Passage } from '../types/countryside.js'
@@ -70,6 +73,20 @@ export function bearings(
 ): Objective[] {
   const list: Objective[] = []
   const p = state.progress
+  if (lastCart(p) && state.board.scene.id === 'camp') {
+    const letter = p.hero?.letter
+    if (letter === 'letter') {
+      for (const shop of buildings) {
+        if (shop.trade === 'post' || shop.trade === 'kitchen')
+          list.push({ i: shop.door, main: false, name: message(state.language, 'field.lastTrain') })
+      }
+    } else if (!letter || letter === 'returned')
+      list.push({
+        i: globalCell(state.board.scene, TOMA_CAMP_CELL),
+        main: false,
+        name: message(state.language, 'rail.toma'),
+      })
+  }
   for (const id of orderedStoryTasks(p)) {
     if (p.completed.includes(id) || !p.pinned?.includes(id)) continue
     let cell = targetCell(state, id, land)

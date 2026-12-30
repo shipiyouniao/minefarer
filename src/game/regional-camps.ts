@@ -85,6 +85,6 @@ export function campResidents(progress: StoryProgress, hasNia: boolean): readonl
   return [
     51,
     ...(hasNia ? [camp.nia] : []),
-    ...(progress.facts?.includes('toma-rescued') && camp.toma !== null ? [camp.toma] : []),
+    ...(progress.hero?.letter!=='mail'&&progress.facts?.includes('toma-rescued') && camp.toma !== null ? [camp.toma] : []),
   ]
 }

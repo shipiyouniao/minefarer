@@ -128,7 +128,7 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
     !run &&
     camp.id === 'camp' &&
     index === TOMA_CAMP_CELL &&
-    state.progress.facts?.includes('toma-rescued')
+    state.progress.hero?.letter!=='mail'&&state.progress.facts?.includes('toma-rescued')
   ) {
     label = message(language, 'rail.toma')
     content = tomaImage()

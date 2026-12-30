@@ -2296,3 +2296,31 @@ dialog.wild-battle.fighting {
     text-align: center;
   }
 }
+
+.cart-choice section strong {
+  display: block;
+  color: #ffce75;
+  font-weight: 700;
+  margin-top: 1em;
+  font-size: 0.9em;
+}
+.cart-choice footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+.cart-choice footer button {
+  padding: 0.65em 1em;
+  min-height: 44px;
+  border-radius: 0.68em;
+  line-height: 1.35;
+}
+.cart-choice footer button[value='back'] {
+  color: inherit;
+  background: #688ab732;
+  border: 1px solid #7994ac66;
+}
+.cart-choice p {
+  line-height: 1.84;
+}

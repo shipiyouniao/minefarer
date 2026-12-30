@@ -9,6 +9,7 @@ export function dialogueTerms(language: Language): readonly DialogueTerm[] {
       message(language, 'signal.nia'),
       message(language, 'signal.lumi'),
       message(language, 'rail.toma'),
+      message(language,'field.boatshopNPC'),
       message(language, 'signal.guardian'),
       message(language, 'keelcrab.name'),
     ].map((text) => ({ text, kind: 'person' as const })),

@@ -356,6 +356,7 @@ export class WorldView extends Valley {
     const pending = this.stream.pending
     if (this.stream.update(this.camera, this.focus)) {
       this.combat?.sync(this.view.world.animals)
+      this.residents?.tick(0)
       this.visibleTiles = [...this.stream.visible].flatMap((k) => this.stream.cache.get(k).tiles)
       this.labelsInView = this.visibleTiles.filter((t) => t.title && t.station == null)
       this.renderer.shadowMap.needsUpdate = true

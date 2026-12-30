@@ -27,6 +27,35 @@ export function createField(hooks, initial) {
   const scene = initial.world
     ? new Journey(canvas, labels, initial, redraw)
     : new Valley(canvas, labels, redraw)
+  let cue = null
+  const cues = new MutationObserver(() => {
+    const line = element.closest('#app')?.querySelector('dialog.dialogue-bar[open]')
+    if (
+      line === cue &&
+      line &&
+      line.dataset.cast === scene.dramaticCue?.cast &&
+      line.dataset.line === scene.dramaticCue?.line &&
+      line.dataset.gesture === scene.dramaticCue?.gesture
+    )
+      return
+    cue = line
+    scene.dramaticCue = line
+      ? {
+          cast: line.dataset.cast,
+          line: line.dataset.line,
+          gesture: line.dataset.gesture,
+          start: performance.now(),
+        }
+      : null
+    scene.dirty = true
+  })
+  const app = document.querySelector('#app')
+  if (app)
+    cues.observe(app, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'data-cast', 'data-gesture', 'data-line'],
+    })
   scene.inputBlocked = () => !!scene.view?.world && hooks.blocked()
   const follow = scene.followCenter.bind(scene)
   scene.followCenter = () => {
@@ -372,6 +401,8 @@ export function createField(hooks, initial) {
       if (!scene.view.world) return
       reset()
       if (slot && !scene.portrait) {
+        scene.residents?.hide()
+        if (scene.guide) scene.guide.root.visible = false
         scene.previewIn(slot)
         for (const model of scene.combat.models.values()) model.root.visible = false
       } else if (!slot && scene.portrait) {
@@ -450,6 +481,7 @@ export function createField(hooks, initial) {
       events.abort()
       reset()
       finish?.()
+      cues.disconnect()
       scene.dispose()
       element.remove()
     },

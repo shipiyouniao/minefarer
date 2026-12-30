@@ -116,7 +116,7 @@ dialog {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-dialog::backdrop {
+dialog:not(.dialogue-bar)::backdrop {
   background: #131d36a1;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
