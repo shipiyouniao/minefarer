@@ -967,9 +967,18 @@ export class StoryApp implements MountedGame {
     if (!earned && !shop && a.action === 'walk' && !this.root.querySelector('dialog[open]')) {
       const contact = den ? { den, route: [den.home] } : this.world.hunt(a.path.length - 1)
       if (contact)
-        fightWild(this.root, this.language, contact, this.session, this.field, this.sounds, () => {
-          if (!this.listeners.signal.aborted) this.render()
-        })
+        fightWild(
+          this.root,
+          this.language,
+          contact,
+          this.session,
+          this.field,
+          this.sounds,
+          this.listeners.signal,
+          () => {
+            if (!this.listeners.signal.aborted) this.render()
+          },
+        )
     }
     if (earned)
       this.questReveal(

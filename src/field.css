@@ -1210,13 +1210,13 @@
   ) {
   visibility: hidden;
 }
-.in-field .wild-battle progress::-webkit-progress-bar {
+.wild-battle progress::-webkit-progress-bar {
   background: #0c1a2b;
 }
-.in-field .wild-battle progress::-webkit-progress-value {
+.wild-battle progress::-webkit-progress-value {
   background: #fa9278;
 }
-.in-field .wild-battle header div + div progress::-webkit-progress-value {
+.wild-battle header div + div progress::-webkit-progress-value {
   background: #52ccc2;
 }
 .wild-track:not(:focus-visible) {
@@ -1244,7 +1244,7 @@
   color: #fd995c;
   margin-right: 0.5em;
 }
-.in-field dialog.wild-battle {
+dialog.wild-battle {
   position: fixed;
   inset: auto 0 max(12px, env(safe-area-inset-bottom));
   width: min(690px, 95vw);
@@ -1306,7 +1306,7 @@
   color: #f6cc86;
   font-size: 0.92em;
 }
-.in-field .wild-battle button {
+.wild-battle button {
   border-radius: 10px;
   background: #294767;
   border: 1px solid #54718b;
@@ -1317,20 +1317,20 @@
   font-weight: 650;
   cursor: pointer;
 }
-.in-field .wild-battle button:first-child {
+.wild-battle footer button:first-child {
   background: #f1c372;
   color: #162236;
   border-color: #ffde9e;
 }
-.in-field .wild-battle button:last-child:not(:first-child) {
+.wild-battle footer button:last-child:not(:first-child) {
   background: transparent;
   flex: 0.72;
   color: #bcd0df;
 }
-.in-field .wild-battle button:hover {
+.wild-battle button:hover {
   filter: brightness(1.2);
 }
-.in-field .wild-battle button:disabled {
+.wild-battle button:disabled {
   opacity: 0.48;
   cursor: default;
 }
@@ -1340,7 +1340,7 @@
     right: 8px;
     font-size: 12px;
   }
-  .in-field .wild-battle footer {
+  .wild-battle footer {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1356,11 +1356,153 @@
   .wild-battle section {
     padding: 0.45em 0;
   }
-  .in-field .wild-battle button {
+  .wild-battle button {
     padding: 0.4em;
   }
 }
 
+dialog.wild-battle.fighting {
+  inset: 0;
+  margin: auto;
+  width: min(920px, 98vw);
+  height: min(960px, 97dvh);
+  max-height: 97dvh;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: clamp(8px, 1.7vmin, 18px);
+  overflow: hidden;
+}
+.wild-battle.fighting::backdrop {
+  background: #041329b8;
+  backdrop-filter: blur(6px);
+}
+.wild-battle.fighting section {
+  padding: 0 4px;
+  line-height: 1.35;
+}
+.wild-battle.fighting .wild-points {
+  color: #ffd381;
+  flex: 0 0 auto;
+  align-self: center;
+  font-size: 0.94em;
+  text-align: right;
+}
+.wild-battle.fighting .wild-points b {
+  float: none;
+  display: inline;
+}
+.wild-battle details {
+  font-size: 0.92em;
+  color: #abcde5;
+}
+.wild-battle summary {
+  cursor: pointer;
+  width: max-content;
+}
+.wild-battle details p {
+  margin: 0.15em 0;
+  color: #fff2cf;
+}
+.wild-battle.fighting footer {
+  display: flex;
+  gap: 6px;
+}
+.wild-battle.fighting footer button {
+  padding: 0.68em 0.3em;
+  line-height: 1.15;
+}
+.wild-battle.fighting footer button:first-child {
+  flex: 1.4;
+}
+.wild-battle.fighting footer button[aria-pressed='true'] {
+  background: #8e402b;
+  color: #fff3c1;
+}
+.wild-battle.fighting footer button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.wild-ground:not([hidden]) {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #132338;
+  container-type: size;
+}
+.wild-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--side), 1fr);
+  grid-template-rows: repeat(var(--side), 1fr);
+  width: min(98cqw, 98cqh);
+  aspect-ratio: 1;
+  gap: 2px;
+}
+.wild-ground.rendered .wild-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.wild-battle .wild-grid button {
+  border-radius: 4px;
+  line-height: 1;
+  padding: 0;
+  font-weight: bold;
+  color: #1e3550;
+  background: #ffecbf;
+  border: 1px solid transparent;
+}
+.wild-battle .wild-grid .flag,
+.wild-battle .wild-grid .closed {
+  color: #ffe6bf;
+  background: #324964;
+}
+.wild-battle .wild-grid .edge {
+  border-color: #7ccee8;
+}
+.wild-battle .wild-grid .danger {
+  background-image: repeating-linear-gradient(60deg, transparent 0 4px, #ec494777 4px 8px);
+}
+@media (max-width: 540px) {
+  .wild-battle.fighting footer button {
+    font-size: 12px;
+    min-height: 40px;
+  }
+}
+@media (max-height: 510px) and (min-width: 540px) {
+  dialog.wild-battle.fighting {
+    grid-template: auto auto 1fr auto / 1.7fr 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .wild-battle.fighting .wild-ground {
+    grid-column: 1;
+    grid-row: 1/-1;
+  }
+  .wild-battle.fighting header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .wild-battle.fighting header div {
+    font-size: 11px;
+  }
+  .wild-battle.fighting .wild-points {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+  }
+  .wild-battle.fighting footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .wild-battle.fighting section {
+    overflow: auto;
+    align-content: start;
+  }
+}
 /* A level fills the board panel. Its DOM grid remains the keyboard and screen reader surface. */
 .stage-loading .variant-board-panel::after {
   content: attr(data-loading);

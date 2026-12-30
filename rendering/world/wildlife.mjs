@@ -11,7 +11,7 @@ function paint(color) {
 }
 
 /** Tiny woodland and wetland dioramas. Local +Z points toward the traveler. */
-function miniature(d) {
+export function miniature(d) {
   const root = new T.Group(),
     body = new T.Group(),
     wings = []
@@ -150,7 +150,7 @@ export class Wildlife {
       s.panKeys.clear()
     }
     if (!state && this.current) {
-      const m = this.models.get(this.current.home)
+      const m = this.models.get(this.current.den.home)
       m.pulse.visible = false
       m.body.scale.setScalar(1)
       m.body.rotation.z = 0
@@ -179,7 +179,7 @@ export class Wildlife {
       }
     }
     if (!c) return
-    const m = this.models.get(c.home)
+    const m = this.models.get(c.den.home)
     const last = s.view.tiles[c.route.at(-1)],
       p = s.hero.position
     const u = s.reduced ? 1 : T.MathUtils.clamp((now - this.start) / 420, 0, 1)
@@ -189,28 +189,17 @@ export class Wildlife {
     const dir = Math.atan2(last.x - p.x, last.z - p.z)
     s.hero.rotation.y = dir - 0.42
     m.root.rotation.y = dir + Math.PI + 0.52
-    const progress = s.reduced ? 1 : T.MathUtils.clamp((now - this.tick) / 440, 0, 1)
-    const phase = Math.sin(Math.PI * progress),
-      hop = c.taken ? 0.29 : c.dealt ? -0.17 : 0
     m.root.position.set(
-      T.MathUtils.lerp(a.x, b.x, q % 1) - Math.sin(dir) * phase * hop,
-      terrainHeight(last) + 0.12 * phase,
-      T.MathUtils.lerp(a.z, b.z, q % 1) - Math.cos(dir) * phase * hop,
+      T.MathUtils.lerp(a.x, b.x, q % 1),
+      terrainHeight(last) + 0.12 * Math.sin(u * Math.PI),
+      T.MathUtils.lerp(a.z, b.z, q % 1),
     )
-    m.body.rotation.z = c.tell === 'winded' ? 0.49 : c.tell === 'charge' ? -0.16 : 0
-    m.body.scale.setScalar(c.won ? Math.max(0.001, 1 - progress) : 1)
-    // The sun uses a cached shadow map. Refresh once at the final pose after a chase or win.
-    if (this.awaitingShadow && u === 1 && progress === 1) {
+    if (this.awaitingShadow && u === 1) {
       s.renderer.shadowMap.needsUpdate = true
       this.awaitingShadow = false
     }
-    m.pulse.visible = !c.won || progress < 1
-    m.pulse.material.color.set(
-      c.won ? '#ffd253' : c.taken ? '#f7341e' : c.tell === 'winded' ? '#70fcff' : '#faad32',
-    )
-    m.pulse.material.opacity = 0.74 - 0.32 * phase
-    m.pulse.scale.setScalar(0.89 + phase * 0.51)
-    if (u < 1 || progress < 1) s.dirty = true
+    m.pulse.visible = true
+    if (u < 1) s.dirty = true
   }
   frame() {
     const s = this.scene,

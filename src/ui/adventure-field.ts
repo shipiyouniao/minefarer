@@ -1,7 +1,7 @@
 import { WorldChart } from './world-chart.js'
 import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
-import type { Field, FieldFrame } from '../types/field.js'
+import type { Field, FieldFrame, FieldSettings } from '../types/field.js'
 import type { SoundEffects } from '../types/audio.js'
 import { FieldPreferences } from './field-settings.js'
 
@@ -316,8 +316,23 @@ export class AdventureField {
     this.view?.turnPortrait(direction)
   }
 
+  /** Reuse the campaign renderer, controls and public tile projection for a short hunt. */
+  async huntingGround(
+    hooks: import('../types/field.js').FieldHooks,
+    frame: FieldFrame,
+  ): Promise<Field | null> {
+    if (!this.active) return null
+    const { createField } = await import('@minefarer/field')
+    if (this.events.signal.aborted) return null
+    return createField(hooks, frame)
+  }
+  /** Keep camera gestures consistent with the player's current choices. */
+  get controls(): FieldSettings {
+    return this.preferences.settings
+  }
+
   /** Temp battle framing never mutates the exploration camera preferences. */
-  clash(state: import('../types/wildlife.js').Clash | null): void {
+  clash(state: import('../types/wildlife.js').Contact | null): void {
     this.view?.clash(state)
   }
 
