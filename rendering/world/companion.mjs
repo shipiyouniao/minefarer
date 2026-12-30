@@ -62,6 +62,37 @@ export function companion(coat = '#257964') {
 /** Mark a physically reachable escape square. Only the player's own input can move the player. */
 export function lead(scene, now) {
   const path = scene.view.world?.guidePath
+  const cue = scene.dramaticCue
+  if (
+    cue &&
+    !scene.motion &&
+    !scene.reduced &&
+    !scene.view.world?.hunt &&
+    ['awakening', 'trail', 'approach', 'north-road'].includes(scene.view.world.region)
+  ) {
+    if (!scene.guide) {
+      scene.guide = companion()
+      scene.scene.add(scene.guide.root)
+    }
+    const g = scene.guide
+    const player = scene.view.player
+    const target = [1, -1, scene.view.width, -scene.view.width]
+      .map((n) => scene.view.tiles[player + n])
+      .find((t) => t?.kind === 'open' && !t.icon && !t.number)
+    if (target) {
+      const u = clamp((now - cue.start) / 650, 0, 1)
+      const wave = cue.cast === 'lumi' && u < 1
+      g.root.visible = true
+      g.root.position.set(target.x, terrainHeight(target), target.z)
+      const hero = scene.hero
+      g.root.rotation.y = Math.atan2(hero.position.x - target.x, hero.position.z - target.z)
+      hero.rotation.y = g.root.rotation.y + Math.PI
+      g.pose(now, false, wave)
+      g.head.rotation.x = wave ? 0.25 * Math.sin(u * 7) : 0
+      g.path = null
+      return
+    }
+  }
   if (!path?.length) {
     if (scene.guide) scene.guide.root.visible = false
     return

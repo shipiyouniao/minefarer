@@ -6,7 +6,10 @@ export interface Gear {
   readonly bonus: number
   readonly cost: number
 }
+export type Dispatch = 'letter' | 'returned' | 'mail' | 'supper'
+export type Letter = Dispatch | 'missed' | 'late' | 'slept'
 export interface Adventurer {
+  readonly letter?: Letter
   readonly house?: import('./town.js').House
   readonly bestiary?: readonly number[]
   readonly combatXP: number

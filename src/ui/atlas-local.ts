@@ -1,3 +1,4 @@
+import { tomaAtCamp } from '../game/post-cart.js'
 import { raftImage } from './pressure-view.js'
 import { spriteImage } from './dungeon-sprites.js'
 import { campaignProgress } from '../game/campaign-catalog.js'
@@ -70,10 +71,7 @@ export function atlasLocal(state: StoryViewState, scene: number, current: number
           content.id === 'quarry-yard' &&
           index === RESCUE_GATE &&
           campaignProgress(state.campaign, 'tower-galleries').cleared
-        const toma =
-          content.id === 'camp' &&
-          index === TOMA_CAMP_CELL &&
-          state.progress.facts?.includes('toma-rescued')
+        const toma = content.id === 'camp' && index === TOMA_CAMP_CELL && tomaAtCamp(state.progress)
         const traveler = scene === current && index === state.player
         const exit = terrain === 'E'
         const destination = atlasDestination(content, index, state.progress)

@@ -1,3 +1,4 @@
+import { tomaAtCamp } from './post-cart.js'
 import type { RegionalCamp, RegionalCampId } from '../types/regional-camp.js'
 import type { StoryProgress, StoryScene, CampSite } from '../types/story.js'
 
@@ -85,6 +86,6 @@ export function campResidents(progress: StoryProgress, hasNia: boolean): readonl
   return [
     51,
     ...(hasNia ? [camp.nia] : []),
-    ...(progress.facts?.includes('toma-rescued') && camp.toma !== null ? [camp.toma] : []),
+    ...(tomaAtCamp(progress) && camp.toma !== null ? [camp.toma] : []),
   ]
 }

@@ -105,6 +105,16 @@ export class SignalPerformance {
     const paint = (): void => {
       const line = lines[beat]
       if (!line) return
+      dialog.dataset['cast'] = line.speaker
+      dialog.dataset['gesture'] =
+        line.speaker === 'guardian'
+          ? 'steady'
+          : scene === 'rail-home' || scene === 'record'
+            ? 'offer'
+            : beat % 2
+              ? 'point'
+              : 'nod'
+      dialog.dataset['line'] = String(beat)
 
       this.animation?.cancel()
 

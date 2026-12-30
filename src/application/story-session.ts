@@ -1,3 +1,6 @@
+import { TOMA_CAMP_CELL } from '../game/rail-story.js'
+import { buildings } from '../game/towns.js'
+import { dispatchCart, departPass } from '../game/post-cart.js'
 import { monsterXP } from '../game/adventurer.js'
 import type { Skirmish } from '../game/wildlife.js'
 import type { Passage } from '../types/countryside.js'
@@ -249,6 +252,29 @@ export class StorySession {
     )
   }
 
+  /** The post car and the meal cart compete for one trip. */
+  dispatchCart(move: import('../types/adventurer.js').Dispatch): boolean {
+    const current = this.camp.story
+    if (this.current || !current.arrived || regionalCamp(current.campId).id !== 'camp') return false
+    const position = current.trail?.position
+    if (move === 'mail' || move === 'supper') {
+      const trade = move === 'mail' ? 'post' : 'kitchen'
+      const shop = buildings.find((b) => b.city === 'camp' && b.trade === trade)
+      if (!shop?.counters.some((c) => c.service === position)) return false
+    } else if (
+      position != null ||
+      !adjacentSteps(buildStoryBoard(CAMP_SCENE).game, current.campPosition).includes(
+        TOMA_CAMP_CELL,
+      )
+    )
+      return false
+
+    const next = dispatchCart(current, move)
+    if (!next) return false
+    this.camp.saveStory(next)
+    return true
+  }
+
   /** Change the active puzzle only after an outdoor walk reaches its district.
    * The trail coordinate stays authoritative until a footstep actually lands on authored ground. */
   arriveOnFoot(
@@ -271,7 +297,12 @@ export class StorySession {
     const portal = NORTHWEST_PORTALS.find((p) => p.scene === from && p.destination === dest)
     const arrival = portal?.outcome ? [portal.outcome] : []
     const world = this.current ? checkpointStory(this.current) : old.world
-    const travel = { ...old, world, journal: null, trail: memory }
+    const travel = {
+      ...(dest === 'reed-camp' ? departPass(old) : old),
+      world,
+      journal: null,
+      trail: memory,
+    }
     if (isRegionalCamp(dest)) {
       const delivered = old.facts?.includes('satchel-secured')
       this.current = null
@@ -364,7 +395,9 @@ export class StorySession {
     const world = this.current ? checkpointStory(this.current) : progress.world
     this.current = null
     this.camp.saveStory({
-      ...progress,
+      ...(destination === 'reed-camp'
+        ? recordStoryFacts(departPass(progress), ['reed-camp-reached'])
+        : progress),
       arrived: true,
       campId: destination,
       ...(progress.trail ? { trail: { ...progress.trail, position: null, health: 3 } } : {}),
@@ -388,7 +421,8 @@ export class StorySession {
     if (!portal || !progress.world) return false
 
     const world = run ? checkpointStory(run) : progress.world
-    const story = portal.outcome ? recordStoryFacts(progress, [portal.outcome]) : progress
+    const crossing = portal.destination === 'reed-camp' ? departPass(progress) : progress
+    const story = portal.outcome ? recordStoryFacts(crossing, [portal.outcome]) : crossing
     if (isRegionalCamp(portal.destination)) {
       this.current = null
       this.camp.saveStory({

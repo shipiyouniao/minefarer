@@ -1,3 +1,4 @@
+import { Residents } from './residents.mjs'
 import { lead } from './companion.mjs'
 import { Wildlife } from './wildlife.mjs'
 import { WorldView } from './view.mjs'
@@ -36,6 +37,7 @@ export class Journey extends WorldView {
     this.offset = -0.11
     this.first = true
     this.combat = new Wildlife(this)
+    this.residents = new Residents(this)
   }
   draw(frame) {
     const old = this.view
@@ -101,6 +103,7 @@ export class Journey extends WorldView {
   animate(now, dt) {
     Valley.prototype.animate.call(this, now, dt)
     if (this.portrait) return
+    this.residents.tick(dt)
     this.combat.animate(now)
     lead(this, now)
     const at = index(Math.round(this.hero.position.x), Math.round(this.hero.position.z))

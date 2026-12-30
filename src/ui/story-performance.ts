@@ -82,6 +82,11 @@ export class StoryPerformance {
     if (key === this.key && this.paragraph) {
       paragraph.replaceWith(this.paragraph)
       this.updateSpeaker()
+      const now = this.beats[this.beat]
+      if (now) {
+        this.paragraph.closest('dialog')?.setAttribute('data-gesture', now.gesture)
+        this.paragraph.closest('dialog')?.setAttribute('data-cast', now.speaker)
+      }
       this.updateNext()
       this.openDialogue()
 
@@ -259,6 +264,8 @@ export class StoryPerformance {
     if (!state || !storyDialogueEvent(state) || !beat || !this.paragraph?.isConnected) return
 
     this.updateSpeaker()
+    this.paragraph.closest('dialog')?.setAttribute('data-gesture', beat.gesture)
+    this.paragraph.closest('dialog')?.setAttribute('data-cast', beat.speaker)
     this.paragraph.textContent = beat.line
     if (this.awakening) return
 

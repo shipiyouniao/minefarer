@@ -144,6 +144,51 @@ export const enMessages: MessageCatalog = {
   'field.entryBonus': 'First record +{n} XP · +1 defense per four species',
   'field.valleyRank':
     'The Reedbank caravan hires guards from level 8. You’re level {n}. Take a request or record a new species.',
+  'field.think': 'Not yet',
+  'field.irreversible': 'Once the car leaves, today’s choice is final.',
+  'field.waitLift':
+    'Mum put aside two bowls of noodles. Dig in. When the pass opens, could you look over a letter for me?',
+  'field.closeWindow': 'Once you cross the pass, you’ll miss the last car tonight.',
+  'field.tomaSupper': 'Put your bowl in this basket. Now let go. See Mum’s cart go up?',
+  'field.tomaMissed':
+    'Still got my letter? I’ll take it back. They’ve hired someone by now. I can sketch a wheel on the back.',
+  'field.kitchenLate':
+    'The crew carried him back. He can barely grip a spoon and he still wants to knead the dough. Talk some sense into him, will you?',
+  'field.lastTrain': 'Last car up the hill',
+  'field.crossPass': 'Cross now',
+  'field.passRescue':
+    'Lumi bends to the pipe. “Still knocking. If we leave now, he’ll have to wait for the morning shift.”',
+  'field.passCarry':
+    'The letter is still in your pocket. Leave now and it will miss the last mail car.',
+  'field.passReturn': 'Toma took back the letter. You won’t make his last mail car if you go on.',
+  'field.passForgot':
+    'Lumi tugs at your cape. “Toma’s waiting back at camp. Cross now and we won’t get back before dark.”',
+  'field.holdLetter':
+    '“Still got the letter? Don’t wave it about. Mum’s here. Try the post office. If you want to take supper first, talk to her.”',
+  'field.backLetter': '“Got a clean sheet? I’ll draw the cart for them instead.”',
+  'field.mailResult':
+    '“The trial ticket came. We had words. He left without his lunch tin. Could you take it to Reedbank?”',
+  'field.supperResult':
+    '“See? The empty tins pull the full ones uphill. He drew all night. This morning he asked what I’d charge for half the shop.”',
+  'field.noLetter':
+    '“You could’ve told me it was out of your way. I’ve been cooking for two.” The noodles have soaked up the broth.',
+  'field.noVisit':
+    '“Slept right through it. Thought the tram bell was Mum hitting the pot lid.” One bowl sits by the stove.',
+  'field.hurtHand':
+    'He waits for the last customer to leave. “Mind opening this? My grip hasn’t come back since the crew carried me out.”',
+  'field.postQuestion':
+    'The postman looks uphill. “The shipyard will get his letter in time. If I take the car, his mother carries supper up on foot. Still want me to go?”',
+  'field.foodQuestion':
+    '“You’ll help me push? There are dozens of tins.” His mother lifts a lid. “But if supper goes first, Toma’s letter won’t make it.”',
+  'field.giveLetter':
+    '“Will you take this to the post office? Once Mum calls me in to eat I’ll never leave. Unless you want to help push her cart first?”',
+  'field.takeBack': '“You think I should post it myself? All right. Hand it over.”',
+  'field.sendMail': 'Send the mail',
+  'field.sendSupper': 'Take supper uphill',
+  'field.acceptLetter': 'Take the letter',
+  'field.returnLetter': 'Give it back',
+  'field.tomaShipyard':
+    '“Toma? See those new boots under the keel? First day he got paid, half went straight home.”',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',
@@ -388,18 +433,19 @@ export const enMessages: MessageCatalog = {
   'causeway.lesson-cross':
     'The bridge is ready. Check the landing, cross, then recover the plank from the other end.',
   'causeway.entry-1':
-    'The flood broke the walkway. The boat cannot get through either, but these planks are sound.',
-  'causeway.entry-2': 'We can bridge to that islet, then take the plank with us.',
+    'The walkway’s washed out. Good thing Xiaoman’s family brands every plank. See that one on the bank?',
+  'causeway.entry-2':
+    'We’ll cross to that islet. Once we’re both on it, I’ll pick the plank back up.',
   'causeway.second-1':
-    'This channel is too wide for the short plank. We need the long one back at the start.',
-  'causeway.second-2': 'We can walk across one while carrying the other.',
+    'The short one won’t reach. There’s a long plank back at the start… Think you can lift it?',
+  'causeway.second-2': 'Sure. Just lift your end a bit. All the water’s running down my collar.',
   'causeway.third-1':
-    'Those old piles have shifted. The straight route no longer reaches the far bank.',
-  'causeway.third-2': 'Let us try the islets on either side and piece together another route.',
+    'The old posts have shifted. Follow those and we’re spending the night midstream.',
+  'causeway.third-2':
+    'Let’s try the islets on either side. I’ll check the landings for mines first.',
   'causeway.end-1':
-    'Hear that? The water has turned again. The sound is coming from above the Intake Steps.',
-  'causeway.end-2':
-    'The planks are tied down. Let us go up; everyone behind us can use this crossing now.',
+    'Stand here. Look up past the Intake Steps. Every time the river turns, that streak of gold up there moves.',
+  'causeway.end-2': 'That’s a tail… Nia, it was trembling before the bell rang.',
   'causeway.recollection': 'Island bridges',
   'causeway.randomNote':
     'Carry reusable planks across generated islets, deduce safe landings and connect a route to the exit.',
@@ -413,12 +459,11 @@ export const enMessages: MessageCatalog = {
   'pilot-bell.note': 'Start with +1 scan and +1 shield.',
   'pilot-bell.name': 'Pilot Bell',
   'convoy.fourth-2':
-    'Let us find each home dock first, then look for places where the boats can pass.',
+    'Four docks. Let’s match them up first. If we do go in circles, at least someone’ll recognize us.',
   'convoy.fourth-1':
-    'The channel branches everywhere ahead. A wrong turn could take us the long way around.',
-  'convoy.third-2':
-    'I will work out the order. Whoever goes first needs to leave room for the next boat.',
-  'convoy.third-1': 'Another boat has joined us. All three need that berth in the middle.',
+    'My brother got lost here once. By sundown he’d passed the same kitchen window four times.',
+  'convoy.third-2': 'We’ll have to leave room for the next boat. Let me try it on paper.',
+  'convoy.third-1': 'Here comes another one! Now all three need that middle berth.',
   'convoy.lesson-4':
     'Guide all four boats through the winding channels to their home docks. Select a boat and a connected berth to preview the entire voyage. Use side bays to make room at narrow passages. Undo or reset whenever needed.',
   'convoy.lesson-3':
@@ -458,38 +503,41 @@ export const enMessages: MessageCatalog = {
   'convoy.guide-speed':
     'The orange boat is slower in the second reach. The forecast checks timing along the whole voyage, not only the final berths.',
   'convoy.entry-1':
-    'Both boats are stuck here. Do not send them into the middle together; there are empty bays beside the channel.',
-  'convoy.entry-2': 'I will signal them. Let us get both boats across before looking for the bell.',
+    'Two boats nose to nose! They’re so busy shouting at each other they haven’t spotted the empty berth.',
+  'convoy.entry-2': 'Lend me a couple of flags. Let’s get them across before we look for the bell.',
   'convoy.second-1':
-    'It narrows ahead, and the loaded boat is slower. Let the faster boat make room first.',
-  'convoy.second-2': 'I see it. I will give the signal once both routes are set.',
+    'The grain boat sits low. She’s slow, too. We’ll need the faster one out of the narrows first.',
+  'convoy.second-2': 'Have them watch me. I’ll wave once I’ve got a route for both.',
   'convoy.rescued-1':
-    'Everyone is ashore! They heard the bell inside the cove, but something brushed underneath them.',
+    'They’re all in! Someone heard the bell right under their hull… Look at that white scrape!',
   'convoy.rescued-2':
-    'Send the convoy back to the ferry. We will stay and make sure it cannot block the channel again.',
+    'Two scrapes, aren’t there? Look at the size of them… Send the crews back. We’ll try the inner cove.',
   'convoy.task-find':
     'Follow the east-bank path from Old Ferry to Driftwood Bank and find the stranded convoy.',
   'convoy.task-rescue':
     'At Driftwood Bank, use passing bays to guide the convoy through four reaches.',
   'convoy.restored': 'Reopened ferry pier',
-  'convoy.ending': 'The convoy is safely home and the bell hangs at the pier again.',
+  'convoy.ending':
+    'Every boat’s home and the bell’s back up at Driftwood Bank. Hear that? The loudest shouter’s got the rope.',
   'keelcrab.name': 'Wreckback Crab',
   'keelcrab.title': 'Sunken Bell Cove',
   'keelcrab.task': 'A bell on the water',
   'keelcrab.detail':
     'The convoy is safely ashore. Enter Sunken Bell Cove, dodge the claw sweeps and strike the Wreckback Crab’s flank. Bring the bell back to Driftwood Bank.',
-  'keelcrab.lead-1': 'Hear that bell? It is coming from the branch by the east bank.',
-  'keelcrab.lead-2': 'Some boats from Driftwood Bank are still missing. Shall we check on them?',
-  'keelcrab.lead-3': 'Sure. The main channel is open now; this can wait until we have time.',
-  'keelcrab.scene': 'The bell on the wreck rises. Two huge claws unfold beneath the hull.',
+  'keelcrab.lead-1': 'A ship’s bell. Over in that east branch. Funny… did it just gurgle?',
+  'keelcrab.lead-2':
+    'I counted the boats. Some are still missing from Driftwood Bank. Want to take a look?',
+  'keelcrab.lead-3':
+    'Yes. Follow the east bank from the Old Ferry. The main channel’s clear, so we can choose when to go.',
+  'keelcrab.scene': 'The bell’s coming up all by itself… Wait, there’s a pair of claws under it!',
   'keelcrab.entry':
-    'So you are carrying the bell! I will sail around you. Keep those claws off our boat.',
+    'You’re wearing it as a hat! Nia, watch those claws. I’ll take us round to its side.',
   'keelcrab.known':
-    'Gray cells can be marked; surveying stays within the highlighted area. Use bank clues to find floating mines. One flagged mine can be towed per voyage; every other route cell must be revealed. Surveys and marks do not advance the crab; sailing does.',
+    'Flag gray squares too, but survey only the lit ones. Read the shore clues. We can tow one flagged mine per trip. Reveal the rest of the route first. The crab only strikes when we sail.',
   'keelcrab.danger':
     'Red water will be swept during this voyage. Check the entire route, not only its destination.',
   'keelcrab.charge-guide':
-    'An outer, longer voyage loads the boat’s harpoon. Once loaded, the next crossing through gold water fires it automatically; then reload.',
+    'Take the long way round to load the harpoon. On a later trip it fires as we cross the gold water. Reload after each shot.',
   'keelcrab.rage-guide':
     'Below half health, both parallel lanes can be swept and the last voyage leaves a dangerous wake. Check the forecast before returning, too.',
   'keelcrab.ready': 'Harpoon loaded',
@@ -506,9 +554,8 @@ export const enMessages: MessageCatalog = {
     'Choose a route, locate its floating mine using the clues, then prepare to sail.',
   'keelcrab.help': 'Naval battle guide',
   'keelcrab.weak': 'Countershot water · cross while loaded',
-  'keelcrab.end-1': 'It let go of the bell and slipped into the reeds. The boats can pass again.',
-  'keelcrab.end-2':
-    'Let us carry the bell ashore. The next travelers can ring it to say they arrived safely.',
+  'keelcrab.end-1': 'It let go! There it goes into the reeds… with one of my gloves.',
+  'keelcrab.end-2': 'I’ll buy you a pair. Give me a hand with the bell. Let’s ring everyone home.',
   'recollection.tidal': 'Tidal sluices',
   'recollection.tidal-note': 'Switch the sluices to hold tidal channels and connect the pumps.',
   'recollection.river': 'River navigation',
@@ -541,16 +588,19 @@ export const enMessages: MessageCatalog = {
   'pressure.floor-2': 'Crossing II · Choose a branch',
   'pressure.floor-3': 'Crossing III · Connected bends',
   'pressure.entry-1':
-    'Once we push off, the current carries us. Check where we will stop, not just the next square.',
-  'pressure.entry-2': 'I will check the whole channel first.',
+    'Once we cast off, this boat won’t stop until the next berth. Check the whole route first.',
+  'pressure.entry-2':
+    'Keep that rope tight. Let me read the numbers on the bank and find the mines along the way.',
   'pressure.basin-1':
-    'Both branches lead around the bend. The chest is to the right, if we take the longer way.',
-  'pressure.basin-2': 'Let us check which route is safe.',
+    'Either branch will do. There’s a chest on the right… Let me finish before you paddle! That’s the long way round.',
+  'pressure.basin-2': 'I’m not paddling. I’m fishing out your glove.',
   'pressure.boat-1':
-    'These bends connect. Follow the arrows toward the exit; we can retrace water we have already sailed.',
-  'pressure.boat-2': 'One stretch at a time, then.',
-  'pressure.end-1': 'Made it. Mark our route so the next boat does not have to start from scratch.',
-  'pressure.end-2': 'Done. That walkway on the far bank leads upstream. Let us keep going.',
+    'These bends run into each other. Follow the arrows. Miss a turn and we can haul back to the last berth.',
+  'pressure.boat-2': 'I’ll pull us back if we need it. Your glove’s still dripping.',
+  'pressure.end-1':
+    'Made it. Here’s a pencil. Leave a chart for the next crew. Try to keep that crab off it.',
+  'pressure.end-2':
+    'Too late. Finished all the legs. Look, the walkway on the far bank leads upstream.',
   'pressure.title': 'Pressure Cove',
   'pressure.task': 'Chart the crossing',
   'pressure.haul': 'Previous berth',
@@ -672,19 +722,24 @@ export const enMessages: MessageCatalog = {
   'recollection.return': 'Return to camp',
   'recollection.loadout': 'Your loadout',
   'recollection.chapter': 'Chapter Two · The River’s Voice',
-  'recollection.arrival-1': 'The water… I think I heard it that night, too.',
+  'recollection.arrival-1':
+    'Every time that wheel turns, something rings in the distance. Just like in the hills last night.',
   'recollection.arrival-2':
-    'The old ferry is downstream. Let’s stay here while I ask about the crossing.',
-  'recollection.arrival-3': 'And get some rest. You fell asleep clutching the map yesterday.',
-  'recollection.arrival-4': '…I was afraid I’d wake up somewhere else again.',
-  'recollection.arrival-5': 'Then I’ll sit beside you. You’ll see me when you wake up.',
+    'The dragon bell. When the gold dragon on night watch switches shoulders, she rings it so the pear seller can move his stall.',
+  'recollection.arrival-3':
+    'Let’s spend the night in Reedbank. You held on to that map in your sleep last night. I couldn’t pry it loose.',
+  'recollection.arrival-4': '…I’m scared I’ll open my eyes and be somewhere else again.',
+  'recollection.arrival-5':
+    'Then I’ll sit by your bed. When you open your eyes, you’ll see me first.',
   'recollection.arrival-6':
-    'That lantern on the pier can recreate places you’ve been. Try it if you feel like practicing.',
-  'recollection.light-1': 'Is that… the watchtower inside?',
-  'recollection.light-2': 'Looks familiar, right? Hold on to the parts you want to revisit.',
-  'recollection.light-3': 'The guardian’s there, too. It won’t block the pass again, will it?',
-  'recollection.light-4': 'Only in the lantern. The real one is still fixing the gate.',
-  'recollection.light-5': 'Then I’ll try it first. Maybe this time I can stand my ground.',
+    'If you’re still up, come down to the pier with me. That Recollection Lantern’s showing our way here. It’s got a bend the wrong way round.',
+  'recollection.light-1': 'That’s the watchtower! Where’s the bend you said was wrong?',
+  'recollection.light-2':
+    '…It was right here. Take your hand off the lantern. See? The road’s changed again.',
+  'recollection.light-3': 'Even the guardian’s here. We only just got that hand working.',
+  'recollection.light-4':
+    'The real one’s back at the pass. You can spar with this one all you like.',
+  'recollection.light-5': 'All right, Nia. Watch closely. I can dodge that fist, too.',
 
   'story.lesson-title': 'Forest practice · {step}/4',
   'story.lesson-inspect': 'Select the glowing 1 to see its eight neighboring tiles.',
@@ -692,9 +747,8 @@ export const enMessages: MessageCatalog = {
   'story.lesson-open-touch': 'Hold the glowing 1 to open its unflagged neighbors.',
   'story.lesson-travel': 'Open the path ahead, then select the exit on the right.',
   'story.haul-load': 'Load the intact shaft onto the trolley first.',
-  'story.go-together':
-    'Then we look for her first. If there is a way home in those records, she can help me read it.',
-  'story.lift-answer': 'Two rings. Nia heard us. Hold the rail—we are going up.',
+  'story.go-together': 'Let’s go get her. If those knights pay up, we split it down the middle.',
+  'story.lift-answer': 'One, two. That’s Nia! She knows we’re here. Hold on!',
   'story.brake': 'Loading brake',
   'story.winch': 'Haul winch',
   'story.haul-track': 'Haul track · lift',
@@ -705,21 +759,21 @@ export const enMessages: MessageCatalog = {
   'story.mechanism-help':
     'Flag the knots around the {name}, uncover its other neighboring tiles, then operate it.',
   'story.mechanism-ready': 'The {name} is ready. Approach and operate it.',
-  'story.brake-scene-1':
-    'That load is hanging right over the passage. Is the rope supposed to sound like that?',
+  'story.brake-scene-1': 'Lumi, stop. Is that load over the mine entrance slipping?',
   'story.brake-scene-2':
-    'No. I will brace it. Clear the brake’s neighbors before touching the lever; a knot pulse could drop the load.',
-  'story.release-scene-1': 'It held. You can let go now.',
-  'story.release-scene-2': 'Gladly. Next time I say “I know this machine”, remind me of this rope.',
+    'Give me a hand! I’ll hang on to the rope. You hit the brake. Watch your step, we don’t need another hole in the ground!',
+  'story.release-scene-1': 'It caught! You can let go… Lumi? Why are you still holding on?',
+  'story.release-scene-2':
+    'My fingers won’t open. Next time I say I know my way around, show me this rope.',
   'story.winch-scene-1':
-    'An intact shaft, behind the guard. The winch can lift it clear and run the trolley back to the lift.',
-  'story.winch-scene-2': 'And I check the ground before you touch the machinery. I am learning.',
-  'signal.tower-response-1': 'The passage is clear. Wait… is someone knocking behind that wall?',
-  'signal.tower-response-2': 'Is someone out there? If you can hear me, please stay!',
-  'signal.tower-response-3': 'I hear you! Where are you?',
+    'There’s a good spindle behind that guard. See the winch? We can hoist it onto the cart and run it straight to the lift.',
+  'story.winch-scene-2': 'I’ll pull this time. Let me see your hands first.',
+  'signal.tower-response-1': 'Wait. I knocked twice. Something in the wall knocked twice back.',
+  'signal.tower-response-2': 'Someone out there? Please don’t go! I’m down to my last wrench!',
+  'signal.tower-response-3': 'Nia? Lumi brought me. Where are you?',
   'signal.tower-response-4':
-    'Above you. The door is locked. The corridor relays need power first. The passage you opened leads to them.',
-  'signal.tower-response-5': 'Hold on. I’m coming up.',
+    'Upstairs! The door’s locked from outside. Follow that corridor you opened. There’s a relay on the wall.',
+  'signal.tower-response-5': 'Got it. Save that wrench. We might need it!',
   'signal.title': 'An Answer in the Tower',
   'signal.floor-1': 'A Broken Call',
   'signal.floor-2': 'A Name Without a Home',
@@ -738,58 +792,58 @@ export const enMessages: MessageCatalog = {
   'signal.lumi': 'Lumi',
   'signal.guardian': 'Tower guardian',
   'signal.complete': 'The route is open. Head onward.',
-  'signal.entry-1':
-    '…Third time knocking on this pipe. If you can hear me, don’t knock back. It will count you too.',
-  'signal.entry-2': 'Someone’s inside? Lumi, I thought this tower was abandoned.',
-  'signal.entry-3': 'The light on the gate is still on. Let’s disconnect the relay and find her.',
+  'signal.entry-1': 'Don’t touch the door! I did, and my hair’s still standing on end.',
+  'signal.entry-2': 'Nia? How many more doors between us?',
+  'signal.entry-3':
+    'By the sound of it, plenty. See that power relay? It’s still lit. Let’s turn it off.',
   'signal.connected-1':
-    'Finally, a voice that isn’t my own echo. I’m Nia. I repair wiring. Currently being held captive by my wiring.',
+    'Lumi! I can see you! You there, could you move a little? I need to see that light.',
   'signal.connected-2':
-    'Evacuation procedure. Return to your registered home. Unregistered persons may not leave the tower.',
-  'signal.connected-3': 'I don’t even have an address in this world. It won’t let me out either.',
+    'Evacuation notice thirty-seven. Return to your registered address. No exit without a registered address.',
+  'signal.connected-3':
+    'My address? Noodle shop, back alley, one-eared cat on the steps. Ah… It’s in another world.',
   'signal.connected-4':
-    'Then let’s leave the paperwork for later. Keep climbing. I’ll watch the circuits from here.',
+    'It’s actually working out your walk home! I gave it my boat’s name. It told me to keep my house still. Upstairs, quick!',
   'signal.archive-1':
-    'The old registry is up to the left. That blue record says “arrival from another world.” No local address. Just like you.',
-  'signal.archive-2': 'Did they ever get home?',
+    'Another world, you said? There’s a blue book in the upper-left records room. A few people wrote that down, too.',
+  'signal.archive-2': 'Did they get home?',
   'signal.archive-3':
-    'I got as far as “homeward beacon.” The side door has its own relay. You can reach the record, but don’t step on a mine for it. I remember where the beacon is.',
+    'I got as far as “Homeward Beacon” before they threw me out. Cut the power to the side door to get in. If you can’t, I’ll sketch what I remember.',
   'signal.record-1':
-    '“Homeward trial, attempt seven. Beacon lit. No return confirmed.” …There’s a star chart on the back.',
+    '“Seventh attempt. Beacon lit. Nobody came back.” There’s a star chart tucked inside.',
   'signal.record-2':
-    'Don’t fold that corner! All right, lecture later. That chart is a lot more useful than the address I memorized.',
+    'That’s it, the one with the corner missing! Turn it upside down. See the whale’s tail?',
   'signal.prison-1':
-    'I can see you! Two circuits left. Don’t throw rocks at the guardian. I tried. It issued the rock a registration form.',
-  'signal.prison-2':
-    'It’s following an order nobody ever cancelled. First we get you out. Then we figure out how to wake up the rest of this tower.',
-  'signal.rescued-1': 'Registered home… not found. Evacuation route… released.',
+    'Here! Two power relays left by the door. Our friend’s still doing the math. Let’s leave it to it.',
+  'signal.prison-2': 'Step back, Nia. No more testing doors with your fingers!',
+  'signal.rescued-1': 'Door unlocked. Time to noodle shop… Calculating.',
   'signal.rescued-2':
-    'Next time I’m writing “beside the campfire.” Thank you, both of you terrible rule-followers.',
+    'Oh… My legs have gone to sleep. Can I lean on you a second? Thanks, both of you.',
   'signal.rescued-3-saved':
-    'I’ll spread the chart out at camp. First we work out which sky it points to. Then we find that homeward beacon.',
+    'Keep the star chart flat. I’ll look it over back at camp. It might lead us to your beacon.',
   'signal.rescued-3-skipped':
-    'It’s all right that the record stayed here. I’ll draw the route I remember at camp. We’ll find the homeward beacon together.',
+    'No blue book? Lend me a pencil back at camp. I’ll draw the way to the beacon while it’s fresh.',
   'signal.camp-1':
-    'I’ve registered an address. Three paces right of the fire. If the guardian comes after me, you’re my witness.',
+    'I’ve registered my address. Three paces right of the fire, the stool that doesn’t wobble. You’re my witness.',
   'signal.camp-2-saved':
-    'Those two marks are the old ridge observatory. The edge is torn, but the instrument positions are still readable.',
+    'Here, hold that corner. Those two dots on the chart mark the instruments at the Ridge Observatory.',
   'signal.camp-2-skipped':
-    'I drew the route from memory. We can take fresh readings at the ridge observatory, even without the original chart.',
+    'My sketch is a little crooked. These circles are the instruments at the Ridge Observatory. We can take our own readings.',
   'story.north-road': 'Old North Road',
   'story.lift': 'Watchtower Lift',
   'story.world-road': 'Lanternwood · Scouting',
   'story.road-task': 'The Watchtower Road',
   'story.road-detail': 'Reach the watchtower lift and inspect the damage. Reward: 20 supplies.',
   'story.north-start-1':
-    'The tower flashed once last night. Nia always tests a lamp twice. I cannot stop thinking about that.',
-  'story.north-start-2': 'One flash still means someone is there. Let us get closer.',
-  'story.north-found-1': 'The shaft has snapped. The break is still bright—this happened recently.',
+    'Nia always flashes twice when she tests the lamp. I stood out here half the night with mine. All I got was one flash.',
+  'story.north-start-2': 'Here, let me carry that. Is that the lift up to the watchtower?',
+  'story.north-found-1':
+    'Hang on, there’s something underneath… The spindle’s snapped in two. The break’s still shiny.',
   'story.north-found-2':
-    'So she could get up, but not down. There are wheel tracks toward the quarry. Those machines used the same shafts.',
-  'story.north-report-1':
-    'The lift broke after Nia went up. We found tracks leading to the quarry.',
+    'No wonder she’s stuck. The quarry machines take the same spindle. See those cart tracks?',
+  'story.north-report-1': 'I brought the pieces back. See? They fit together.',
   'story.north-report-2':
-    'Then we have a route. Take a breath here; the quarry will still be there when we are ready.',
+    'You wrapped it in your map? Here, I’ll find a rag. See if you need anything at the workshop.',
   'story.atlas-watchtower': 'Old Watchtower',
   'story.atlas-uncharted': 'This area has not been mapped yet.',
   'story.atlas-zoom': 'Map zoom',
@@ -840,12 +894,12 @@ export const enMessages: MessageCatalog = {
   'story.climb-task': 'A light above',
   'story.climb-detail': 'Ride the repaired lift and read the notice at the watchtower door.',
   'story.quarry-lead':
-    'Follow the tracks into the quarry. I will handle the old machinery; watch the ground for me.',
+    'These tracks lead straight to the quarry. I know my way around there. You’re in charge of those numbers.',
   'story.spindle-found':
-    'It fits. Onto the trolley! The winch is running, and this track comes out behind the lift.',
-  'story.lift-fixed': 'Hold it there… Yes! It is turning. Was that a bell above us?',
+    'Oof. Heavier than it looks. Take that end, we’ll lift on three… Wait for three!',
+  'story.lift-fixed': 'Hold this… There! Shh. Is that a bell up there?',
   'story.tower-arrival':
-    '“Evacuation order: residents without a registered address must remain inside.” Nia only ever writes “beside the campfire”…',
+    '“No exit without a registered address.” Oh dear. Nia grew up on a boat. Last time she wrote “second boat on the left.”',
   'campaign.lesson-move': 'Move to the highlighted revealed tile, then use your skill.',
   'campaign.lesson-title': 'Stage practice · {step}/4',
   'campaign.lesson-enter':
@@ -871,20 +925,26 @@ export const enMessages: MessageCatalog = {
   'campaign.objective': 'Collect this floor’s supplies {count}/{total}, then head to the exit.',
   'story.flag-touch': 'Press and hold the highlighted covered tile to mark it.',
   'story.chord-mouse':
-    'Right-click the highlighted 1 to open its unflagged neighbors together. The flag count must match the number; misplaced flags can still cause a mine hit.',
+    'Right-click the glowing 1. You can quick-open when the flag count matches. A misplaced flag can still cost you a hit.',
   'story.chord-touch':
-    'Press and hold the highlighted 1 to open its unflagged neighbors together. The flag count must match the number; misplaced flags can still cause a mine hit.',
+    'Hold the glowing 1. You can quick-open when the flag count matches. A misplaced flag can still cost you a hit.',
   'story.map-unvisited': 'Not visited',
-  'story.return-bag': 'Let us leave her bag by the fire. She will see it when she gets back.',
+  'story.return-bag': 'The stool’s free. I’ll leave the satchel here. She’ll spot it right away.',
   'story.open-eyes': 'Open your eyes',
   'story.dialogue-next': 'Continue',
   'story.dialogue-read': 'Show the whole line',
-  'story.where-am-i': 'The door was right here. I was still holding the handle.',
-  'story.other-world': 'These numbers… I can read them. But none of this place is familiar.',
-  'story.found-bag': '“Nia” is scratched into the clasp. The bandages inside are still dry.',
-  'story.keep-bag': 'That is hers. She never leaves without it… Would you bring it along?',
-  'story.home-question': 'Was Nia looking for a way home too?',
-  'story.thanks': 'You keep looking at the northern road.',
+  'story.where-am-i':
+    'Who called me Captain? My key ring… the gold tooth’s in bits. And there’s a glowing 1 in the grass.',
+  'story.other-world':
+    'I was just behind our noodle shop. My sister was doing the books. It wasn’t even raining… Where are we?',
+  'story.found-bag':
+    '“Nia” on the clasp. The bandages are dry… Who carries an alarm clock with no spring?',
+  'story.keep-bag':
+    'She keeps that clock by her pillow. How much of a hurry was she in to leave her satchel? Bring it along, will you?',
+  'story.home-question':
+    'Even the noodle prices on the back are ours. Lumi, if the knights are offering a reward for the artist… could they know a way home?',
+  'story.thanks':
+    'They’re on the back. Hold it up to the light… Wait. That’s Fried Egg Island! I drew this! Where’d you get it?',
   'story.prologue': 'Prologue · A light in the mist',
   'story.camp': 'Lanternrest',
   'story.guide': 'Lumi',
@@ -892,33 +952,32 @@ export const enMessages: MessageCatalog = {
   'story.trail': 'Along the old trail',
   'story.approach': 'Lights beyond the trees',
   'story.wake-line':
-    'A door? Only roots here. Keep your foot up—I just pulled you away from a knot. See that glowing “1”?',
+    'Gold dust? Looks like dragon tooth… Stay still! There’s a magic knot by your foot. Step on it and it’ll blow. Show me that 1.',
   'story.read-task': 'Select the glowing number to inspect its eight neighboring cells.',
   'story.flag-line':
-    '“1” means one knot in these eight cells. Only one is still covered. Leave a warning there.',
+    'One click on the probe. That 1 means one knot in the eight squares around it. Flag the only covered square.',
   'story.flag-task': 'Flag the covered cell: right-click, hold, or choose Flag below and tap.',
   'story.open-line':
-    'Look at the 1 left of the flag. Its danger is marked, so you can open the remaining neighbors together.',
+    'See the 1 left of the flag? We found its one knot. The rest can open together.',
   'story.open-task': 'Choose Explore, then open the lit safe cell.',
   'story.travel-line':
-    'You can read the traces… That’s a rare gift. Come along the clear ground. I’ll take you to camp.',
+    'I’m Lumi. I guide people through here. Stick to clear ground. If anything gives chase, stay on my heels and run!',
   'story.travel-task': 'Select a clear cell to walk there. Reach the lantern, then continue.',
   'story.trail-line':
-    'Good. I know the way; you read the ground. Try the clear patch ahead. The light spreads through empty ground.',
+    'Lanternrest Woodlands. You’re soaked! Let’s get you to the fire. Try that clearing. Empty ground opens up in patches.',
   'story.trail-task':
     'Open the clearing, then reach the lantern. The lost satchel is an optional detour.',
   'story.approach-line':
-    'There is our camp. Leave the stool beside the fire free. Nia always says it is the only one that does not wobble.',
+    'See the light? That’s camp. If Nia’s beaten us back, she’ll have claimed the little stool by the fire.',
   'story.approach-task':
     'Find a safe way to the camp lantern. Flags warn of danger; they do not remove it.',
   'story.arrival-line':
-    'Soup is still warm. Eat first. Then meet me by the southern lamp; there is something I should tell you.',
+    'Here, hot soup. The kids want a look at the map under your bowl. They say the crab’s two legs short. Meet me by the south lantern after.',
   'story.camp-task': 'Walk to Lumi by the southern lantern.',
   'story.guide-line':
-    'No. The watchtower kept records of people from other worlds. She went to find a chart for me. She promised to be back before dark.',
+    'Can’t promise that. Nia went to the watchtower to look up travelers from other worlds. She was due by dark. I’ve reheated her soup twice. Here, this map’s mine.',
   'story.camp-ready': 'Prepare at the workshop, then take the northern road with Lumi.',
-  'story.road-line':
-    'The watchtower road is still being charted. This is where the next chapter will begin.',
+  'story.road-line': 'Hey, wrong way! Come to the south lantern first. I’ve still got your map.',
   'story.continue': 'Continue along the trail',
   'story.enter-camp': 'Enter Lanternrest',
   'story.explore': 'Explore',
@@ -2173,41 +2232,41 @@ export const enMessages: MessageCatalog = {
   'ridge.open': 'Open',
   'ridge.closed': 'Closed',
   'ridge.entry-1':
-    'There it is. The cable splits here: one branch for the instrument, one for the gate. This old supply cannot run both.',
-  'ridge.entry-2': 'So we take a reading, then switch it over to open the gate?',
+    'I used to come here as a kid. Look, the door and the instrument still share one power supply.',
+  'ridge.entry-2':
+    'So we take the reading, you write it down, then I switch the power to the door?',
   'ridge.entry-3':
-    'Exactly. Clear the hazards around each device before touching it. I will write down the readings; you will not have to keep the instruments on.',
-  'ridge.reading-1':
-    'It is moving! This is the beacon marked on the chart. It is still sending a signal.',
-  'ridge.reading-2': 'Then it has not broken down?',
-  'ridge.reading-3':
-    'At least the transmitter works. We have a direction now. The upper instrument can tell us how far away it is.',
+    'Right. Find all the knots around a device before you touch it. I’ve got two pencils. Switch away.',
+  'ridge.reading-1': 'There! See the needle jump? The beacon’s still transmitting!',
+  'ridge.reading-2': 'It’s pointing back the way we came, isn’t it?',
+  'ridge.reading-3': 'Right direction. Could be a mile or a hundred. One more reading upstairs.',
   'ridge.pair-1':
-    'Another selector. It gets its power from the one downstairs. Leave that first cable connected while we work up here.',
-  'ridge.pair-2': 'You have been here before, right? Did these gates always keep slamming shut?',
+    'This switch is wired to the one downstairs. Leave that line live for me, will you?',
+  'ridge.pair-2': 'Did you have to open every door like this as a kid?',
   'ridge.pair-3':
-    'No. The tower ordered every station into lockdown. I thought I could fix it alone. You saw how that went.',
+    'My brother crouched under the window and I climbed on his shoulders. When I grew tall enough to reach the handle, I found out the door was unlocked.',
   'ridge.beacon-1':
-    'Both of these point at the same beacon. Take one reading from each and we can place it on the map.',
-  'ridge.beacon-2': 'Nia, stay where I can see you this time.',
+    'Both instruments have the signal. Take a reading on each. Where the lines cross, that’s our beacon.',
+  'ridge.beacon-2': 'Wait for me to open the door. No going in through the window.',
   'ridge.beacon-3':
-    'I am staying right here. And do not switch my instrument off before I finish writing!',
+    'I was only looking! …All right, I’ll stay here. Just don’t cut the power halfway through a reading.',
   'ridge.found-1':
-    'Got it. Under the watchtower, beside the old water channel. I have marked the exact spot.',
-  'ridge.found-2': 'Wait. That sound... I heard it just before I woke up in the woods.',
-  'ridge.found-3':
-    'This one? It repeats when we tune to the beacon. Then that is where we should look.',
-  'ridge.found-4': 'Keep the recording. I want to hear it again when we get back.',
+    'Both lines go under the watchtower. The Old Waterway… That’s odd. There’s something under the signal.',
+  'ridge.found-2': 'Wait. After those three notes, do you hear a little cough?',
+  'ridge.found-3': 'There it is. Every few seconds. Someone ill?',
+  'ridge.found-4':
+    'Our fridge. Every time it coughs, my sister gives it a kick. Could you… could you record it?',
   'ridge.found-5':
-    'Already recording. Take the map too. We will find the way into that water channel together.',
+    'It’s been running the whole time. Sit here and listen. I’ll mark the waterway on your map.',
   'ridge.camp-1':
-    'I copied the recording. Yours is with the map. You looked shaken up there. Feeling any better?',
-  'ridge.camp-2': 'Better. I still cannot place the sound, but I know I have heard it.',
+    'Here’s your copy. I’ve played it over and over. I still can’t hear your sister kick it.',
+  'ridge.camp-2':
+    'It goes quiet for ages after a kick. Silly, isn’t it? Hearing the old thing still going made me want to cry.',
   'ridge.camp-3':
-    'Then we will listen again later. The location is safe on the map. Get some rest; I will ask Lumi about the old water channel.',
-  'signal.camp-3': 'Can we find it from this chart?',
+    'The door on my brother’s boat squeaks. I can’t bring myself to oil it. Take a break. I’ll ask Lumi how to get to the Old Waterway.',
+  'signal.camp-3': 'With both of those, we can find the beacon?',
   'signal.camp-4':
-    'The ridge instruments can locate it. There is a turn south of the North Road, marked with a telescope. I will come with you.',
+    'Yes. Take the south fork off North Road, by the telescope sign. Scoot over. I’ll come with you once I finish my soup.',
   'ridge.recording': 'Listen to the beacon',
   'waterway.title': 'Old Waterway',
   'waterway.task': 'Find the beacon in the waterway',
@@ -2226,31 +2285,35 @@ export const enMessages: MessageCatalog = {
   'waterway.guide-record':
     'Walk onto a powered pump and click to drain its chamber. Use every pump, then power the exit gate. Switching the power away does not refill a drained chamber.',
   'waterway.entry-1':
-    'Pump the water out before opening the gate. The old mines are still down here.',
-  'waterway.entry-2': 'Not much room to put a foot wrong.',
-  'waterway.entry-3': 'I’ll watch the water. You find us a path.',
-  'waterway.drained-1': 'See that pale mark on the wall? The water used to be lower.',
-  'waterway.drained-2': 'Did someone block it on purpose?',
-  'waterway.drained-3': 'The upper gate was locked from inside. Let’s keep going.',
-  'waterway.locks-1': 'These gates have moved recently. Look where the rust’s worn off.',
-  'waterway.locks-2': 'Is someone still living down here?',
-  'waterway.locks-3': 'If you hear someone, don’t call out yet. The guardian listens for voices.',
-  'waterway.call-1': 'That’s the sound from the recording. Much closer now.',
-  'waterway.call-2': 'Wait. There was an extra note at the end.',
-  'waterway.call-3': 'Someone’s answering it.',
-  'waterway.found-1': 'The beacon’s tied down here. That knot is new.',
-  'waterway.found-2': 'So the water didn’t wash it down here.',
-  'waterway.found-3': 'You below. Step away from the gate.',
-  'waterway.found-4': 'Who’s there?',
-  'waterway.found-5': 'The alarm is still active. The upper door must stay shut.',
-  'waterway.found-6': 'The upper door? Didn’t you drive everyone down here?',
-  'waterway.found-7': 'I am keeping them from getting out.',
-  'waterway.found-8': '…What’s on the other side?',
-  'waterway.found-9': 'Leave the beacon where it is. We need to see the control room.',
-  'waterway.camp-1': 'Why do you both smell of rusty pipes?',
-  'waterway.camp-2': 'The waterway’s clear. And the guardian finally spoke to us.',
-  'waterway.camp-3': 'It says the door is locked to keep something inside.',
-  'waterway.camp-4': 'Then stock up before you go back. I’ll be here when you return.',
+    'Drain this stretch before we open the gate. The knots down here still go off, even soaked through.',
+  'waterway.entry-2': 'This goes under the tower? I can’t even stand up straight.',
+  'waterway.entry-3': 'Duck, there’s another pipe. You find us a path. I’ll watch the gauge.',
+  'waterway.drained-1':
+    'See that white line? Over my head. Last week the water barely reached my knees.',
+  'waterway.drained-2': 'You were here last week?',
+  'waterway.drained-3':
+    'To replace the rope on the beacon. The gate was open then. Now it’s bolted on the inside.',
+  'waterway.locks-1': 'The rust’s worn clean off the latch. Someone’s been trying to get it open.',
+  'waterway.locks-2': 'Hello? Anybody in th—',
+  'waterway.locks-3': 'Shh! That’ll carry all the way to the pass. The guardian remembers voices.',
+  'waterway.call-1': 'There it is. Just like the recording. One, two, three…',
+  'waterway.call-2': 'Listen. An extra knock after the third note.',
+  'waterway.call-3': 'That was my “Hello?” Something’s copying me!',
+  'waterway.found-1': 'There’s the rope. Same knot I couldn’t undo. The beacon hasn’t moved.',
+  'waterway.found-2': 'Then where’s that voice coming from?',
+  'waterway.found-3': 'You in the Old Waterway. Step away from the gate.',
+  'waterway.found-4': 'Are you up at the pass? Can you hear us?',
+  'waterway.found-5': 'I hear you. There are people still inside. The main gate must stay shut.',
+  'waterway.found-6': 'But the tower’s empty! Who are you keeping in?',
+  'waterway.found-7': '…My hand. I’m holding it back. Stay away.',
+  'waterway.found-8': 'Nia, did you feel that? When it said “hand,” the whole gate shook.',
+  'waterway.found-9': 'Leave the beacon here. We can trace the fault from the tower control room.',
+  'waterway.camp-1': 'Did you two roll around down there? You reek of rust!',
+  'waterway.camp-2':
+    'Lend me some boots next time. Every time the guardian spoke, that gate poured water into my shoes.',
+  'waterway.camp-3': 'It told us to stay back. Lumi, does anyone still take the pass?',
+  'waterway.camp-4':
+    'There’s a whole convoy on the way! I’ll stop them. Get dry before you head for the control room.',
   'finale.control-title': 'Control Room',
   'finale.pass-title': 'Northwest Bastion',
   'finale.bridge': 'Northwest Old Bridge',
@@ -2280,54 +2343,62 @@ export const enMessages: MessageCatalog = {
   'finale.guide-record':
     'Walk to a powered console and click it to connect. You may then switch branches; completed connections stay complete.',
   'finale.control-entry-1':
-    'Here it is. The bridge, the blockade, even the waterway beacon—all wired through here.',
-  'finale.control-entry-2': 'If we cut the main power, will the guardian stop?',
-  'finale.control-entry-3': 'Do not cut it. This line is also holding the gate shut.',
-  'finale.control-entry-4': 'Heard you. One circuit at a time. We leave the main switch alone.',
-  'finale.control-line-1': 'The bridge light is on. Why is the blockade still red?',
+    'This row feeds the northwest bridge. That one goes to the pass. Even the beacon in the waterway is wired in here.',
+  'finale.control-entry-2': 'What if we pull the main switch? Give the guardian a breather.',
+  'finale.control-entry-3': 'Don’t cut the power. My left hand is holding up the gate.',
+  'finale.control-entry-4':
+    'Heard you! I’ll cover that switch. Come on, let’s do one line at a time.',
+  'finale.control-line-1': 'The bridge light’s on. Why’s the whole row for the pass still red?',
   'finale.control-line-2':
-    'Look—this empty room is reporting someone inside. The alarm circuit is damaged.',
-  'finale.control-line-3': 'So it thinks someone is still trapped in there.',
+    'Twenty people in here, it says. I cleared that room out last week. There’s one broom.',
+  'finale.control-line-3': 'No wonder it won’t let go. It’s still waiting for those twenty people.',
   'finale.control-heart-1':
-    'It is not a loose wire. Knots have worked their way into the gate circuit.',
-  'finale.control-heart-2': 'The gate is moving again. Hurry.',
-  'finale.control-heart-3': 'Hold on. As soon as the bridge is down, we are coming over.',
-  'finale.control-restored-1': 'There! Listen—the bridge is lowering.',
+    'Look at the gate lock. The knots have split the casing right down the wire.',
+  'finale.control-heart-2': 'My right hand’s moving again. There are carts… under the bridge.',
+  'finale.control-heart-3':
+    'Lumi’s gone to stop them. Hang on. We’ll be across as soon as the bridge is down.',
+  'finale.control-restored-1': 'Got it! Hear the chains? The bridge is coming down!',
   'finale.control-restored-2':
-    'Take the west side of the bridge. Stay away from the front gate… I cannot control my arm.',
-  'finale.control-restored-3': 'Got it. Try not to mistake us for someone breaking in.',
+    'Keep to the west side. Stay clear of the main gate. My hand… I can’t hold it down.',
+  'finale.control-restored-3':
+    'All right. If you see someone with wild hair and someone covered in rust, that’s us.',
   'finale.control-restored-4':
-    'Bring the map. If the path beyond the bridge is clear, we can use it to get back to camp.',
-  'finale.pass-entry-1': 'Same consoles as the tower, but all the lines lead farther in.',
-  'finale.pass-entry-2':
-    'Let us fix these first. If it shuts the gate again, we need a way back out.',
-  'finale.pass-warning-1':
-    'There are two shield pylons ahead. Locate the knots beside them before disconnecting the circuits.',
-  'finale.pass-warning-2': 'Like the consoles we just used?',
-  'finale.pass-warning-3': 'Yes. Read the numbers and mark the knots first. No forcing it.',
-  'finale.pass-guardian-1': 'Stop. Do not stand in front of me. It is moving again.',
-  'finale.pass-guardian-2': 'We are here to fix this. Can you show me where to dodge?',
-  'finale.pass-guardian-3': 'Where the floor lights up. Get clear of those tiles.',
+    'What’s wrong with my hair? …Never mind. Bring the map. The old bridge off North Road takes us to the pass.',
+  'finale.pass-entry-1':
+    'Same consoles as the watchtower. See the cables underneath? They go right through the gate.',
+  'finale.pass-entry-2': 'Let’s connect these first. We’ll need a way out if the gate drops again.',
+  'finale.pass-warning-1': 'Two shield pylons ahead. Locate the knots around each first.',
+  'finale.pass-warning-2': 'Is it telling us how to break its own shield?',
+  'finale.pass-warning-3': 'Yes. Let’s listen. Read the numbers and flag the knots. No forcing it.',
+  'finale.pass-guardian-1': 'Get back! Get out from in front of me!',
+  'finale.pass-guardian-2': 'There’s a cart under your left hand. Where’s safe?',
+  'finale.pass-guardian-3':
+    'Watch the ground. It lights up before I strike. Get clear of those squares.',
   'finale.pass-guardian-4':
-    'Once both pylons are disconnected, open the chest plate. I will handle the wiring.',
-  'finale.pass-open-1': 'Done! Stop hitting it—the line is connected.',
-  'finale.pass-open-2': '…My arm is mine again. The gate has stopped pushing back.',
-  'finale.pass-open-3': 'You have been fighting this gate the whole time?',
-  'finale.pass-open-4':
-    'Knots were caught in the circuit. The harder I pushed, the tighter they packed.',
-  'finale.pass-open-5': 'No wonder the alarm never stopped. Next time it jams, call for help.',
+    'Take out both shield pylons, then crack open the chest plate. I’ll get at the wires.',
+  'finale.pass-open-1': 'Stop! It’s connected. Try moving one finger. Just one.',
+  'finale.pass-open-2': '…One. Two. Three.',
+  'finale.pass-open-3': 'What’s that red thing in your palm?',
+  'finale.pass-open-4': 'A left boot. Caught in the grate of the old channel.',
+  'finale.pass-open-5': 'Easy! Let me see… The drops on the toe are floating up.',
   'finale.pass-open-6':
-    'You… I remember your voice. That night, someone called for help from the rift at the old western crossing.',
-  'finale.pass-open-7': 'Me? You saw where I came from?',
-  'finale.pass-open-8': 'I did. I recorded the location, but the rift has closed.',
-  'finale.pass-open-9': 'That is still more than I had. Show me the location.',
-  'finale.pass-open-10': 'Camp first. Your hands are shaking. I will go with you tomorrow.',
-  'finale.chapter-camp-1': 'There you are. The pot is still warm. Eat first.',
+    'I know your voice. That night, someone cried “Help!” from a rift in the west. At the Old Ferry.',
+  'finale.pass-open-7': 'That was me! There was a girl in red boots. Did you see her?',
+  'finale.pass-open-8':
+    'Only the boot. The rift closed. Water rushed down the old channel into the woods.',
+  'finale.pass-open-9': 'She called me Captain. …Nia, I need to get to the Old Ferry.',
+  'finale.pass-open-10':
+    'We’ll go. Let’s find Lumi at camp first. Your hands are shaking. I’ll carry the boot.',
+  'finale.chapter-camp-1':
+    'That little dragon on the sole… It’s on my clipping. The royal knights! You really know her?',
   'finale.chapter-camp-2':
-    'The bridge and the pass are open. Tomorrow, no more hauling supplies around the mountain.',
-  'finale.chapter-camp-3': 'And we found out where I arrived. Somewhere west of here.',
-  'finale.chapter-camp-4': 'Tell me tomorrow. Tonight, you are staying right here.',
-  'finale.chapter-camp-5': '…All right. Make mine a big bowl.',
+    'She called you Captain, right? Is that little house on Fried Egg Island yours?',
+  'finale.chapter-camp-3':
+    'Aye, home of the pirate captain. Lumi, I’m sorry. I made it up for her when we were kids. The whole island.',
+  'finale.chapter-camp-4':
+    '…I’ve been saving up to go there since I was eight. I could’ve bought those boots! Here, take the coach to Reedbank. I’ll wait for the wounded to cross.',
+  'finale.chapter-camp-5':
+    'I owe you a pair of boots. …Shh. The clock tower’s done ringing. Did you hear one more up on the north ridge?',
   'rail.title': 'Side story · Knocking in the old mine',
   'rail.task': 'Old-mine rescue',
   'rail.task-detail':
@@ -2361,28 +2432,32 @@ export const enMessages: MessageCatalog = {
     'Click a lever to select branch A or B. The cart stops at the junction; press Pull cart again to take the selected branch.',
   'rail.guide-rescue':
     'On the last floor, reach Toma with the cart, then bring him back to the starting platform. Reverse follows the way you came; press it again after each stop.',
-  'rail.entry-1': 'Hello? Anyone out there? Don’t pull the red rope yet!',
-  'rail.entry-2': 'I hear you! Where are you?',
+  'rail.entry-1': 'Hellooo? Two knocks! You still there?',
+  'rail.entry-2': 'Loud and clear! Which end of the tunnel are you at?',
   'rail.entry-3':
-    'At the far end. Twisted my ankle. Been knocking so long my lunch is cold. Send the cart over—I can climb in.',
-  'rail.entry-4': 'All right. Eat your lunch while I clear the way.',
+    'Far end. Rolled my ankle and caught my hand under a rock. Can you send the cart down? I can haul myself in.',
+  'rail.entry-4': 'I’ll get it to you. Rest that hand. My turn to do the knocking.',
   'rail.brakes-1':
-    'Two brake platforms ahead. The first opens a gate to the next section. Once a latch opens, it stays open.',
-  'rail.brakes-2': 'You made it easier to move rocks than people down here.',
-  'rail.brakes-3': 'Told the foreman the same thing. He said rocks don’t complain.',
-  'rail.rescue-1': 'There you are! Stay seated. I’ll bring the cart over.',
-  'rail.rescue-2': 'Just so we’re clear: I’m not taking a second ride after this.',
-  'rail.rescue-3': 'Deal. We’ll find you a chair.',
-  'rail.home-1':
-    'Finally, daylight. Name’s Toma. If something breaks, bring it to me. Don’t just hit it harder.',
-  'rail.home-2': 'Says the man who spent all morning hitting a pipe.',
+    'Sounds like you’re at the double gates. Run the cart onto each brake platform. Once a gate clicks open, it stays open.',
+  'rail.brakes-2':
+    'No wonder you’re knocking. I’d be hungry twice over by the time lunch got through.',
+  'rail.brakes-3': 'That’s why Ma packs two. One for the miners, one for the delivery boy.',
+  'rail.rescue-1': 'There you are! Stay put. I’ll bring the cart right up to you.',
+  'rail.rescue-2':
+    'Wait, the tin sign’s coming too. It’s been keeping my knee company all afternoon.',
+  'rail.rescue-3': 'All right. You, the sign and both lunch tins, back to the start.',
+  'rail.home-1': 'Whew. Toma, from the lunch shop up the hill. Do me a favor? Turn this sign over.',
+  'rail.home-2':
+    '“Apprentices wanted at Reedbank Shipyard. Two meals a day.” You’ve rubbed the letters shiny.',
   'rail.home-3':
-    'That was a distress signal. Still got my tools—I’ll show you how to use them at camp. And… thanks for actually coming down.',
-  'rail.home-4': 'Come on. There’s hot food at camp.',
-  'rail.camp-1': 'Good timing. Fixed the winch. Doesn’t squeal in either direction now.',
-  'rail.camp-2': 'What about your ankle?',
+    'I read it every trip down. But if I go, who’ll help Ma push the lunch cart? It’s half a mile uphill.',
+  'rail.home-4':
+    'My sister runs a noodle shop. Every time I say I’m leaving, I’m back chopping onions the next morning. Let’s take the sign home.',
+  'rail.camp-1':
+    'Just in time. Have a look at my letter. Does “Dear Master Shipwright” sound all right?',
+  'rail.camp-2': 'Sounds good. The shipyard with the two meals a day?',
   'rail.camp-3':
-    'My leg needs a rest. My hands work fine. Come here—I’ll teach you a rescue knot. Next time, neither of us gets stuck down there.',
+    'Yeah. Could you mail it for me? Don’t let Ma see. One call to supper and I’ll change my mind again.',
   'rail.reward': '120 supplies · Rescuer available at camp',
   'rescuer.name': 'Rescuer',
   'rescuer.note': 'Starts with 1 probe and moves quickly along cleared corridors.',
@@ -2425,41 +2500,45 @@ export const enMessages: MessageCatalog = {
   'battle-lesson.attack':
     'You can attack now. Press the highlighted button or click the adjacent enemy to spend 2 action points. Keep a retreat route and check the next warning.',
   'battle-lesson.reopen': 'Learn on this battlefield',
-  'dialogue.places': 'quarry|old ferry|ferry|watchtower|Reed channels|North Road|Quarry Yard',
+  'dialogue.places':
+    'quarry|old ferry|ferry|watchtower|Reed channels|North Road|Quarry Yard|Lanternrest Woodlands|Fried Egg Island|Reedbank Shipyard|Reedbank|Ridge Observatory|Old Waterway|control room|Northwest bridge|the pass|Pressure Cove|shipyard|mine entrance|north ridge|loading yard',
   'dialogue.items':
-    'satchel|beacon|water gauge|sluice|power relay|lift|spindle|recollection lantern|minecart|anchor|echo|hourglass|web|nest|crystal',
-  'dialogue.warnings': 'do not step|danger|do not touch|rising tide|cut the power',
-  'rail.rumor-1': 'I heard knocking from the quarry. A pause, then three knocks again.',
-  'rail.rumor-2': 'That does not sound like falling rock. Is someone inside?',
+    'satchel|beacon|water gauge|sluice|power relay|lift|spindle|recollection lantern|minecart|anchor|echo|hourglass|web|nest|crystal|gold tooth|dragon tooth|probe|alarm clock|blue book|star chart|red boots|shield pylons|brake platform|winch|plank|ship’s bell|empty berth|harpoon|gold water|dragon bell|relay',
+  'dialogue.warnings':
+    'do not step|danger|do not touch|rising tide|cut the power|magic knot|one knot|knots|flagged mine|mines|Stay still|Stay clear|Get back|keep clear',
+  'rail.rumor-1':
+    'Wait. This pipe runs to the quarry. Let me try two taps… Listen! Three knocks back.',
+  'rail.rumor-2': 'Try it again… Three more. Someone’s trapped down there!',
   'rail.rumor-3':
-    'I am worried too. An old mine track runs east from Quarry Yard. Take a look when you can. Bring a lamp, and mind how far you go.',
+    'There’s an old mine east of the loading yard. The lunch tins never came back today. Let’s look in when we can.',
   'ferry.title': 'Reed Channels',
   'ferry.task': 'Why the Ferry Stopped',
   'ferry.detail':
     'Enter Reed Channels at the end of Reedbank Camp’s pier. Clear three sections, compare the water gauges, and find out why the old ferry stopped.',
-  'ferry.lead-1': 'Look. The ferry light is on, but there is not a boat in sight.',
-  'ferry.lead-2': 'The water is flowing back. It was going the other way when we arrived.',
+  'ferry.lead-1': 'The lamps are lit at the Old Ferry. Where are all the boats?',
+  'ferry.lead-2': 'Hang on. That’s the leaf I dropped in the river. How did it get back here?',
   'ferry.lead-3':
-    'The end of this pier leads into Reed Channels. Let us check the water gauges before we look for a boat.',
+    'The river’s running backwards! Reed Channels is just off the end of the pier. Let’s check the gauges.',
   'ferry.floor-1': 'Reach 1 · The Drained Bank',
   'ferry.floor-2': 'Reach 2 · Marks on Both Banks',
   'ferry.floor-3': 'Reach 3 · The Backflow Gate',
   'ferry.entry-1':
-    'Those stones were elsewhere a moment ago. Moving the sluice sends the other bank drifting.',
+    'See my glove on that stone? I switched the sluice and half the bank drifted off with it!',
   'ferry.entry-2':
-    'Connecting this bank holds it still. I need to check the arrows before switching; the old numbers may change.',
+    'This side’s steady while it’s powered. The other side drifts with the arrows… Even the numbers changed.',
   'ferry.entry-3':
-    'Our flags travel with the stones. Record this water level, then try the other bank.',
-  'ferry.banks-1': 'This gauge is lower. The other bank is higher.',
-  'ferry.banks-2': 'The river is not rising as one. Something is pushing its sections separately.',
-  'ferry.banks-3':
-    'The drifting patches are wider here. Hold the bank you want to investigate before reading its gauge.',
-  'ferry.gate-1': 'Listen. Behind the gate again—the same rush we heard at camp.',
+    'The flags drift too. Take this reading while the bank’s steady. My glove can wait.',
+  'ferry.banks-1': 'Down one mark here… and up one on the far bank.',
+  'ferry.banks-2':
+    'My sister does that mixing dough. Tips the bowl left, all the water runs over, and the flour on the right stays dry.',
+  'ferry.banks-3': 'That’s quite a bowl… Hold the bank you want steady before you read its gauge.',
+  'ferry.gate-1': 'There it is again! First that thump behind the gate, then the dragon bell.',
   'ferry.gate-2':
-    'The banks drift in opposite directions. I need to follow the arrows, not copy the previous crossing.',
-  'ferry.gate-3': 'Right. These gates should tell us why no one dares sail.',
-  'ferry.end-1': 'The gate is not broken. Every backflow has stopped at exactly the same mark.',
-  'ferry.end-2': 'Someone is controlling the river? It is not rain or a blockage upstream.',
+    'This bank’s drifting one way, the other bank’s going the opposite way. I’ll watch both sets of arrows.',
+  'ferry.gate-3': 'I’ll watch the gate. Next time it rings, we’ll know what moved first.',
+  'ferry.end-1':
+    'The gate’s fine. Look at our readings. Every time the river turns, it stops at the same red mark.',
+  'ferry.end-2': 'Whoever’s tipping that bowl has a steady hand.',
   'ferry.end-3':
-    'The old ferry is at the end of this path. The pier now gives us a direct route back; no need to cross the channels again.',
+    'Let’s ask the ferrywoman. This leads straight to the Old Ferry. We can use the pier next time. I’m out of gloves.',
 }

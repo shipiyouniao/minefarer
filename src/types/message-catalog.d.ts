@@ -119,6 +119,35 @@ export interface MessageCatalog {
   readonly 'field.retreatLine': string
   readonly 'field.entryBonus': string
   readonly 'field.valleyRank': string
+  readonly 'field.think': string
+  readonly 'field.irreversible': string
+  readonly 'field.waitLift': string
+  readonly 'field.closeWindow': string
+  readonly 'field.tomaSupper': string
+  readonly 'field.tomaMissed': string
+  readonly 'field.kitchenLate': string
+  readonly 'field.lastTrain': string
+  readonly 'field.crossPass': string
+  readonly 'field.passRescue': string
+  readonly 'field.passCarry': string
+  readonly 'field.passReturn': string
+  readonly 'field.passForgot': string
+  readonly 'field.holdLetter': string
+  readonly 'field.backLetter': string
+  readonly 'field.mailResult': string
+  readonly 'field.supperResult': string
+  readonly 'field.noLetter': string
+  readonly 'field.noVisit': string
+  readonly 'field.hurtHand': string
+  readonly 'field.postQuestion': string
+  readonly 'field.foodQuestion': string
+  readonly 'field.giveLetter': string
+  readonly 'field.takeBack': string
+  readonly 'field.sendMail': string
+  readonly 'field.sendSupper': string
+  readonly 'field.acceptLetter': string
+  readonly 'field.returnLetter': string
+  readonly 'field.tomaShipyard': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string
