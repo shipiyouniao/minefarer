@@ -6,6 +6,7 @@ import { ExpeditionSession } from '../src/application/expedition-session.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { AdventureStorage } from '../src/platform/adventure-storage.js'
 import { character } from '../src/game/adventurer.js'
+import { CAMPAIGN_STAGES } from '../src/game/campaign-catalog.js'
 import { readyForValley } from '../src/game/northwest-world.js'
 import { buildStoryBoard } from '../src/game/story.js'
 import { CAMP_SCENE } from '../src/game/story-content.js'
@@ -222,5 +223,7 @@ test('one fresh slot reaches both chapters and the wreck without farming or gran
   stage('quarry-rescue', () => solveRescue(), 'rail-home')
   assert.ok(camp.story.facts!.includes('toma-rescued'))
   assert.equal(camp.story.hero!.letter, 'late')
+  const restored = new CampSession(new VariantRepository(disk))
+  for (const { id } of CAMPAIGN_STAGES) assert.ok(restored.stageProgress(id).cleared, id)
   assert.equal(new VariantRepository(disk.at(1)).expedition(), null)
 })

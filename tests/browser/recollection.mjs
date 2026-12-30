@@ -133,20 +133,20 @@ try {
     await page.locator('[data-story-scene="blockade-pass"]').waitFor()
     await page.locator('.field-surface').waitFor()
     await page.locator('[data-story-cell="16"]').press('Enter')
+    const savedLetter = () =>
+      page.evaluate((k) => JSON.parse(localStorage.getItem(k)).story.inventory.hero.letter, key)
+    let confirmations = 0
     await walkCountry(page, 'reed-camp', async (dialog) => {
+      confirmations++
+      assert.equal(await savedLetter(), undefined, 'the warning must precede settlement')
       assert.equal(
         await dialog.locator('strong').innerText(),
         message(language, 'field.closeWindow'),
       )
       await dialog.locator('.field-accept').click()
     })
-    assert.equal(
-      await page.evaluate(
-        (k) => JSON.parse(localStorage.getItem(k)).story.inventory.hero.letter,
-        key,
-      ),
-      'late',
-    )
+    assert.equal(confirmations, 1, 'the first crossing must ask exactly once')
+    assert.equal(await savedLetter(), 'late')
     await page.locator('[data-story-scene="reed-camp"]').waitFor()
     await page.locator('[data-signal-scene="reed-arrival"]').waitFor()
     await geometry(page, `arrival-${width}`)
