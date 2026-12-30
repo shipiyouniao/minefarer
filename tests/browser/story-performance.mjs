@@ -50,7 +50,9 @@ async function complete(page) {
 try {
   const page = await pageWithAudio({ viewport: { width: 1440, height: 1000 } })
   await page.goto(`${base}?lang=zh`)
-  await page.locator('.destination-expedition').click()
+  await page.locator('[data-adventure="new"]').click()
+  await page.locator('[data-play-slot="1"]').click()
+  await page.locator('[data-story-scene]').waitFor({ state: 'attached' })
   await page.locator('.story-awakening').waitFor()
   assert.equal(await page.locator('.story-main').evaluate((el) => el.inert), true)
   const initial = await save(page)
@@ -97,7 +99,7 @@ try {
   )
   await page.locator('[data-story-action="sound"]').click()
   await page.waitForTimeout(80)
-  await page.locator('.route-back').click()
+  await page.locator('.site-header .brand').click()
   const left = await page.evaluate(() => window.speechNotes.length)
   await page.waitForTimeout(500)
   assert.equal(

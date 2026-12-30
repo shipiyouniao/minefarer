@@ -4,6 +4,8 @@ import { survey, questMarkers } from './world/navigation.mjs'
 import { CameraGesture } from './gesture.mjs'
 import { clamp } from './geometry.mjs'
 
+export { openTitle } from './title.mjs'
+export { openBoards } from './table.mjs'
 export const soundtrack = new URL('./riverbank.mp3', import.meta.url).href
 
 /** The board is replaced by each UI render. Keep one WebGL context, input owner and camera. */
@@ -285,8 +287,15 @@ export function createField(hooks, initial) {
     get follow() {
       return scene.follow
     },
-    draw(frame, options) {
+    configure(options) {
       settings = options
+      scene.fps = options.fps
+      scene.textScale = options.fontSize / 100
+      scene.nextDraw = 0
+      scene.dirty = true
+    },
+    draw(frame, options) {
+      this.configure(options)
       const same = scene.view?.id === frame.id
       if (!same || !frame.tiles[keyboard]) keyboard = null
       area = []

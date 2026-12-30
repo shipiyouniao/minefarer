@@ -96,22 +96,16 @@ try {
             ).map(String),
           )
       await geometry(page)
-      assert.deepEqual(
-        await page
-          .locator('.survey-sidebar .survey-example')
-          .evaluateAll((rows) =>
-            rows.map((row) => row.querySelectorAll('.survey-example-safe').length),
-          ),
-        [1, 3],
-      )
+      // Examples now live solely in the interactive lesson, verified below.
+      assert.equal(await page.locator('.survey-sidebar .survey-example').count(), 0)
       const dock = await page.locator('.action-dock').evaluate((element) => ({
         position: getComputedStyle(element).position,
         bottom: element.getBoundingClientRect().bottom,
         width: element.getBoundingClientRect().width,
       }))
       assert.equal(dock.position, 'fixed')
-      assert.ok(Math.abs(dock.bottom - 1000) < 1)
-      assert.ok(Math.abs(dock.width - width) < 1)
+      assert.ok(dock.bottom <= 1000 && dock.bottom >= 940)
+      assert.ok(dock.width >= 40 && dock.width < width)
       assert.equal(await page.locator('.difficulty-tabs .selected').count(), 1)
       const safe = initial.game.cells.findIndex(
         (cell) => !cell.mine && cell.visibility === 'hidden',

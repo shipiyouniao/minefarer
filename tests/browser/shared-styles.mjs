@@ -12,31 +12,35 @@ try {
       })
       await page.goto(`${base}?ruleset=classic&lang=${language}`)
       const styles = await page.evaluate(() => {
-        const style = (selector) => getComputedStyle(document.querySelector(selector))
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect()
+        const options = box('.difficulty-tabs'),
+          head = box('.free-header'),
+          nav = box('.free-header nav'),
+          title = box('.free-header h1')
         return {
-          header: style('.site-header').padding,
-          glass: style('.site-header').backdropFilter,
-          layout: style('.layout').padding,
-          art: style('.hero-art').width,
-          learn: style('.tutorial-entry').color,
+          inside:
+            head.left >= 0 &&
+            head.right <= innerWidth &&
+            options.left >= 0 &&
+            options.right <= innerWidth,
+          separate:
+            options.top >= head.bottom ||
+            (options.left >= title.right && options.right <= nav.left),
           overflow: document.documentElement.scrollWidth > innerWidth,
         }
       })
-      assert.match(styles.glass, /blur/)
-      assert.equal(styles.learn, 'rgb(53, 93, 66)')
-      assert.equal(styles.overflow, false)
-      if (width <= 480) {
-        assert.equal(styles.layout, '0px 16px')
-        assert.equal(styles.art, '110px')
-      }
-      await page.locator('.language-trigger').click()
-      const selected = page.locator('.language-option[aria-checked="true"]')
-      assert.equal(await selected.count(), 1)
-      await page.keyboard.press('ArrowDown')
-      await selected.focus()
-      assert.equal(await selected.evaluate((e) => getComputedStyle(e).outlineStyle), 'solid')
+      assert.deepEqual(
+        styles,
+        { inside: true, separate: true, overflow: false },
+        JSON.stringify({ width, language, styles }),
+      )
+      await page.locator('[data-display]').click()
+      assert.equal(
+        await page.locator('.field-settings select[name=language]').inputValue(),
+        language,
+      )
       await page.keyboard.press('Escape')
-      assert.equal(await page.locator('.language-menu').isVisible(), false)
+      assert.equal(await page.locator('.field-settings').isVisible(), false)
       if (width > 650) {
         await page.locator('[data-action="records"]').click()
         const eyebrow = page.locator('dialog[open] .eyebrow')
@@ -47,7 +51,7 @@ try {
       await page.close()
     }
   console.log(
-    'Shared UI: six widths, three locales, responsive geometry, menu states and dialog typography passed.',
+    'Shared UI: six widths, three locales, responsive geometry, settings and dialog typography passed.',
   )
 } finally {
   await browser.close()

@@ -39,6 +39,7 @@ export class AdventureField {
     activate: (i: number, secondary: boolean) => void,
     locked: () => boolean,
     ready: () => void,
+    slots?: (l: Language) => void,
   ) {
     this.root = root
     if (root.dataset['page'] === 'story' || root.dataset['page'] === 'recollection') {
@@ -52,11 +53,12 @@ export class AdventureField {
       root,
       sounds,
       translate,
-      () => this.draw(),
+      () => this.view?.configure(this.preferences.settings),
       () =>
         root
           .querySelector<HTMLButtonElement>('[data-story-action="sound"],[data-control="sound"]')
           ?.click(),
+      slots,
     )
     const options = { signal: this.events.signal }
     root.addEventListener(

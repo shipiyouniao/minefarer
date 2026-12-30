@@ -8,6 +8,31 @@ export interface MessageCatalog {
   readonly 'field.north': string
   readonly 'field.heading': string
   readonly 'field.mini': string
+  readonly 'field.graphics': string
+  readonly 'field.fontSize': string
+  readonly 'field.uiSize': string
+  readonly 'field.fps': string
+  readonly 'field.unlimited': string
+  readonly 'field.audio': string
+  readonly 'field.slots': string
+  readonly 'field.slot': string
+  readonly 'field.activeSlot': string
+  readonly 'field.copySlot': string
+  readonly 'field.newSlot': string
+  readonly 'field.switchSlot': string
+  readonly 'field.protectedSlot': string
+  readonly 'field.replaceSlot': string
+  readonly 'field.guest': string
+  readonly 'field.slotFailure': string
+  readonly 'field.newGame': string
+  readonly 'field.continueGame': string
+  readonly 'field.mainMenu': string
+  readonly 'field.emptySlot': string
+  readonly 'field.newOverwrite': string
+  readonly 'field.replace': string
+  readonly 'field.slotPage': string
+  readonly 'field.noSaves': string
+  readonly 'field.loadSlot': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string
@@ -938,12 +963,7 @@ export interface MessageCatalog {
   readonly 'story.inspect': string
 
   readonly 'home.title': string
-  readonly 'home.note': string
   readonly 'home.free': string
-  readonly 'home.expedition-note': string
-  readonly 'home.free-note': string
-  readonly 'home.enter-expedition': string
-  readonly 'home.choose-mode': string
   readonly 'home.back': string
   readonly 'home.settings': string
   readonly 'home.directory-note': string

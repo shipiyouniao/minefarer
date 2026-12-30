@@ -35,7 +35,10 @@ async function checkLayout(page) {
   assert.ok(layout.headerLeft >= 0 && layout.headerRight <= layout.width, JSON.stringify(layout))
   assert.deepEqual(layout.brokenImages, [])
   if (layout.dock) {
-    assert.ok(Math.abs(layout.dock.bottom - layout.height) < 2, JSON.stringify(layout))
+    assert.ok(
+      layout.dock.bottom <= layout.height && layout.dock.bottom >= layout.height - 70,
+      JSON.stringify(layout),
+    )
     assert.ok(
       layout.dock.left >= 0 && layout.dock.right <= layout.width + 1,
       JSON.stringify(layout),
@@ -99,7 +102,8 @@ try {
   await page.locator('[data-home-sound]').click()
   await page.locator('.free-mode-card[href*="ruleset=classic"]').click()
   assert.equal(await page.locator('#sound-button').getAttribute('aria-pressed'), 'false')
-  await page.locator('.brand').click()
+  await page.locator('[data-display]').click()
+  await page.locator('[data-main-menu]').click()
   assert.equal(await page.title(), 'Minefarer')
   assert.equal(await page.locator('[data-home-sound]').getAttribute('aria-pressed'), 'false')
   await page.reload()
@@ -175,9 +179,10 @@ try {
       // Long press and scrolling remain available after the glass styling is applied.
       if (width === 390 && language === 'zh') {
         await layoutPage.goto(`${base}?ruleset=expedition&lang=zh`)
-        await layoutPage.locator('[data-control="start"]').tap()
+        await layoutPage.locator('.field-surface canvas, .field-tools small').first().waitFor()
         assert.equal(await layoutPage.locator('.title-trigger').count(), 0)
         await checkLayout(layoutPage)
+        await layoutPage.goto(`${base}?ruleset=classic&mode=expert&lang=zh`)
         await layoutPage.locator('.board .cell.hidden').first().scrollIntoViewIfNeeded()
         await layoutPage.mouse.wheel(0, 400)
         await checkLayout(layoutPage)

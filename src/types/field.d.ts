@@ -129,6 +129,9 @@ export interface FieldHooks {
 }
 
 export interface FieldSettings {
+  readonly fontSize: number
+  readonly uiSize: number
+  readonly fps: number
   readonly leftPan: boolean
   readonly north: boolean
   readonly markers: boolean
@@ -140,6 +143,7 @@ export interface Field {
   readonly element: HTMLElement
   readonly top: boolean
   readonly follow: boolean
+  configure(settings: FieldSettings): void
   draw(frame: FieldFrame, settings: FieldSettings): void
   walk(path: readonly number[]): Promise<void>
   portrait(
@@ -166,5 +170,15 @@ export interface Field {
   dispose(): void
 }
 
+export interface Presentation {
+  configure(settings: FieldSettings): void
+  dispose(): void
+}
+export function openTitle(
+  canvas: HTMLCanvasElement,
+  frame: FieldFrame,
+  settings: FieldSettings,
+): Presentation
+export function openBoards(host: HTMLElement, settings: FieldSettings): Presentation
 export const soundtrack: string
 export function createField(hooks: FieldHooks, initial: FieldFrame): Field

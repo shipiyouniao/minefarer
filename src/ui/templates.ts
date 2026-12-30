@@ -73,26 +73,48 @@ export function languageMenuTemplate(language: Language): string {
   `
 }
 
+/** Share a floating control strip without duplicating the play surface or the settings menu. */
+function freeHeader(language: Language, mode: Exclude<Ruleset, 'expedition'>): string {
+  const t = translations[language],
+    classic = mode === 'classic'
+  const attr = classic ? 'data-action' : 'data-control'
+  const title = classic
+    ? message(language, 'variant-copy.classic')
+    : mode === 'twin'
+      ? message(language, 'variant-copy.twin-boards')
+      : mode === 'sonar'
+        ? message(language, 'sonar-copy.sonar')
+        : message(language, 'survey.title')
+  const help = message(language, 'templates.learn-to-play')
+  const settings = message(language, 'field.settings')
+  return `<header class="site-header free-header" data-free="${mode}">
+ <a class="route-back" data-route href="${routeHref({ page: 'free' }, language)}" aria-label="${message(language, 'home.free')}" title="${message(language, 'home.free')}">${icon('layers')}<span>${message(language, 'home.free')}</span></a>
+ <h1 data-route-heading>${title}</h1>
+ <nav aria-label="${t.play}">
+ <button class="tutorial-entry" ${attr}="tutorial" aria-label="${help}" title="${help}">${icon('help')}</button>
+ <button class="${mode === 'sonar' ? 'sonar-mobile-records' : ''}" ${attr}="records" title="${t.records}" aria-label="${t.records}">${icon('trophy')}</button>
+ <button ${classic ? 'id="pause-button"' : ''} ${attr}="pause" aria-label="${t.pause}">${icon('pause')}</button>
+ <button data-display aria-label="${settings}" title="${settings}"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round"><path d="M9.2 4 10 2h4l.8 2 2.1 1.2 2.2-.2 2 3.5-1.4 1.9v3.2l1.4 1.9-2 3.5-2.2-.2-2.1 1.2-.8 2h-4l-.8-2-2.1-1.2-2.2.2-2-3.5 1.4-1.9v-3.2L2.9 8.5l2-3.5 2.2.2z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+ </nav>
+ <div hidden>${languageMenuTemplate(language)}<button ${classic ? 'id="sound-button" data-action="toggle-sound"' : 'data-control="sound"'} aria-label="${t.sound}"></button></div>
+ </header>`
+}
+
 /** Share the same header structure across classic and special-mode controllers. */
 export function siteHeaderTemplate(
   language: Language,
   attribute: 'data-action' | 'data-control' = 'data-action',
   mode: Ruleset = 'classic',
 ): string {
+  if (mode !== 'expedition') return freeHeader(language, mode)
   const t = translations[language]
   return /* HTML */ `
     <header class="site-header ${sharedStyles['site-header']}">
       <div class="header-identity">
         ${brandTemplate(language)}
-        <a
-          class="route-back"
-          data-route
-          href="${routeHref({ page: mode === 'expedition' ? 'home' : 'free' }, language)}"
-        >
+        <a class="route-back" data-route href="${routeHref({ page: 'home' }, language)}">
           ${icon('arrow')}
-          <span>
-            ${mode === 'expedition' ? message(language, 'home.back') : message(language, 'home.free')}
-          </span>
+          <span>${message(language, 'home.back')}</span>
         </a>
       </div>
       <nav aria-label="${t.play}">
@@ -122,42 +144,8 @@ export function appTemplate(
 
   return /* HTML */ `
     ${siteHeaderTemplate(language)}
-    <main class="layout ${sharedStyles['layout']}">
-      <section class="introduction ${sharedStyles['introduction']}" aria-labelledby="intro-title">
-        <p class="eyebrow ${sharedStyles['eyebrow']}">
-          <span></span>
-          THE CLASSIC, REIMAGINED
-        </p>
-        <h1 id="intro-title">${t.tagline}</h1>
-        <p class="intro-copy ${sharedStyles['intro-copy']}">${t.intro}</p>
-        <img
-          class="hero-art ${sharedStyles['hero-art']}"
-          src="${import.meta.env.BASE_URL}assets/quiet-board.png"
-          alt=""
-          width="1254"
-          height="1254"
-          fetchpriority="low"
-        />
-        <div class="intro-bottom ${sharedStyles['intro-bottom']}">
-          <span class="tiny-rule ${sharedStyles['tiny-rule']}"></span>
-          <p>${t.edition}</p>
-        </div>
-      </section>
-      <section class="game-section ${sharedStyles['game-section']}" aria-label="${t.title}">
-        <div class="game-heading ${sharedStyles['game-heading']}">
-          <h2>${t.title}</h2>
-          <div class="game-heading-actions ${sharedStyles['game-heading-actions']}">
-            <button
-              id="sound-button"
-              class="icon-button ${sharedStyles['icon-button']}"
-              data-action="toggle-sound"
-              aria-label="${t.sound}"
-              aria-pressed="true"
-            >
-              ${icon('volume')}
-            </button>
-          </div>
-        </div>
+    <main class="layout free-stage">
+      <section aria-label="${t.title}">
         <div
           class="difficulty-tabs ${sharedStyles['difficulty-tabs']}"
           role="group"
@@ -165,8 +153,8 @@ export function appTemplate(
         >
           ${DIFFICULTIES.map((key) => difficultyButton(key, mode, t)).join('')}
         </div>
-        <div class="game-card ${sharedStyles['game-card']}">
-          <div class="score-strip ${sharedStyles['score-strip']}">
+        <div class="free-classic">
+          <div class="score-strip free-stats">
             <div>
               <span>${icon('flag')}${t.mines}</span>
               <strong id="mine-count">010</strong>
@@ -216,53 +204,19 @@ export function appTemplate(
             <span id="status"></span>
             <span id="progress"></span>
           </div>
-          <div class="game-toolbar ${sharedStyles['game-toolbar']}">
-            <div class="toolbar-right ${sharedStyles['toolbar-right']}">
-              <button
-                id="pause-button"
-                class="icon-button ${sharedStyles['icon-button']}"
-                data-action="pause"
-                aria-label="${t.pause}"
-              >
-                ${icon('pause')}
-              </button>
-              <button class="new-button ${sharedStyles['new-button']}" data-action="new">
-                ${icon('reset')}
-                <span>${t.restart}</span>
-              </button>
-            </div>
-          </div>
+          <button
+            data-action="new"
+            class="free-reset"
+            aria-label="${t.restart}"
+            title="${t.restart}"
+          >
+            ${icon('reset')}
+            <span>${t.restart}</span>
+          </button>
         </div>
-        <div class="under-board ${sharedStyles['under-board']}">
-          <p class="desktop-hint ${sharedStyles['desktop-hint']}">${t.helpMouse}</p>
-          <p class="touch-hint ${sharedStyles['touch-hint']}">${t.helpTouch}</p>
-          <p>${t.helpChord}</p>
-        </div>
-        <p
-          class="scroll-hint ${sharedStyles['scroll-hint']}"
-          ${game.config.width <= 9 ? 'hidden' : ''}
-        >
-          ${t.scrollHint}
-        </p>
-        <p id="storage-note" class="storage-note ${sharedStyles['storage-note']}" hidden>
-          ${t.storageOff}
-        </p>
+        <p id="storage-note" class="storage-note" hidden>${t.storageOff}</p>
       </section>
     </main>
-    <footer class="site-footer ${sharedStyles['site-footer']}">
-      <span>${t.footer}</span>
-      <div>
-        <span>${icon('check')}${t.firstSafe}</span>
-        <span>${icon('check')}${t.autoSave}</span>
-        <a
-          href="https://github.com/shipiyouniao/minefarer"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ${t.source} ↗
-        </a>
-      </div>
-    </footer>
     <dialog id="dialog" aria-labelledby="dialog-title">
       <button
         class="dialog-close ${sharedStyles['dialog-close']} icon-button ${sharedStyles['icon-button']}"

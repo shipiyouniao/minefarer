@@ -49,7 +49,8 @@ export class SonarView {
     const tutorial = this.element<HTMLButtonElement>('.tutorial-entry')
 
     tutorial.dataset['control'] = 'help'
-    tutorial.textContent = sonarCopy(language).help
+    tutorial.setAttribute('aria-label', sonarCopy(language).help)
+    tutorial.title = sonarCopy(language).help
     this.board = new BoardView(this.element('.board'), state.game.config, focus)
     this.releaseBoard = mountBoardViewport(root)
     this.menu = new LanguageMenu(this.element('.language-picker'), onLanguage, feedback)

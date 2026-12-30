@@ -86,10 +86,10 @@ async function fits(page, enlarged) {
       gridHeight: grid.height,
       cellSize: cell.height,
       minimum: Math.max(
-        24,
+        parseFloat(getComputedStyle(viewport).getPropertyValue('--tile-min')),
         parseFloat(getComputedStyle(document.querySelector('.survey-line')).lineHeight),
       ),
-      available: document.querySelector('.ruleset-host').clientHeight - 100,
+      available: document.querySelector('.ruleset-host').clientHeight - 32,
     }
   })
   assert.equal(sizes.overflow, 0)

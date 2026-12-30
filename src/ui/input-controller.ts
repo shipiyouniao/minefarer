@@ -115,11 +115,10 @@ export class InputController {
   /** Convert a form submission into values before the controller may replace its DOM. */
   private readonly handleSubmit = (event: SubmitEvent): void => {
     if (event.target instanceof HTMLFormElement) {
-      event.preventDefault()
-
       const submission = parseSubmission(event.target.id, new FormData(event.target))
 
       if (submission) {
+        event.preventDefault()
         this.actions.submit(submission)
       }
     }
@@ -174,6 +173,11 @@ export class InputController {
 
     const key = event.key.toLowerCase()
 
+    if (key === '?') {
+      event.preventDefault()
+      this.actions.command('help')
+      return
+    }
     if (key === 'p' || key === 'n') {
       event.preventDefault()
       this.actions.command(key === 'p' ? 'pause' : 'new')
