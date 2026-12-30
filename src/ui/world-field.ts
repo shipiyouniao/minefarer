@@ -1,7 +1,7 @@
 import { dens, pursue } from '../game/wildlife.js'
 import type { Contact, Den } from '../types/wildlife.js'
 import { beastLabel } from './wildlife.js'
-import { Countryside, globalCell, steps, hike } from '../game/countryside.js'
+import { Countryside, globalCell, steps, hike, inDistrict } from '../game/countryside.js'
 import { Trail, canCross } from '../game/trail.js'
 import { width, height, index, layout } from '../game/wild-country.js'
 import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
@@ -134,20 +134,7 @@ export class WorldField {
   district(i: number): Passage | undefined {
     const c = this.land.cells[i]
     if (!c || c.place || !this.visible[i]) return
-    const portal = this.open.find((r) => r.to === c.plot?.city)
-    if (portal) return portal
-    if (c.plot?.city === this.active.id) return
-    return this.open
-      .filter((r) => {
-        const [x, z] = layout[r.to]
-        return Math.hypot(x - c.x, z - c.z) <= (isRegionalCamp(r.to) ? 12 : 9)
-      })
-      .sort((a, b) => this.distance(i, a.to) - this.distance(i, b.to))[0]
-  }
-  /** Keep a stable dead band between adjacent district names. */
-  private distance(i: number, to: PlaceId): number {
-    const [x, z] = layout[to]
-    return Math.hypot((i % width) - x, Math.floor(i / width) - z)
+    return this.open.find((r) => inDistrict(i, r.to, c.plot?.city))
   }
   /** Public walkable cells for keyboard play use the same paths as pointer movement. */
   get paths(): readonly Passage[] {

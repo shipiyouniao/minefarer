@@ -234,7 +234,11 @@ export class StorySession {
 
   /** Change the active puzzle only after an outdoor walk reaches its district.
    * The trail coordinate stays authoritative until a footstep actually lands on authored ground. */
-  arriveOnFoot(link: Passage, memory: import('../types/story.js').TrailMemory): boolean {
+  arriveOnFoot(
+    link: Passage,
+    memory: import('../types/story.js').TrailMemory,
+    reward = 0,
+  ): boolean {
     const old = this.camp.story
     const from = this.current?.board.scene.id ?? regionalCamp(old.campId).id
     if (
@@ -242,6 +246,7 @@ export class StorySession {
       memory.position === null ||
       !old.world ||
       !canCross(link, old) ||
+      (this.current && !storyPath(this.current.board, this.current.player, link.start)) ||
       this.current?.phase === 'fallen'
     )
       return false
@@ -269,6 +274,7 @@ export class StorySession {
             ...(delivered ? ['satchel-delivered' as const] : []),
           ],
         ),
+        reward,
       )
     } else {
       const saved = restoreStoryWorld(world, dest) ?? {
@@ -290,6 +296,7 @@ export class StorySession {
           { ...travel, world: checkpointStory(this.current), arrived: false },
           arrival,
         ),
+        reward,
       )
     }
     this.camp.acceptDiscoveredRoutes()
@@ -312,7 +319,8 @@ export class StorySession {
     if (run) {
       if (run.phase !== 'exploring' || !storyPath(board, run.player, index)) return false
       this.current = { ...run, player: index }
-      this.camp.saveStory({ ...p, trail, world: checkpointStory(this.current) })
+      // Landing directly on the lift still counts as finding it, even without another local step.
+      this.persist({ ...p, trail })
     } else this.camp.saveStory({ ...p, campPosition: index, trail })
     return true
   }
@@ -579,11 +587,11 @@ export class StorySession {
   }
 
   /** Arrival, journal removal and one-time rewards share a single storage write. */
-  private persist(): void {
+  private persist(previous = this.camp.story): void {
     const run = this.current
     if (!run) return
 
-    const old = { ...this.camp.story }
+    const old = { ...previous }
 
     delete old.route
     delete old.routeLegacy

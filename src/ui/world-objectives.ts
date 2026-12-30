@@ -24,7 +24,9 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
     return here === 'camp' ? 51 : board.entrance
   if (id === 'repair-lift' && control) return control.index
   if (to !== here) {
-    const leg = directions(land, here, to, progress)[0]
+    const leg =
+      directions(land, here, to, progress)[0] ??
+      (id === 'repair-lift' ? directions(land, here, 'quarry-yard', progress)[0] : undefined)
     if (leg) return leg.start
     if (here === 'awakening' || (here === 'trail' && to === 'camp')) return board.exit
     if (here === 'camp' && !progress.mapOwned) return 51

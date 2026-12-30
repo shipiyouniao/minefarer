@@ -245,6 +245,8 @@ export class StoryApp implements MountedGame {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const cell = active?.dataset['storyCell']
     const control = active?.dataset['storyAction']
+    const toward = active?.dataset['toward']
+    const direction = active?.dataset['direction']
     const task = active?.dataset['task']
     const banner = this.root.querySelector('.story-quest-reveal')
     const region = this.root.querySelector('.region-arrival')
@@ -337,7 +339,13 @@ export class StoryApp implements MountedGame {
     const titles = this.root.querySelector<HTMLElement>('.title-cabinet')
 
     this.titleMenu = titles ? new TitleMenu(titles, (cue) => this.sounds.play(cue)) : null
-    if (cell !== undefined) this.focusCell(Number(cell))
+    if (toward || direction)
+      this.root
+        .querySelector<HTMLElement>(
+          toward ? `[data-toward="${toward}"]` : `[data-direction="${direction}"]`,
+        )
+        ?.focus({ preventScroll: true })
+    else if (cell !== undefined) this.focusCell(Number(cell))
     else if (control)
       this.root
         .querySelector<HTMLElement>(
@@ -709,6 +717,7 @@ export class StoryApp implements MountedGame {
       const at = i + delta
       const step = document.createElement('button')
       step.textContent = arrow
+      step.dataset['direction'] = String(delta)
       step.dataset['footstep'] = String(at)
       step.setAttribute('aria-label', message(state.language, 'field.footstep') + ' ' + arrow)
       step.onclick = () => {
@@ -960,10 +969,10 @@ export class StoryApp implements MountedGame {
     const before = trail.triggered.size
     const earned = trail.apply(a)
     const link =
-      trail.position !== null && a.action !== 'flag' && !earned
+      trail.position !== null && a.action !== 'flag'
         ? this.world.district(trail.position)
         : undefined
-    const arrived = !!link && this.session.arriveOnFoot(link, trail.checkpoint())
+    const arrived = !!link && this.session.arriveOnFoot(link, trail.checkpoint(), earned)
     if (arrived) {
       this.arrival = link.to
       this.flagMode = false
@@ -1030,6 +1039,13 @@ export class StoryApp implements MountedGame {
       return
 
     let state = this.snapshot()
+    // Flags are stationary, including when marking a puzzle from the surrounding trail.
+    if (state.run && flag && state.board.game.cells[index]?.visibility !== 'revealed') {
+      const changed = this.session.dispatch({ type: 'flag', index })
+      this.sounds.play(changed ? 'flag' : 'blocked')
+      this.render()
+      return
+    }
     const cameFromTrail = this.world.exploration.position !== null
     if (cameFromTrail) {
       const path = this.world.entry(state, index)
@@ -1085,15 +1101,6 @@ export class StoryApp implements MountedGame {
     if (control && !clueIsolated(state.board, index)) {
       this.inspected = index
       this.sounds.play('blocked')
-      this.render()
-
-      return
-    }
-
-    if (state.run && flag && !chord) {
-      const changed = this.session.dispatch({ type: 'flag', index })
-
-      this.sounds.play(changed ? 'flag' : 'blocked')
       this.render()
 
       return

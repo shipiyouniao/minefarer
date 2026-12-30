@@ -1,5 +1,6 @@
 import { landmarks as waymarks } from './waymarks.js'
 import { cityLots } from './towns.js'
+import { isRegionalCamp } from './regional-camps.js'
 import { buildStoryBoard } from './story.js'
 import { STORY_ATLAS_SCENES } from './story-atlas.js'
 import { ATLAS_ROUTES } from './atlas-catalog.js'
@@ -24,6 +25,15 @@ export function globalCell(scene: StoryScene, local: number): number {
   const [x, z] = layout[scene.id],
     w = scene.rows[0]!.length
   return index(x + (local % w) - (w >> 1), z + Math.floor(local / w) - (scene.rows.length >> 1))
+}
+
+/** Survey roads against the same district boundaries used to announce arrivals. */
+export function inDistrict(i: number, area: PlaceId, town?: PlaceId): boolean {
+  if (town) return town === area
+  const [x, z] = layout[area]
+  return (
+    ((i % width) - x) ** 2 + (Math.floor(i / width) - z) ** 2 <= (isRegionalCamp(area) ? 144 : 81)
+  )
 }
 
 /** Return the physical pad on this side of an atlas link, including the one-way haul track. */
@@ -164,6 +174,7 @@ export class Countryside {
       if (plot.blocked || plot.shop) this.scenery.add(i)
     }
     for (const site of this.sites) this.prepare(site)
+    for (const s of waymarks) this.scenery.add(index(s.x, s.z))
     for (const link of ATLAS_ROUTES) {
       const from = STORY_ATLAS_SCENES.find((s) => s.id === link.from)!,
         to = STORY_ATLAS_SCENES.find((s) => s.id === link.to)!
@@ -210,7 +221,6 @@ export class Countryside {
   /** Weave two approaches to each side clearing. Keep the original story roads and town plots intact. */
   private layByways(): void {
     const highways = new Set(this.passages.flatMap((route) => route.path))
-    for (const s of waymarks) this.scenery.add(index(s.x, s.z))
     for (const s of waymarks) {
       /** Order sites by walking distance on the grid before surveying each branch. */
       const distance = (i: number) =>
@@ -283,6 +293,10 @@ export class Countryside {
 
   /** Prefer existing open land. A small cost for clearing scrub lets trails meet actual doorways. */
   private survey(start: number, end: number): number[] {
+    // The haul track and the bridge approach must not enter a third district en route.
+    const from = this.cells[start]?.place,
+      to = this.cells[end]?.place
+    const other = from && to ? STORY_ATLAS_SCENES.filter((s) => s.id !== from && s.id !== to) : []
     const best = new Map<number, number>([[start, 0]]),
       prev = new Map<number, number>()
     const open = new Set([start])
@@ -303,6 +317,7 @@ export class Countryside {
       open.delete(here)
       for (const n of steps(here)) {
         const cell = this.cells[n]
+        if (other.some((s) => inDistrict(n, s.id, cell?.plot?.city))) continue
         if (
           n !== end &&
           ((cell?.place &&
