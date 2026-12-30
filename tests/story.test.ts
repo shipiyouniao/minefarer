@@ -5,8 +5,7 @@ import { CampSession } from '../src/application/camp-session.js'
 import { StorySession } from '../src/application/story-session.js'
 import { ExpeditionSession } from '../src/application/expedition-session.js'
 import { neighbors } from '../src/game/engine.js'
-import { clueIsolated } from '../src/game/clue-isolation.js'
-import { deduceMines } from '../src/game/mine-deduction.js'
+import { solveFloor } from './journey-helpers.js'
 import { CAMP_SCENE, CAMP_SITES, PROLOGUE_SCENES } from '../src/game/story-content.js'
 import {
   actStory,
@@ -19,7 +18,7 @@ import {
 } from '../src/game/story.js'
 import { decodeStory } from '../src/persistence/story-decoder.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
-import type { StoryAction, StoryRun } from '../src/types/story.js'
+import type { StoryAction } from '../src/types/story.js'
 import { FakeRuntime, MemoryStorage } from './helpers.js'
 
 test('prologue coaching resumes demonstrated actions and ends when the player leaves the clearing', () => {
@@ -168,56 +167,6 @@ test('legacy story saves retain completed quests and maps without inventing star
     ['reach-camp'],
   )
 })
-
-/** Solve with public clue constraints, then perform the authored teaching and travel objectives. */
-function solveFloor(
-  initial: StoryRun,
-  dispatch: (action: StoryAction) => void,
-  read: () => StoryRun,
-): void {
-  if (initial.board.scene.clue !== null)
-    dispatch({ type: 'inspect', index: initial.board.scene.clue })
-  for (let turn = 0; turn < 100; turn++) {
-    const run = read()
-    const deduction = deduceMines(run.board.game, run.board.walls)
-    for (const index of deduction.mines) dispatch({ type: 'flag', index })
-    let changed = false
-    for (const index of deduction.safe) {
-      const current = read()
-      if (
-        current.board.game.cells[index]?.visibility !== 'hidden' ||
-        !storyPath(current.board, current.player, index)
-      )
-        continue
-      dispatch({ type: 'visit', index })
-      changed = true
-    }
-    for (const control of read().board.scene.mechanisms ?? []) {
-      const current = read()
-      if (
-        !current.operated.includes(control.index) &&
-        clueIsolated(current.board, control.index) &&
-        storyPath(current.board, current.player, control.index)
-      ) {
-        dispatch({ type: 'operate', index: control.index })
-        changed = true
-      }
-    }
-    if (!changed && !deduction.mines.length) break
-  }
-  const safe = initial.board.scene.teachingSafe
-  if (safe !== null) dispatch({ type: 'visit', index: safe })
-  const treasure = initial.board.treasure
-  if (treasure !== null) dispatch({ type: 'visit', index: treasure })
-  dispatch({ type: 'visit', index: initial.board.exit })
-  assert.equal(
-    read().player,
-    initial.board.exit,
-    initial.board.scene.id + ' must be reachable by deduction',
-  )
-  assert.equal(storyLessonComplete(read()), true)
-  assert.equal(read().health, initial.health, 'public deduction never guesses or takes damage')
-}
 
 test('all authored floors have exact truthful clues and a public-information route to their objectives', () => {
   for (let floor = 0; floor < PROLOGUE_SCENES.length; floor++) {
