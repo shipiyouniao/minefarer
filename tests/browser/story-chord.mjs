@@ -69,7 +69,7 @@ try {
     await finish()
     assert.match(
       await page.locator('[data-story-chord-guidance]').textContent(),
-      touch ? /长按/ : /右键/,
+      touch ? /长按/ : /右[键击]/,
     )
     await secondary(21)
     await finish()
