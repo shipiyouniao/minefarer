@@ -1,5 +1,6 @@
 // Run after npm run build. Compare every visible tile with an uncached frame after each change.
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import { WorldField } from '../.native/app/ui/world-field.js'
 import { REED_CAMP } from '../.native/app/game/regional-camps.js'
 import { STORY_REVISION, STORY_SCENES } from '../.native/app/game/story-content.js'
@@ -45,18 +46,29 @@ const state = {
 }
 const trail = new Trail(terrain)
 let passes = 0
+let previous = []
 const compare = (label) => {
   const s = { ...state, progress: { ...progress, trail: trail.checkpoint() } }
   const frame = field.project(s, root)
   const full = new WorldField().project(s, root)
   assert.equal(frame.player, full.player, label)
+  assert.equal(frame.world.interior, full.world.interior, label)
   assert.deepEqual(frame.world.visible, full.world.visible, label)
   assert.deepEqual(frame.world.targets, full.world.targets, label)
   assert.deepEqual(frame.world.points, full.world.points, label)
   assert.equal(frame.tiles.length, full.tiles.length)
-  for (let i = 0; i < frame.tiles.length; i++)
+  const changed = []
+  for (let i = 0; i < Math.max(previous.length, full.tiles.length); i++) {
     if (frame.tiles[i] || full.tiles[i])
       assert.deepEqual(frame.tiles[i], full.tiles[i], label + ' at ' + i)
+    if (!isDeepStrictEqual(previous[i], full.tiles[i])) changed.push(i)
+  }
+  assert.deepEqual(
+    frame.world.changed.map((tile) => tile.i),
+    changed,
+    label + ' changed tiles',
+  )
+  previous = full.tiles
   passes++
   return frame
 }
@@ -106,4 +118,17 @@ progress.hero = {
 assert.equal(compare('new interior').tiles[index(83, 55)].wharf, 'school')
 progress.world = { ...progress.world, scenes: [] }
 compare('fog')
+
+// A save from another tab can reopen a distant route without adding a new district.
+const known = all.slice(0, all.findIndex((s) => s.id === 'quarry-machine') + 1)
+progress.world = { ...progress.world, scenes: known }
+const locked = compare('known quarry')
+progress.world = {
+  ...progress.world,
+  scenes: known.map((s) =>
+    s.id === 'quarry-machine' ? { ...s, operated: [13], collected: true } : s,
+  ),
+}
+const unlocked = compare('haul track opened from another tab')
+assert.ok(unlocked.world.chartRevision > locked.world.chartRevision)
 console.log(passes + ' terrain projections matched fresh world geometry, markers and discovery')

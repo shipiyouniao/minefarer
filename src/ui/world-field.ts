@@ -118,13 +118,19 @@ export class WorldField {
     if (p.facts?.includes('camp-reached')) seen.add('camp')
     if (p.facts?.includes('reed-camp-reached')) seen.add('reed-camp')
     this.open.length = 0
-    for (const road of this.land.passages) {
-      if (road.from !== this.active.id || !canCross(road, p)) continue
-      if (!storyPath(state.board, state.player, road.start)) continue
-      this.open.push(road)
+    // A restored save can change a distant crossing without changing the local exits.
+    const routes: number[] = []
+    for (const [n, road] of this.land.passages.entries()) {
+      if (!seen.has(road.from) || !canCross(road, p)) continue
+      const local = road.from === this.active.id && storyPath(state.board, state.player, road.start)
+      if (local) this.open.push(road)
+      if (local || seen.has(road.to)) routes.push(n)
     }
-    const key =
-      [...seen].sort().join('/') + '|' + this.open.map((r) => r.from + '-' + r.to).join('/')
+    const key = [
+      [...seen].sort().join('/'),
+      this.open.map((r) => r.from + '-' + r.to).join('/'),
+      routes.join(','),
+    ].join('|')
     if (key === this.footprint) return
     this.footprint = key
     this.seen = seen
@@ -138,15 +144,8 @@ export class WorldField {
         discover(this.visible, i, 12)
         if (s.kind === 'crossing') discover(this.visible, index(143, 89), 20)
       }
-    for (const route of this.land.passages)
-      if (
-        (seen.has(route.from) && seen.has(route.to) && canCross(route, p)) ||
-        this.open.includes(route)
-      ) {
-        for (const i of route.path) {
-          discover(this.visible, i, 10)
-        }
-      }
+    for (const n of routes)
+      for (const i of this.land.passages[n]!.path) discover(this.visible, i, 10)
     if (seen.size === STORY_ATLAS_SCENES.length) {
       this.visible.fill(1)
       return
