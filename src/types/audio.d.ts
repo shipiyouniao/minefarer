@@ -59,7 +59,7 @@ export interface Tone {
 
 /** Browser resources owned by one scheduled note. */
 export interface AudioVoice {
-  readonly oscillator: OscillatorNode
+  readonly oscillator: AudioScheduledSourceNode
   readonly envelope: GainNode
 }
 
@@ -73,6 +73,9 @@ export interface SoundEffects {
   /** Play one short cue when enabled; unavailable audio must not interrupt the game. */
   play(cue: SoundCue): void
 
+  /** Play a short sample on the same bus as the synthetic effects. */
+  impact?(url: string, rate: number): void
+
   /** Change the preference and immediately silence any notes when muted. */
   setEnabled(enabled: boolean): void
 
@@ -84,4 +87,20 @@ export interface SoundEffects {
 
   /** Release the audio context and all voices on teardown or hot reload. */
   dispose(): void
+}
+
+export interface Soundtrack {
+  readonly woodland: string
+  readonly reedbank: string
+  readonly battle: string
+  readonly percussion: string
+  readonly impact: string
+}
+export type ScoreName = 'woodland' | 'reedbank' | 'battle'
+export interface ScorePart {
+  readonly name: ScoreName
+  readonly bus: GainNode
+  readonly accent: GainNode
+  readonly melody: GainNode
+  readonly voices: readonly AudioBufferSourceNode[]
 }

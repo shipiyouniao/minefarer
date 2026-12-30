@@ -1,3 +1,4 @@
+import { atlasRegionForScene } from '../game/atlas-regions.js'
 import { beastLabel } from './wildlife.js'
 import { Ecology, hunts, span } from '../game/ecology.js'
 import { pursue } from '../game/wildlife.js'
@@ -549,6 +550,7 @@ export class WorldField {
       local.lesson === null || trail.position !== null ? null : this.global(local.lesson)
     this.frame = {
       id: 'world',
+      region: atlasRegionForScene(scene.id),
       width,
       height,
       tiles,

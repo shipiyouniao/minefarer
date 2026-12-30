@@ -9,6 +9,8 @@ export class BrowserSoundEffects implements SoundEffects {
   private active: boolean
   private level = 1
   private mix: GainNode | null = null
+  private strike: Promise<AudioBuffer> | null = null
+  private readonly samples = new AbortController()
 
   /** Keep dialog and interaction volumes on one adjustable bus. */
   setLevel(level: number): void {
@@ -71,6 +73,51 @@ export class BrowserSoundEffects implements SoundEffects {
     }
   }
 
+  /** Align the strike with contact. Cancel delayed decodes and scheduled sources on mute. */
+  impact(url: string, rate: number): void {
+    if (!this.level || document.hidden) return
+    const ctx = this.contextForGesture()
+    if (!ctx || ctx.state !== 'running') return
+    const generation = this.generation
+    const when = ctx.currentTime + 0.25
+    this.strike ??= fetch(url, { signal: this.samples.signal })
+      .then((r) => r.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes))
+    void this.strike
+      .then((buffer) => {
+        if (
+          this.generation !== generation ||
+          !this.active ||
+          this.disposed ||
+          document.hidden ||
+          ctx.currentTime > when ||
+          !this.level
+        )
+          return
+        const source = ctx.createBufferSource(),
+          envelope = ctx.createGain()
+        source.buffer = buffer
+        source.playbackRate.value = rate
+        envelope.gain.value = 0.68
+        source.connect(envelope)
+        envelope.connect(this.output(ctx))
+        const voice = { oscillator: source, envelope }
+        this.voices.add(voice)
+        source.addEventListener(
+          'ended',
+          () => {
+            this.voices.delete(voice)
+            source.disconnect()
+            envelope.disconnect()
+          },
+          { once: true },
+        )
+        source.start(when)
+      })
+      .catch(() => {
+        this.strike = null
+      })
+  }
   /** Muting cancels scheduled notes as well as any pending activation promise. */
   setEnabled(enabled: boolean): void {
     this.active = enabled
@@ -94,6 +141,8 @@ export class BrowserSoundEffects implements SoundEffects {
   dispose(): void {
     this.stop()
     this.disposed = true
+    this.samples.abort()
+    this.strike = null
 
     if (this.context && this.context.state !== 'closed') {
       void this.context.close().catch(() => {})
@@ -113,6 +162,16 @@ export class BrowserSoundEffects implements SoundEffects {
     } catch {
       return null
     }
+  }
+
+  /** Keep already-playing effects connected to the live effects slider. */
+  private output(context: AudioContext): GainNode {
+    if (!this.mix) {
+      this.mix = context.createGain()
+      this.mix.gain.value = this.level
+      this.mix.connect(context.destination)
+    }
+    return this.mix
   }
 
   /** Bound rapid input and polyphony while keeping the final result audible. */
@@ -138,17 +197,7 @@ export class BrowserSoundEffects implements SoundEffects {
         if (oldest) this.release(oldest)
       }
 
-      if (this.level !== 1 && !this.mix) {
-        this.mix = context.createGain()
-        this.mix.gain.value = this.level
-        this.mix.connect(context.destination)
-      }
-      const voice = scheduleTone(
-        context,
-        tone,
-        context.currentTime,
-        this.mix ?? context.destination,
-      )
+      const voice = scheduleTone(context, tone, context.currentTime, this.output(context))
 
       this.voices.add(voice)
       voice.oscillator.addEventListener('ended', () => this.voices.delete(voice), { once: true })

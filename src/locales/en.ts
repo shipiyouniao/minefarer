@@ -35,6 +35,7 @@ export const enMessages: MessageCatalog = {
   'field.slotPage': 'Slots {start} to {end}',
   'field.noSaves': 'No saved adventures',
   'field.loadSlot': 'Load',
+  'field.bossActs': 'Acts in {n}s',
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',

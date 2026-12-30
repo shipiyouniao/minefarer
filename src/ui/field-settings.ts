@@ -1,3 +1,4 @@
+import { Score } from '../platform/score.js'
 import { message, parseLanguage, translations } from '../i18n.js'
 import { routeHref } from './navigation.js'
 import { nativeNames } from '../locales/native-names.js'
@@ -52,9 +53,7 @@ export class FieldPreferences {
   private readonly refresh: () => void
   private readonly soundToggle: () => void
   private readonly slots: ((l: Language) => void) | undefined
-  private song: AudioContext | null = null
-  private level: GainNode | null = null
-  private track = ''
+  private readonly score: Score
   private readonly listeners = new AbortController()
   private dialog: HTMLDialogElement | null = null
   settings = readFieldSettings()
@@ -77,59 +76,21 @@ export class FieldPreferences {
     this.scale()
     this.sounds.setLevel?.(this.settings.effects / 100)
     const options = { signal: this.listeners.signal }
-    host.addEventListener('pointerdown', this.start, options)
-    host.addEventListener('keydown', this.start, options)
-    document.addEventListener(
-      'visibilitychange',
-      () => {
-        if (document.hidden) void this.song?.suspend().catch(() => {})
-        else if (this.song) this.start()
-      },
-      options,
-    )
+    this.score = new Score(sounds, this.listeners.signal)
+    this.score.configure(this.settings)
+    host.addEventListener('pointerdown', this.score.start, options)
+    host.addEventListener('keydown', this.score.start, options)
+    document.addEventListener('visibilitychange', this.score.visibility, options)
   }
 
-  /** Resolve the asset from the lazy renderer, including deployments beneath /dev/. */
-  music(url: string): void {
-    this.track = url
+  /** Resolve assets from the lazy renderer, including deployments beneath /dev/. */
+  music(tracks: import('../types/audio.js').Soundtrack): void {
+    this.score.bind(tracks)
   }
 
-  /** The decoder belongs to this field and must never start after navigation. */
-  private readonly start = (): void => {
-    if (document.hidden || !this.settings.music || !this.track || !window.AudioContext) return
-    if (this.song) {
-      if (this.song.state === 'suspended') void this.song.resume().catch(() => {})
-      return
-    }
-    try {
-      const audio = new AudioContext()
-      this.song = audio
-      const gain = audio.createGain()
-      this.level = gain
-      gain.gain.value = this.settings.music / 100
-      gain.connect(audio.destination)
-      void fetch(this.track, { signal: this.listeners.signal })
-        .then((r) => r.arrayBuffer())
-        .then((data) => audio.decodeAudioData(data))
-        .then((buffer) => {
-          if (this.song !== audio) return
-          const source = audio.createBufferSource()
-          source.buffer = buffer
-          source.connect(gain)
-          source.loop = true
-          source.loopStart = 0.24
-          source.loopEnd = 40.24
-          source.start(0, 0.24)
-        })
-        .catch(() => {
-          if (this.song === audio) {
-            this.stopMusic()
-            this.track = ''
-          }
-        })
-    } catch {
-      this.stopMusic()
-    }
+  /** Music intensity and contact sounds follow committed battle snapshots. */
+  project(frame: import('../types/field.js').FieldFrame): void {
+    this.score.project(frame)
   }
 
   /** Size the controls independently of the projection and its hit-test coordinates. */
@@ -146,9 +107,9 @@ export class FieldPreferences {
     } catch {
       /* Session only. */
     }
-    this.level?.gain.setTargetAtTime(settings.music / 100, this.song?.currentTime ?? 0, 0.02)
+    this.score.configure(settings)
     this.sounds.setLevel?.(settings.effects / 100)
-    this.start()
+    this.score.start()
     if (redraw) {
       this.scale()
       this.refresh()
@@ -259,19 +220,11 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
     dialog.showModal()
   }
 
-  /** Clear the context identity before draining asynchronous decoders. */
-  private stopMusic(): void {
-    void this.song?.close().catch(() => {})
-    this.song = null
-    this.level = null
-  }
-
   /** Release all resources when leaving the adventure. */
   dispose(): void {
     this.host.style.removeProperty('--text-scale')
     this.host.style.removeProperty('--ui-scale')
     this.listeners.abort()
     this.dialog?.remove()
-    this.stopMusic()
   }
 }

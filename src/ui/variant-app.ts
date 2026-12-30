@@ -1,3 +1,4 @@
+import { guardianWindow, TurnWindow } from '../game/guardian-tempo.js'
 import { AdventureField } from './adventure-field.js'
 import { dungeonField } from './dungeon-field.js'
 import type { Expedition } from '../types/variants.js'
@@ -113,6 +114,8 @@ export class VariantApp implements VariantInputActions {
   private inspectedCell: number | null = null
   private readonly input: VariantInput
   private inputMode: BoardInputMode = 'reveal'
+  private readonly bossTimer = new TurnWindow()
+  private countdown: number | undefined
   private paused = false
   private pending: 'retreat' | 'restart' | null = null
   private pendingDifficulty: VariantDifficulty | null = null
@@ -212,6 +215,56 @@ export class VariantApp implements VariantInputActions {
       stage.append(headsUp)
     }
   }
+  /** Keep the timer on the end-turn button, shared by the field and keyboard view. */
+  private watchTurn(run: Expedition | null): void {
+    window.clearInterval(this.countdown)
+    this.countdown = undefined
+    const e = run?.encounter
+    const duration = e && run?.phase === 'boss' ? guardianWindow(e.kind) : null
+    if (!run || !duration || !e) {
+      this.bossTimer.enter('', 0)
+      return
+    }
+    const key = [run.departure.seed, run.floor, e.kind, e.turn].join('/')
+    this.bossTimer.enter(key, duration)
+    const end = this.root.querySelector('button[data-control="end-turn"]')
+    if (!end || this.paused) {
+      this.bossTimer.advance(performance.now(), true)
+      return
+    }
+    const badge = document.createElement('span')
+    badge.className = 'guardian-window'
+    badge.setAttribute('role', 'timer')
+    end.append(badge)
+    /** Paused time is never replayed after focus returns or the player leaves a menu. */
+    const update = (): void => {
+      const held =
+        document.hidden ||
+        this.paused ||
+        this.moving ||
+        this.turnPerformance ||
+        !end.isConnected ||
+        this.view.dialogOpen ||
+        this.root.classList.contains('stage-loading') ||
+        Boolean(this.root.querySelector('dialog[open],.battle-lesson,.guardian-shot'))
+      const expired = this.bossTimer.advance(performance.now(), held)
+      badge.hidden = held
+      const remaining = Math.ceil(this.bossTimer.remaining / 1000)
+      if (badge.dataset['seconds'] !== String(remaining)) {
+        badge.dataset['seconds'] = String(remaining)
+        badge.textContent = message(this.language, 'field.bossActs', { n: remaining })
+        badge.classList.toggle('imminent', remaining <= 5)
+      }
+      badge.style.setProperty('--remaining', String(this.bossTimer.remaining / duration))
+      if (expired) {
+        window.clearInterval(this.countdown)
+        this.command({ type: 'end-turn' })
+      }
+    }
+    this.countdown = window.setInterval(update, 100)
+    update()
+  }
+
   /** Describe the active control scheme after a deferred WebGL load. */
   private updateBridgeHint(run: Expedition): void {
     if (run.causeway && this.field?.mounted) {
@@ -1248,6 +1301,7 @@ export class VariantApp implements VariantInputActions {
     this.disposeConvoy?.()
     this.disposeCampaignLesson?.()
     this.session.persist()
+    window.clearInterval(this.countdown)
     this.field?.dispose()
     this.field = null
     this.root.removeEventListener('observation-close', this.refreshObservation)
@@ -1350,6 +1404,7 @@ export class VariantApp implements VariantInputActions {
       if (cinematic && run) {
         this.disposeCampaignLesson?.()
         this.disposeCampaignLesson = null
+        this.watchTurn(null)
         this.mountFloor(run, true)
         this.stage.present(this.root, run, this.language, this.sounds, () => this.render())
         return
@@ -1381,6 +1436,7 @@ export class VariantApp implements VariantInputActions {
         this.prologue.present(this.root, run, this.language, this.paused || this.view.dialogOpen)
 
       this.mountFloor(run)
+      this.watchTurn(run)
       this.notices.observe(this.session.camp, this.language)
     } else {
       const state = this.session.state

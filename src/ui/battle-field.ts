@@ -1,3 +1,4 @@
+import { signatureMove } from '../game/guardian-tempo.js'
 import type { Expedition } from '../types/variants.js'
 import type { FieldTile, BattleProjection } from '../types/field.js'
 import { activeRegion } from '../game/matrix-logic.js'
@@ -23,6 +24,7 @@ export function battleProjection(
   const phase = e.kind === 'mirror' ? e.active : undefined
   return {
     kind: e.kind,
+    special: signatureMove(e),
     actors: e.kind === 'echo' ? e.bodies : [e.boss],
     health,
     ...(phase ? { phase } : {}),
@@ -30,6 +32,7 @@ export function battleProjection(
     points: e.points,
     event: e.event,
     life: run.health,
+    maxLife: run.maxHealth,
     braced: e.braced,
     shot: shot ? (run.phase === 'boss' ? 'arrival' : 'victory') : null,
     ...(moves ? { path: moves } : {}),

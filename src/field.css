@@ -2308,3 +2308,40 @@ dialog.wild-battle.fighting {
     zoom: min(var(--ui-scale, 1), 1.1);
   }
 }
+
+.tactical-controls [data-control='end-turn']:has(.guardian-window) {
+  position: relative;
+  overflow: visible;
+}
+.guardian-window {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 5px);
+  display: block;
+  color: #fff3da;
+  font: 600 clamp(12px, 0.85vw, 18px)/1.3 var(--sans, system-ui);
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px 8px;
+  background: #172b45f5;
+  box-shadow: 0 2px 9px #15132855;
+  border-radius: 8px;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.guardian-window[hidden] {
+  display: none;
+}
+.guardian-window::after {
+  content: '';
+  height: 3px;
+  position: absolute;
+  inset: auto 0 0;
+  transform-origin: left;
+  transform: scaleX(var(--remaining));
+  background: #ffcf75;
+}
+.guardian-window.imminent {
+  color: #fff;
+  background: #8e2822;
+}

@@ -39,6 +39,7 @@ export interface WildPlan {
 export type WildBlock =
   'points' | 'approach' | 'range' | 'shell' | 'glow' | 'flags' | 'spent' | 'over'
 export interface WildProjection {
+  readonly maxLife: number
   readonly opponents: readonly { square: number; exposed: boolean; aim: number }[]
   readonly enemy: number
   readonly exposed: boolean
