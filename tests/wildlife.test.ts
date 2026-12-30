@@ -343,6 +343,33 @@ test('a mid-fight kill grants a single journal entry and reward before retreat',
   assert.deepEqual(session.camp.story.hero?.bestiary, [beetle.id])
 })
 
+test('taking time on the first board still leaves the guide a way past the fox', () => {
+  const pop = new Ecology(land)
+  const start = index(84, 121)
+  pop.enter(new Set(['trail']), start, () => true)
+  for (let turn = 0; turn < 65; turn++)
+    pop.tick(
+      start,
+      () => true,
+      () => false,
+    )
+  const fox = pop.at(index(90, 120))!
+  assert.equal(fox.id, 55)
+  const trail = new Trail(land)
+  const p = index(90, 121)
+  trail.position = p
+  const contact = pursue(fox, p, 2, (i) => trail.safe(i))!
+  const fight = new Skirmish(contact, character({ completed: [] }), trail, () => true, pop)
+  assert.ok(fight.act(fight.retreat().at(-1)!))
+  assert.ok(fight.escaped)
+  assert.ok(fox.rest)
+  pop.tick(
+    fight.player,
+    () => true,
+    () => false,
+  )
+  assert.ok(fox.rest < 2)
+})
 test('guide gives the starter weapon once and bare hands cannot strike or provoke', () => {
   const repo = new VariantRepository(new MemoryStorage()),
     camp = new CampSession(repo),

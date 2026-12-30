@@ -147,7 +147,7 @@ export function fightWild(
   sounds: SoundEffects,
   signal: AbortSignal,
   done: () => void,
-): void {
+): (language: Language) => void {
   const d = c.animal,
     stats = character(session.camp.story),
     terrain = world.terrain,
@@ -294,7 +294,7 @@ export function fightWild(
     if (!stats.attack && frame.world?.guidePath?.length) {
       const route = frame.world.guidePath
       dlg.dataset['escape'] = String(route[Math.min(route.length - 1, b.points)])
-    }
+    } else delete dlg.dataset['escape']
     if (live) field.fighting(frame)
     for (const [j, i] of footprint.entries()) {
       let el = grid.children[j] as HTMLButtonElement | undefined
@@ -357,7 +357,8 @@ export function fightWild(
     b.act(i, secondary)
     session.settleFight(b)
     busy = false
-    last = performance.now()
+    // Repeated flag toggles must not steal time from the enemy clock.
+    if (plan.action === 'end' || plan.path.length > 1) last = performance.now()
     if (b.escaped) {
       dismiss()
       return
@@ -485,4 +486,10 @@ export function fightWild(
   signal.addEventListener('abort', dismiss, { once: true })
   root.append(dlg)
   begin()
+  // The renderer, movement promise and combat clock remain bound to this encounter.
+  return (language) => {
+    l = language
+    dlg.setAttribute('aria-label', beastLabel(l, d))
+    if (!busy && !closed) display()
+  }
 }

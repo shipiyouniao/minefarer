@@ -235,10 +235,13 @@ export class Ecology {
         continue
       }
       if (!allowed(a.position) || (nearbyOnly && span(player, a.position) > 10)) continue
+      // Reading the opening dialogue or solving the board must not time out the ambush.
+      // After a successful escape the fox has a cooldown and resumes roaming.
       if (
         a.id === 55 &&
         !a.hostile &&
-        this.clock < 30 &&
+        !a.rest &&
+        player % width < a.position % width &&
         span(player, a.position) > 3 &&
         a.position === index(90, 120)
       )

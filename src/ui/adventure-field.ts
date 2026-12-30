@@ -68,7 +68,10 @@ export class AdventureField {
     this.preferences = new FieldPreferences(
       root,
       sounds,
-      translate,
+      (l) => {
+        this.language = l
+        translate(l)
+      },
       () => this.view?.configure(this.preferences.settings),
       () =>
         root

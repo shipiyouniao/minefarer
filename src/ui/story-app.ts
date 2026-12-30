@@ -82,6 +82,7 @@ export class StoryApp implements MountedGame {
   private readonly preferences: GameRepository
   private readonly sounds: SoundEffects
   private readonly onLanguage: (language: Language) => void
+  private combatText: ((language: Language) => void) | null = null
   private language: Language
   private recollection: RecollectionApp | null = null
   private releaseBoard?: () => void
@@ -746,7 +747,7 @@ export class StoryApp implements MountedGame {
   }
   /** Engagement starts in place and leaves the world camera intact. */
   private beginFight(contact: Contact): void {
-    fightWild(
+    this.combatText = fightWild(
       this.root,
       this.language,
       contact,
@@ -756,10 +757,26 @@ export class StoryApp implements MountedGame {
       this.sounds,
       this.listeners.signal,
       () => {
+        this.combatText = null
         if (!this.listeners.signal.aborted) this.render()
       },
     )
   }
+  /** A canceled walk must never engage the old enemy or resolve the abandoned remote action. */
+  private async meetThreat(path: readonly number[], contact: Contact): Promise<void> {
+    const token = ++this.generation
+    this.moving = true
+    await this.field.walk(path)
+    if (token !== this.generation) return
+    this.moving = false
+    const trail = this.world.exploration
+    trail.position = path.at(-1)!
+    this.session.saveTrail(trail.checkpoint())
+    this.feedback = 'none'
+    this.render()
+    this.beginFight(contact)
+  }
+
   /** Bind keyboard actions by stable identity even after a creature moves. */
   private refreshTracks(): void {
     const stage = this.root.querySelector<HTMLElement>('.story-stage')
@@ -1126,14 +1143,15 @@ export class StoryApp implements MountedGame {
     // resolve its interaction unless the actual walk changed the active district.
     const destination = tile.place ?? (tile.plot?.shop ? tile.plot.city : undefined)
     if (destination && destination !== here) {
-      const planned = this.world.approachDistrict(state, i, destination)
-      const approach = planned ? this.world.intercept(planned) : null
+      const approach = this.world.approachDistrict(state, i, destination)
       if (approach === null) {
         this.sounds.play('blocked')
         this.feedback = 'route'
         this.render()
         return
       }
+      const threat = this.world.intercept(approach.path)
+      if (threat) return this.meetThreat(threat.path, threat.contact)
       const token = ++this.generation
       this.moving = true
       await this.field.walk(approach.path)
@@ -1141,13 +1159,6 @@ export class StoryApp implements MountedGame {
       this.moving = false
       const trail = this.world.exploration
       const reward = trail.apply(approach)
-      const intercepted = this.world.hunt(approach.path.length - 1)
-      if (intercepted) {
-        this.session.saveTrail(trail.checkpoint(), reward)
-        this.render()
-        this.beginFight(intercepted)
-        return
-      }
       const link = this.world.district(approach.destination)
       if (
         !link ||
@@ -1202,18 +1213,15 @@ export class StoryApp implements MountedGame {
       )
       return
     }
-    let a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
+    const a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
       this.feedback = 'route'
       this.render()
       return
     }
-    if (!animal) a = this.world.intercept(a)
-    else if (a.path.length > 2) {
-      const checked = this.world.intercept({ ...a, path: a.path.slice(0, -1) })
-      if (checked.path.length < a.path.length - 1) a = checked
-    }
+    const threat = this.world.intercept(a.path, animal)
+    if (threat) return this.meetThreat(threat.path, threat.contact)
     const trail = this.world.exploration
     const token = ++this.generation
     this.moving = true
@@ -1230,10 +1238,7 @@ export class StoryApp implements MountedGame {
       trail.health = hp || 3
     }
     const waitingEnemy =
-      a.action === 'walk' &&
-      !earned &&
-      trail.position !== null &&
-      ((animal && steps(i).includes(trail.position)) || this.world.hunt(a.path.length - 1))
+      animal && a.action === 'walk' && trail.position !== null && steps(i).includes(trail.position)
     const link =
       !waitingEnemy && trail.position !== null && a.action !== 'flag'
         ? this.world.district(trail.position)
@@ -1269,15 +1274,12 @@ export class StoryApp implements MountedGame {
       this.house('garden')
       return
     }
-    if (!arrived && !earned && a.action === 'walk' && !this.root.querySelector('dialog[open]')) {
-      const contact =
-        animal &&
-        a.destination === a.path.at(-1) &&
-        this.world.wildlife.at(i)?.id === animal.id &&
-        steps(i).includes(trail.position ?? -1)
-          ? { animal, route: [animal.position], opening: true }
-          : this.world.hunt(a.path.length - 1)
-      if (contact) this.beginFight(contact)
+    if (
+      waitingEnemy &&
+      this.world.wildlife.at(i)?.id === animal.id &&
+      !this.root.querySelector('dialog[open]')
+    ) {
+      this.beginFight({ animal, route: [animal.position], opening: true })
     }
     if (earned) {
       const prize = message(this.language, 'field.prize', { count: earned })
@@ -1329,6 +1331,8 @@ export class StoryApp implements MountedGame {
         this.sounds.play('blocked')
         return
       }
+      const threat = this.world.intercept(path)
+      if (threat) return this.meetThreat(threat.path, threat.contact)
       const token = ++this.generation
       this.moving = true
       await this.field.walk(path)
@@ -1694,7 +1698,13 @@ export class StoryApp implements MountedGame {
 
     this.sounds.unlock()
 
-    if (this.root.querySelector('.wild-battle[open]')) return
+    if (this.combatText) {
+      if (event.target.closest('[data-story-action="sound"]')) {
+        this.sounds.setEnabled(!this.sounds.enabled)
+        this.preferences.setPreference({ key: 'sound', value: this.sounds.enabled })
+      }
+      return
+    }
     const button = event.target.closest<HTMLElement>(
       '[data-story-cell], [data-story-action], [data-control]',
     )
@@ -2049,7 +2059,10 @@ export class StoryApp implements MountedGame {
     url.searchParams.set('lang', language)
     history.replaceState(null, '', url)
     this.onLanguage(language)
-    this.render()
+    if (this.combatText) {
+      document.documentElement.lang = language === 'zh' ? 'zh-CN' : language
+      this.combatText(language)
+    } else this.render()
     if (!this.root.classList.contains('in-field')) this.languageMenu?.focus()
     this.sounds.play('confirm')
   }

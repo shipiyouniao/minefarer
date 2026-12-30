@@ -1,3 +1,5 @@
+import { checkpointStory } from '../../.native/tests/src/game/story-checkpoint.js'
+import { legacyStoryRoute } from '../../.native/tests/src/game/story.js'
 import { walkCountry } from './walk-country.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -114,6 +116,60 @@ async function flatEncounter(page) {
   }
 }
 
+/** The opening chase interrupts a long walk, then lets Lumi lead the party away. */
+async function flight(page, key) {
+  const trailBoard = legacyStoryRoute(false).visited[1]
+  const world = checkpointStory({ ...trailBoard, player: trailBoard.board.exit, visited: [] })
+  await page.evaluate(
+    ({ k, world }) => {
+      const save = JSON.parse(localStorage.getItem(k))
+      save.story.travel.world = world
+      const trail = save.story.travel.trail
+      trail.position = 25256
+      trail.wildlife = {
+        clock: 0,
+        members: [
+          [1, -1, 0, 150, 1],
+          [55, 25050, 13, 0, 3],
+        ],
+      }
+      localStorage.setItem(k, JSON.stringify(save))
+    },
+    { k: key, world },
+  )
+  await page.addInitScript(() => {
+    window.loopLengths = []
+    const original = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) window.loopLengths.push(this.loopEnd - this.loopStart)
+      return original.apply(this, args)
+    }
+  })
+  await page.reload()
+  const position = () => page.locator('.field-steps').getAttribute('data-position')
+  const panel = page.locator('dialog.wild-battle[open]')
+  await page.locator('.field-surface canvas').first().waitFor()
+  await page.locator('[data-animal="55"]').press('Enter')
+  assert.equal(await position(), '25256')
+  assert.equal(await panel.count(), 0)
+  await page.waitForFunction(() => window.loopLengths.length)
+  assert.deepEqual(await page.evaluate(() => window.loopLengths), [40])
+  await page.locator('[data-toward="approach"]').press('Enter')
+  await panel.locator('.guide-flight').waitFor()
+  assert.equal(await panel.getAttribute('data-position'), '25258')
+  assert.equal(await panel.getAttribute('data-escape'), '25262')
+  assert.equal(await panel.locator('[data-move="attack"]').count(), 0)
+  await page.waitForFunction(() => window.loopLengths.includes(12))
+  assert.deepEqual(await page.evaluate(() => window.loopLengths), [40, 48, 12])
+  await panel.locator('[data-wild-cell="25262"]').press('Enter')
+  await panel.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => window.loopLengths.at(-1) === 40)
+  assert.equal(await position(), '25262')
+  await page.reload()
+  await page.locator('.field-surface canvas').first().waitFor()
+  assert.equal(await position(), '25262')
+}
+
 /** Exercise keyboard entry, immediate re-entry after retreat, and settlement on the first trail. */
 async function encounter(page, language, width, touch) {
   const track = page.locator('.wild-track[data-animal="1"]')
@@ -156,7 +212,17 @@ async function encounter(page, language, width, touch) {
   assert.equal(await move('begin').count(), 0)
   assert.equal(await move('leave').count(), 0)
   await page.keyboard.press('Escape')
-  await page.locator('.field-settings[open]').waitFor()
+  const settings = page.locator('.field-settings[open]')
+  await settings.waitFor()
+  const turn = await panel.getAttribute('data-turn')
+  const label = await move('end').innerText()
+  const locale = settings.locator('select[name="language"]')
+  await locale.selectOption(language === 'zh' ? 'en' : 'zh')
+  assert.notEqual(await move('end').innerText(), label)
+  await locale.selectOption(language)
+  assert.equal(await move('end').innerText(), label)
+  assert.equal(await panel.getAttribute('data-turn'), turn)
+  assert.equal(await panel.getAttribute('data-hp'), '8')
   await page.keyboard.press('Escape')
   await page.locator('.field-settings[open]').waitFor({ state: 'detached' })
   assert.equal(await panel.getAttribute('data-position'), String(animal + 1))
@@ -264,6 +330,7 @@ try {
     const storageKey = base.includes('/dev/')
       ? 'minefarer.dev:minefarer.adventure.v1'
       : 'minefarer.adventure.v1'
+    if (width === 1440) await flight(page, storageKey)
     await page.evaluate((key) => {
       const save = JSON.parse(localStorage.getItem(key))
       save.story.travel.trail.position = 24633

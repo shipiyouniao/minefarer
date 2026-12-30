@@ -1532,9 +1532,6 @@ dialog.wild-battle.fighting {
 .in-field:has(.wild-battle[open]:not(.on-trail)) .field-tools {
   visibility: hidden;
 }
-.in-field:has(dialog.on-trail) .field-tools [data-field-action='settings'] {
-  display: none;
-}
 @media (max-width: 540px) {
   .on-trail header {
     font-size: 12px;
@@ -1578,6 +1575,10 @@ dialog.wild-battle.fighting {
     padding: 0.2em 0.8em;
   }
   .in-field:has(dialog.on-trail) .field-tools {
+    top: 42%;
+    right: 4px;
+  }
+  .in-field:has(dialog.on-trail) .field-tools :not([data-field-action='settings']):is(button) {
     display: none;
   }
 }

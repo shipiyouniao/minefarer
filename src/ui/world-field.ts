@@ -308,15 +308,18 @@ export class WorldField {
     }
     return null
   }
-  /** Clamp a long walk to its first interception. Never attack a destination before arrival. */
-  intercept(action: TrailAction): TrailAction {
-    if (action.action !== 'walk') return action
-    for (let step = 1; step < action.path.length; step++) {
-      const next = action.path[step]!
-      if (this.hunt(step, next))
-        return { ...action, path: action.path.slice(0, step + 1), destination: next }
+  /** Intercept the movement part of any operation before granting its remote effect.
+   * A targeted strike takes priority only once its actual attack square is reached. */
+  intercept(
+    path: readonly number[],
+    target?: Animal,
+  ): { path: readonly number[]; contact: Contact } | null {
+    const end = path.length - (target ? 1 : 0)
+    for (let step = 1; step < end; step++) {
+      const contact = this.hunt(step, path[step]!)
+      if (contact) return { path: path.slice(0, step + 1), contact }
     }
-    return action
+    return null
   }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {
