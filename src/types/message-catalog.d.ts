@@ -198,6 +198,11 @@ export interface MessageCatalog {
   readonly 'field.sunWild': string
   readonly 'field.sunTurn': string
   readonly 'field.sunSpot': string
+  readonly 'field.onePlate': string
+  readonly 'field.enjoyed': string
+  readonly 'field.wildTitle': string
+  readonly 'field.roomDetails': string
+  readonly 'field.hideRoom': string
   readonly 'field.music': string
   readonly 'field.effects': string
   readonly 'field.top': string

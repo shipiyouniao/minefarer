@@ -1,3 +1,5 @@
+import { frameRoom } from './room-hud.js'
+import { mealButton } from './provisions.js'
 import { sunGuide } from './sunlight.js'
 import { guardianWindow, TurnWindow } from '../game/guardian-tempo.js'
 import { AdventureField } from './adventure-field.js'
@@ -182,6 +184,8 @@ export class VariantApp implements VariantInputActions {
         },
         () => this.paused || !!this.root.querySelector('dialog[open]'),
         () => {
+          if (this.session instanceof ExpeditionSession && this.session.run)
+            frameRoom(this.root, this.session.run, this.language)
           this.root.querySelector('.dungeon-field')?.dispatchEvent(new Event('project-lesson'))
           if (this.session instanceof ExpeditionSession && this.session.run?.causeway)
             this.updateBridgeHint(this.session.run)
@@ -197,6 +201,25 @@ export class VariantApp implements VariantInputActions {
       this.language,
     )
     this.updateBridgeHint(run)
+    if (!shot && this.session instanceof ExpeditionSession) {
+      mealButton(
+        stage,
+        this.session,
+        run,
+        this.language,
+        (dish) => {
+          this.input.cancelTools()
+          this.expedition({ type: 'meal', dish })
+          this.render()
+        },
+        () =>
+          this.paused ||
+          this.moving ||
+          this.turnPerformance ||
+          this.view.dialogOpen ||
+          !!this.root.querySelector('dialog[open]'),
+      )
+    }
     if (run.phase === 'exploring' && run.prism) {
       const p = run.prism
       const found = [p.source, ...p.mirrors, ...p.sockets].some(
@@ -270,7 +293,8 @@ export class VariantApp implements VariantInputActions {
         !end.isConnected ||
         this.view.dialogOpen ||
         this.root.classList.contains('stage-loading') ||
-        Boolean(this.root.querySelector('dialog[open],.battle-lesson,.guardian-shot'))
+        Boolean(this.root.querySelector('dialog[open],.battle-lesson,.guardian-shot')) ||
+        !!this.root.querySelector<HTMLElement>('.run-sidebar.is-shown+.room-blind')?.offsetWidth
       const expired = this.bossTimer.advance(performance.now(), held)
       badge.hidden = held
       const remaining = Math.ceil(this.bossTimer.remaining / 1000)
@@ -1470,6 +1494,7 @@ export class VariantApp implements VariantInputActions {
         this.prologue.present(this.root, run, this.language, this.paused || this.view.dialogOpen)
 
       this.mountFloor(run)
+      if (run) frameRoom(this.root, run, this.language)
       this.watchTurn(run)
       this.notices.observe(this.session.camp, this.language)
     } else {

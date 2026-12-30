@@ -23,7 +23,9 @@ for (const action of exploreOldFerry(story.run, 118).actions) assert.ok(story.di
 const expected = new ExpeditionSession(repo.forCampaign('wreck-harbor'), new FakeRuntime())
 assert.ok(expected.start('explorer', []))
 
+let convoy
 for (let floor = 1; floor <= 4; floor++) {
+  if (floor === 4) convoy = storage.getItem(key)
   for (const action of solveConvoy(expected.run)) assert.ok(expected.dispatch(action))
   assert.ok(expected.dispatch({ type: 'descend' }))
 }
@@ -83,6 +85,41 @@ try {
   await meter.waitFor()
   assert.deepEqual(await read(), [...first, { type: 'end-turn' }])
   console.log('45 second berth strike and saved turn passed')
+  const trial = await browser.newPage({
+    viewport: { width: 640, height: 360 },
+    reducedMotion: 'reduce',
+  })
+  await trial.goto(base)
+  await trial.evaluate(({ k, v }) => localStorage.setItem(k, v), { k: slot, v: convoy })
+  await trial.goto(base + '?page=campaign&stage=wreck-harbor&lang=zh')
+  await trial.locator('.dungeon-field').waitFor()
+  for (let i = 0; i < 20; i++) {
+    const line = trial.locator('dialog[open] [data-signal-next]')
+    if (!(await line.count())) break
+    await line.click()
+  }
+  if (await trial.locator('.convoy-lesson button').count())
+    await trial.locator('.convoy-lesson button').click()
+  for (const [width, height] of [
+    [640, 360],
+    [320, 780],
+    [1440, 900],
+  ]) {
+    await trial.setViewportSize({ width, height })
+    for (const n of [0, 2, 3, 1]) {
+      await trial.locator('[data-control="convoy-pick:' + n + '"]').click()
+      const key = String.fromCharCode(97 + n)
+      await trial.locator('.chosen-boat [data-control="convoy-' + key + ':0"]').waitFor()
+      const clip = await trial.locator('.convoy-controls button:visible').evaluateAll((buttons) =>
+        buttons.some((el) => {
+          const r = el.getBoundingClientRect()
+          return r.x < 0 || r.y < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1
+        }),
+      )
+      assert.equal(clip, false)
+    }
+  }
+  console.log('Reassigning all four boats on touch and wide displays passed')
 } finally {
   await browser.close()
 }

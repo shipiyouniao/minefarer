@@ -1,3 +1,5 @@
+import { packed, unpack } from '../game/trail-meals.js'
+import type { Dish } from '../types/pastimes.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
 import { recollectionDraw } from '../game/recollection.js'
 import { encounterTier } from '../game/encounter-tiers.js'
@@ -344,6 +346,11 @@ export class ExpeditionSession {
     return true
   }
 
+  /** A resumed stage shares the same pantry as the world and the lantern. */
+  get provisions(): readonly Dish[] {
+    return packed(this.save.story?.hero?.pastimes)
+  }
+
   /** Apply a legal intent and settle terminal outcomes in the same persistence write. */
   dispatch(action: ExpeditionAction): boolean {
     this.refreshShared()
@@ -360,6 +367,12 @@ export class ExpeditionSession {
     const next = actExpedition(run, action)
     if (next === run) return false
 
+    if (action.type === 'meal') {
+      const story = this.save.story
+      const hero = unpack(story?.hero, action.dish)
+      if (!story || !hero) return false
+      this.save = { ...this.save, story: { ...story, hero } }
+    }
     this.current = next
     if (
       next.encounter &&

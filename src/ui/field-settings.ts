@@ -167,7 +167,7 @@ export class FieldPreferences {
     <h3>${message(l, 'field.audio')}</h3>
 ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} · ${message(l, 'field.effects')}</button>`}
     ${slider('effects', message(l, 'field.effects'))}${slider('music', message(l, 'field.music'))}
-    </section><footer class="settings-actions">${world || this.slots || this.host.classList.contains('free-game') ? `<a data-route data-main-menu href="${routeHref({ page: 'home' }, l)}">${message(l, 'field.mainMenu')}</a>` : ''}<button class="field-accept">${camera ? message(l, 'field.resume') : t.close}</button></footer></form>`
+    </section><footer class="settings-actions">${camera || this.slots || this.host.classList.contains('free-game') ? `<a data-route data-main-menu href="${routeHref({ page: 'home' }, l)}">${message(l, 'field.mainMenu')}</a>` : ''}<button class="field-accept">${camera ? message(l, 'field.resume') : t.close}</button></footer></form>`
     dialog.querySelector('[data-slots]')?.addEventListener('click', () => {
       dialog.close()
       this.slots?.(l)

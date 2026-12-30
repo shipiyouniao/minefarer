@@ -102,6 +102,7 @@ export interface Departure {
 
 /** A complete floor state; reachability is derived from revealed safe cells. */
 export interface Expedition extends Vitality {
+  readonly meal?: import('./pastimes.js').Dish
   readonly prism?: import('./prism.js').Prism
   readonly mirrorMask?: number
   readonly aligned?: true
@@ -154,6 +155,7 @@ export interface Expedition extends Vitality {
 
 /** Explicit run intents; all effects can be replayed without browser state. */
 export type ExpeditionAction =
+  | { readonly type: 'meal'; readonly dish: import('./pastimes.js').Dish }
   | { readonly type: 'bridge-reset' }
   | { readonly type: 'bridge'; readonly from: number; readonly to: number }
   | { readonly type: 'bridge-pick'; readonly board: number }

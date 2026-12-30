@@ -409,6 +409,12 @@ function decodeExpeditionAction(value: JsonValue, config: Config): ExpeditionAct
   const type = reader.string('type')
 
   switch (type) {
+    case 'meal': {
+      const dish = reader.string('dish')
+      return dish === 'soup' || dish === 'grill' || dish === 'pickle' || dish === 'feast'
+        ? { type, dish }
+        : null
+    }
     case 'bridge': {
       const from = reader.number('from'),
         to = reader.number('to')

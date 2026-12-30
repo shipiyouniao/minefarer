@@ -1,0 +1,871 @@
+/* The dungeon canvas and the live tool dock share one viewport. */
+#app:has(.action-dock) .ruleset-host.in-dungeon:has(.room-details) {
+  --side: clamp(280px, 21vw, 385px);
+  --hud-ink: #ffedca;
+  --hud-gold: #f8d18a;
+
+  --hud-line: #d2a56480;
+  --hud-panel: #152c44;
+  --actions: clamp(80px, 9vh, 102px);
+  margin: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  background: #14283e;
+}
+.in-dungeon:has(.room-details) > .site-header {
+  display: none;
+}
+.in-dungeon:has(.room-details) > .variant-main.expedition {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+.in-dungeon .variant-content:has(.room-details):not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--actions);
+  height: 100%;
+  gap: 0;
+  position: relative;
+  overflow: hidden;
+}
+.in-dungeon :is(.variant-content, .board-play-area, .expedition-layout):has(.room-details) {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  max-width: none;
+}
+.in-dungeon .expedition-layout:has(.room-details) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  height: 100%;
+  width: 100%;
+  align-items: stretch;
+}
+.in-dungeon
+  .expedition-layout:has(.room-details)
+  :is(.tide-stage, .clock-stage, .magnetic-stage, .mirror-active, .mirror-boards) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.in-dungeon .dungeon-field:has(.room-details) {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.in-dungeon .dungeon-field:has(.room-details) > .board-frame-heading {
+  display: none;
+}
+.in-dungeon .variant-content:has(.room-details) .run-sidebar {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px;
+  position: relative;
+  top: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  background: linear-gradient(154deg, #223e58, #101d32);
+  scrollbar-width: thin;
+  scrollbar-color: #a77d46 transparent;
+  font-size: calc(14px * var(--text-scale, 1));
+}
+.in-dungeon .variant-content:has(.room-details) .run-sidebar > * {
+  flex: none;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.in-dungeon
+  .variant-content:has(.room-details)
+  .run-sidebar
+  > :is(section, .tide-playbar, .magnetic-playbar, details) {
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid var(--hud-line);
+  background: #fff4d9;
+  color: #2b3447;
+}
+.in-dungeon .variant-content:has(.room-details) .run-sidebar > .variant-note,
+.in-dungeon .variant-content:has(.room-details) .run-sidebar > .variant-status,
+.in-dungeon .variant-content:has(.room-details) .run-sidebar > ul,
+.in-dungeon .variant-content:has(.room-details) .probe-result {
+  color: var(--hud-ink);
+  padding: 1px 8px;
+  line-height: 1.55;
+}
+.in-dungeon .variant-content:has(.room-details) .run-sidebar > .variant-toolbar {
+  display: grid;
+  gap: 6px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+.in-dungeon .run-sidebar#room-panel .variant-heading {
+  color: var(--hud-panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 4px;
+}
+.in-dungeon #room-panel .variant-heading h2 {
+  font-size: 1.24em;
+  max-width: 100%;
+  line-height: 1.35;
+}
+.in-dungeon #room-panel .game-heading-actions {
+  justify-content: flex-start;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.in-dungeon #room-panel .game-heading-actions a {
+  background: #223e58;
+  color: #ffedc9;
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  min-height: 35px;
+  padding: 7px 10px;
+  line-height: 1.2;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 13px;
+}
+.in-dungeon #room-panel :is(.variant-metrics, .vitality-panel) {
+  margin: 4px 0;
+}
+.in-dungeon #room-panel .variant-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0;
+  gap: 0;
+}
+.in-dungeon #room-panel .variant-metrics > * {
+  padding: 3px 2px;
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  border: 0;
+  font-size: 12px;
+}
+.in-dungeon
+  #room-panel
+  :is(.pressure-objective, .signal-objective, .magnetic-playbar, .tide-playbar) {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.in-dungeon #room-panel .signal-objective p {
+  min-width: 100%;
+  margin: 0;
+}
+.in-dungeon #room-panel .run-overview > p {
+  font-size: 12px;
+  padding: 0;
+  margin: 5px 0;
+}
+.in-dungeon #room-panel .retreat-button {
+  background: #2c4358;
+  border: 1px solid var(--hud-line);
+  color: var(--hud-ink);
+  min-height: 39px;
+}
+.in-dungeon #room-panel .relic-menu {
+  padding: 0;
+}
+.in-dungeon #room-panel .relic-menu summary {
+  min-height: 44px;
+}
+.room-blind,
+.room-close,
+.room-band {
+  display: none;
+}
+.in-dungeon .variant-main:has(.room-details) .variant-storage:not(:empty) {
+  position: fixed;
+  bottom: var(--actions);
+  left: 0;
+  max-width: 70%;
+  background: #172b45ed;
+  color: var(--hud-gold);
+  margin: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  z-index: 7;
+  pointer-events: none;
+}
+.in-dungeon .variant-content:has(.room-details) > .action-dock {
+  display: flex;
+  grid-row: 2;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  align-items: center;
+  gap: clamp(3px, 0.6vw, 10px);
+  border: 0;
+  border-top: 1px solid var(--hud-line);
+  background: linear-gradient(#1d3952, #112338);
+  color: var(--hud-ink);
+  padding: 6px max(7px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(7px, env(safe-area-inset-left));
+  box-shadow: 0 -3px 10px #18334511;
+  z-index: 5;
+}
+.in-dungeon .variant-content:has(.room-details) .tactical-controls {
+  height: 100%;
+  width: auto;
+  display: contents;
+}
+.in-dungeon
+  .variant-content:has(.room-details)
+  .action-dock
+  :is(.dock-slot, .river-control, .convoy-choose, .rail-controls button) {
+  background: #253f5b;
+  color: #ffe9bb;
+  border: 1px solid #546881;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 2px #ffffff10;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+  font-size: clamp(11px, 1vw, 16px);
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock :is(.dock-slot, .dock-skill) {
+  flex: 0 1 clamp(75px, 8vw, 126px);
+  width: auto;
+  min-width: 0;
+  max-width: 135px;
+  max-height: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: 3px;
+  gap: 4px;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .dock-skill {
+  padding: 0;
+}
+.in-dungeon .variant-content:has(.room-details) .dock-skill .dock-slot {
+  width: 100%;
+}
+.in-dungeon
+  .variant-content:has(.room-details)
+  .action-dock
+  :is(.dock-slot small, .dock-slot strong) {
+  color: inherit;
+  max-width: 100%;
+}
+.in-dungeon
+  .variant-content:has(.room-details)
+  .action-dock
+  button:is(:hover, [aria-pressed='true'], .primary-button):enabled {
+  background: #ffda8c;
+  color: #14283f;
+  outline: none;
+  border-color: #dca646;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock button:disabled {
+  opacity: 0.62;
+}
+.in-dungeon
+  .variant-content:has(.room-details)
+  .action-dock
+  :is(.dock-slot, .dock-skill)
+  :is(img, svg) {
+  height: clamp(18px, 3.3vh, 32px);
+  width: auto;
+  min-height: 0;
+}
+.in-dungeon .variant-content:has(.room-details) .guardian-window {
+  line-height: 1.23;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .guardian-window {
+  bottom: calc(100% + 9px);
+  right: 50%;
+  transform: translateX(50%);
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .river-controls {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  flex: auto;
+  height: 100%;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .pressure-hint {
+  color: var(--hud-ink);
+  max-width: 200px;
+  line-height: 1.3;
+}
+.in-dungeon .variant-content:has(.room-details) .convoy-order {
+  min-width: 0;
+  background: var(--hud-panel);
+  color: var(--hud-ink);
+  border-color: #967653;
+}
+.in-dungeon .variant-content:has(.room-details) .convoy-order small {
+  color: inherit;
+}
+.in-dungeon .variant-content:has(.room-details) .rail-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.in-dungeon .variant-content:has(.room-details) .rail-controls button {
+  padding: 4px;
+}
+.in-dungeon
+  .variant-content.with-river:has(.room-details, .convoy-controls)
+  .river-controls
+  button {
+  min-width: 34px;
+  min-height: 32px;
+}
+
+@media (max-width: 990px), (max-height: 550px) {
+  #app:has(.action-dock) .ruleset-host.in-dungeon:has(.room-details) {
+    --side: 0px;
+    --actions: 76px;
+  }
+  .in-dungeon .room-band {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 4;
+    max-width: calc(100% - 250px);
+  }
+  .room-band span {
+    color: var(--hud-ink);
+    background: #15293ee6;
+    border-radius: 9px;
+    line-height: 2.2;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .room-details,
+  .room-close,
+  .room-pause {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.1;
+    min-height: 35px;
+    padding: 6px 9px;
+    color: var(--hud-ink);
+    background: #142942ed;
+    border: 1px solid var(--hud-line);
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .room-pause {
+    padding: 7px;
+  }
+  .room-close {
+    font-size: 21px;
+    padding: 2px 9px;
+    position: absolute;
+    right: 8px;
+    top: 6px;
+    z-index: 2;
+  }
+  .room-details svg {
+    width: 19px;
+    height: 19px;
+    color: var(--hud-gold);
+  }
+  .in-dungeon .variant-content:has(.room-details) .run-sidebar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 16;
+    max-width: min(92vw, 348px);
+    width: 348px;
+    padding: 9px;
+    display: none;
+    grid-column: auto;
+    grid-row: auto;
+    box-shadow: 8px 0 36px #0b16277a;
+  }
+  .in-dungeon .variant-content:has(.room-details) .run-sidebar.is-shown {
+    display: flex;
+  }
+  .in-dungeon .run-sidebar.is-shown + .room-blind {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: #17213b66;
+  }
+  .in-dungeon #room-panel .variant-heading {
+    padding-right: 32px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tactical {
+    display: block;
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 3;
+    font-size: 12px;
+    line-height: 1.25;
+    background: #142941ed;
+    color: #ffebbf;
+    padding: 5px 8px;
+    border-radius: 7px;
+    max-width: 70%;
+    pointer-events: none;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tools {
+    top: 6px;
+    right: 6px;
+    gap: 3px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tools button {
+    padding: 5px;
+    min-width: 34px;
+    min-height: 35px;
+    width: 34px;
+    max-height: 35px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock {
+    padding: 5px;
+    gap: 4px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .dock-slot {
+    font-size: 11px;
+    padding: 2px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .pressure-hint {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 6px;
+    right: auto;
+    max-width: 48%;
+    max-height: 50px;
+    overflow: auto;
+    background: #11273ce6;
+    padding: 5px 7px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .in-dungeon .room-band span {
+    display: none;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock :is(.dock-slot, .dock-skill) {
+    width: auto;
+    min-width: 0;
+    max-width: 97px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .dock-slot small {
+    font-size: 9px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .dock-slot strong {
+    font-size: 10px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .river-departure,
+  .in-dungeon .variant-content:has(.room-details) .action-dock .river-route-options {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .river-controls button {
+    font-size: 11px;
+    padding: 3px;
+  }
+}
+@media (max-width: 520px) {
+  .in-dungeon .variant-content:has(.room-details) .field-tools {
+    flex-direction: column;
+    align-items: flex-end;
+    right: 5px;
+    top: 5px;
+    zoom: 1;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tools .trail-meal {
+    position: relative;
+    right: auto;
+    top: auto;
+  }
+  .in-dungeon .room-band {
+    max-width: calc(100% - 58px);
+  }
+  .in-dungeon .variant-content .variant-board-panel[data-guardian='keelcrab'] > .guardian-window {
+    right: 49px;
+    top: 48px;
+  }
+  #app:has(.action-dock)
+    .ruleset-host.in-dungeon:has(.room-details):has(
+      .tactical-controls,
+      .rail-controls,
+      .river-controls
+    ) {
+    --actions: 139px;
+  }
+  .in-dungeon
+    .variant-content:has(.room-details)
+    .action-dock:has(.tactical-controls, .rail-controls, .river-controls) {
+    flex-wrap: wrap;
+    align-content: stretch;
+  }
+  .in-dungeon
+    .variant-content:has(.room-details)
+    .action-dock:has(.tactical-controls, .rail-controls, .river-controls)
+    > :is(.dock-skill, .dock-slot) {
+    height: 48%;
+    flex: 1 1 0;
+  }
+  .in-dungeon
+    .variant-content:has(.room-details)
+    .action-dock
+    :is(.tactical-controls, .rail-controls, .river-controls) {
+    display: flex;
+    flex: 1 0 100%;
+    height: 47%;
+    gap: 4px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .tactical-controls .dock-slot {
+    flex: 1 1 0;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .tactical-controls .guardian-window {
+    transform: none;
+    right: 0;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tactical {
+    right: 7px;
+    bottom: 38px;
+  }
+}
+@media (max-height: 520px) {
+  #app:has(.action-dock) .ruleset-host.in-dungeon:has(.room-details) {
+    --actions: 64px;
+  }
+  .in-dungeon
+    .variant-content:has(.room-details)
+    .action-dock
+    :is(.dock-slot, .dock-skill)
+    :is(img, svg) {
+    height: 17px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .dock-slot {
+    gap: 1px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .field-tactical {
+    max-width: 35%;
+  }
+}
+
+.in-dungeon .variant-pause > p {
+  color: #ffe3af;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .dock-skill .dock-slot {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: auto;
+}
+.in-dungeon #room-panel :is(.keelcrab-panel, .pressure-objective, .signal-objective) button {
+  background: #294764;
+  color: #fff0cd;
+}
+.in-dungeon #room-panel .vitality-heading strong {
+  color: #183049;
+}
+.in-dungeon .variant-content:has(.room-details) > .action-dock .convoy-controls {
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 10px;
+  flex-wrap: nowrap;
+  height: 100%;
+}
+.in-dungeon .action-dock .convoy-controls .convoy-orders {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex: 0 1 auto;
+  gap: 3px;
+  padding: 0;
+  min-width: 0;
+}
+.in-dungeon .action-dock .convoy-controls .convoy-order {
+  padding: 0;
+  display: block;
+  border: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  background: none;
+}
+.in-dungeon .action-dock .convoy-controls .convoy-order :is(small, .convoy-options) {
+  display: none;
+}
+.in-dungeon .action-dock .convoy-controls button.convoy-choose {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 32px;
+  max-width: 123px;
+  gap: 3px;
+  font-size: 12px;
+  padding: 6px;
+}
+.in-dungeon .convoy-choose img {
+  width: 20px;
+  height: 21px;
+}
+.in-dungeon .action-dock .chosen-boat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  flex-direction: column;
+}
+.in-dungeon .action-dock .chosen-boat small {
+  font-size: 12px;
+  color: var(--hud-ink);
+}
+.in-dungeon .action-dock :is(.convoy-options, .convoy-actions) {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.in-dungeon .action-dock .convoy-controls :is(.convoy-options, .convoy-actions) button {
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.25;
+  min-width: 35px;
+}
+@media (max-width: 1160px) {
+  .in-dungeon .variant-content:has(.room-details) .action-dock .convoy-controls .pressure-hint {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 6px;
+    right: auto;
+    max-width: 48%;
+    height: auto;
+    background: #11273ce6;
+    padding: 5px 7px;
+    font-size: 11px;
+    border-radius: 6px;
+    color: #ffedca;
+  }
+  .in-dungeon .variant-content:has(.room-details) .convoy-controls button.convoy-choose {
+    padding: 5px;
+    font-size: 11px;
+    width: 65px;
+    min-height: 36px;
+  }
+  .in-dungeon .convoy-choose img {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  #app:has(.action-dock) .ruleset-host.in-dungeon:has(.room-details):has(.convoy-controls) {
+    --actions: 94px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .convoy-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr 1fr;
+    gap: 3px;
+  }
+  .in-dungeon .action-dock .convoy-controls .convoy-orders {
+    grid-column: 1;
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+  .in-dungeon .action-dock .convoy-controls .chosen-boat {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  .in-dungeon .action-dock .convoy-controls .convoy-actions {
+    grid-column: 2;
+    grid-row: 1/3;
+    max-width: 170px;
+    flex-wrap: wrap;
+  }
+  .in-dungeon .action-dock .convoy-controls .convoy-order {
+    flex: 1 1 0;
+  }
+  .in-dungeon .variant-content:has(.room-details) .convoy-controls button.convoy-choose {
+    width: 100%;
+    max-width: none;
+    min-height: 33px;
+    flex-wrap: nowrap;
+    line-height: 1;
+    padding: 3px;
+    gap: 2px;
+  }
+  .in-dungeon .action-dock .convoy-controls :is(.convoy-options, .convoy-actions) button {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .in-dungeon .action-dock .chosen-boat small {
+    white-space: normal;
+    font-size: 10px;
+  }
+}
+@media (max-width: 560px) {
+  #app:has(.action-dock) .ruleset-host.in-dungeon:has(.room-details):has(.convoy-controls) {
+    --actions: 152px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .convoy-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .in-dungeon .action-dock .convoy-controls .convoy-orders {
+    width: 100%;
+  }
+  .in-dungeon .action-dock .convoy-controls .chosen-boat {
+    flex-direction: column;
+  }
+  .in-dungeon .action-dock .convoy-controls .convoy-actions {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .convoy-controls .pressure-hint {
+    max-width: 85%;
+  }
+}
+
+.in-dungeon #room-panel .river-survey-key,
+.in-dungeon #room-panel .causeway-hint {
+  color: var(--hud-ink);
+  padding: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  position: static;
+  max-width: 100%;
+}
+.in-dungeon #room-panel .river-survey-key small {
+  display: block;
+  white-space: normal;
+}
+.in-dungeon #room-panel .river-survey-legend {
+  flex-wrap: wrap;
+  display: flex;
+  gap: 5px;
+  color: inherit;
+}
+.in-dungeon .variant-content:has(.room-details) .action-dock .causeway-card {
+  min-height: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: auto;
+  color: #132c45;
+  gap: 4px;
+  padding: 4px 6px;
+}
+.in-dungeon .variant-content:has(.room-details) .causeway-inventory {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.in-dungeon .variant-content:has(.room-details) .causeway-card small {
+  font-size: 10px;
+  line-height: 1.1;
+}
+.in-dungeon .variant-content:has(.room-details) .causeway-card button {
+  min-width: 32px;
+  padding: 3px 4px;
+}
+.in-dungeon #room-panel .variant-heading:has(.room-close) .room-close {
+  color: #ffeabe;
+}
+@media (max-width: 990px) {
+  .in-dungeon .variant-content:has(.room-details) .rail-controls button img {
+    height: 23px;
+    width: auto;
+  }
+  .in-dungeon .variant-content:has(.room-details) .rail-controls button {
+    min-height: 34px;
+    min-width: 30px;
+    font-size: 11px;
+    gap: 3px;
+    padding: 3px;
+  }
+  .in-dungeon .action-dock .causeway-card .causeway-plank-picture {
+    height: 35px;
+    width: 21px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .causeway-card strong {
+    font-size: 12px;
+  }
+  .in-dungeon .action-dock .causeway-card small {
+    max-width: 88px;
+  }
+}

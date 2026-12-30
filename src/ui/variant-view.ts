@@ -161,7 +161,7 @@ export class VariantView {
       this.expeditionDialog.open ||
       Boolean(
         this.root.querySelector(
-          'dialog.encounter-stage[open], dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
+          'dialog.sun-sheet[open],dialog.meal-box[open],dialog.encounter-stage[open], dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
         ),
       )
     )
@@ -240,8 +240,10 @@ export class VariantView {
       this.content.querySelector<HTMLDetailsElement>('[data-relic-menu]')?.open ?? false
     const heading = this.root.querySelector<HTMLElement>('.variant-heading')
 
+    heading?.querySelector('.room-close')?.remove()
     heading?.remove()
     this.titleMenu?.dispose()
+    this.content.classList.remove('with-river')
     this.content.innerHTML = html
     if (heading) {
       const overview = this.content.querySelector('.run-overview')

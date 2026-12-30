@@ -20,6 +20,18 @@ const camp = new CampSession(repo),
   world = createStoryRun(3)
 camp.saveStory({
   ...camp.story,
+  hero: {
+    combatXP: 500,
+    worn: ['paring'],
+    forged: ['paring'],
+    pastimes: {
+      cuisine: 6,
+      tools: ['pot'],
+      recipes: ['soup'],
+      cooked: ['soup'],
+      stock: { soup: 3 },
+    },
+  },
   arrived: true,
   mapOwned: true,
   campPosition: 31,
@@ -91,11 +103,35 @@ try {
   const guide = page.locator('.sun-guide')
   await page.locator('.dungeon-field .field-surface canvas').first().waitFor()
   for (const [width, height] of [
+    [640, 360],
     [810, 600],
     [320, 780],
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height })
+    await page.waitForSelector('.room-details', { state: 'attached' })
+    const layout = await page.locator('.dungeon-field').boundingBox()
+    const dock = await page.locator('.action-dock').boundingBox()
+    assert.ok(
+      layout.y >= 0 && layout.height >= height * 0.68 && layout.y + layout.height <= dock.y + 1,
+    )
+    if (width === 640) {
+      await page.locator('.room-details').click()
+      await page.locator('#room-panel').waitFor()
+      await page.locator('.room-close').click()
+      await page.locator('.trail-meal').click()
+      await page.locator('[data-dish=soup]').click()
+      await page.reload()
+      await page.waitForSelector('.room-details')
+      assert.ok(await page.locator('.trail-meal').isDisabled())
+      assert.equal(
+        await page.evaluate(
+          (k) => JSON.parse(localStorage.getItem(k)).story.inventory.hero.pastimes.stock.soup,
+          slot,
+        ),
+        2,
+      )
+    }
     const bar = await page.locator('.dungeon-field .field-tools').boundingBox()
     const box = await guide.boundingBox()
     assert.ok(box.y >= bar.y + bar.height || box.x + box.width <= bar.x)

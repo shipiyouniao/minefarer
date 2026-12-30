@@ -34,6 +34,7 @@
 @import './free.css';
 @import './codex.css';
 @import './pastimes.css';
+@import './room.css';
 
 /* Resets stay below component styles and opt-in utilities. */
 @layer base {

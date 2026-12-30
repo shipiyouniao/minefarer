@@ -5,6 +5,7 @@ import {
   riverSoundingCells,
   aboardRiverBoat,
 } from './pressure.js'
+import { dine } from './trail-meals.js'
 import { placePrism, starlight } from './prism.js'
 import { advanceCurrent } from './floor-tide.js'
 import {
@@ -551,6 +552,7 @@ export function resolveExpedition(
   action: ExpeditionAction,
   onReveal?: (before: Expedition, index: number, after: Expedition) => void,
 ): Expedition {
+  if (action.type === 'meal') return dine(run, action.dish)
   if (action.type === 'chord' && echoObscured(run, action.index)) return run
 
   const next =
