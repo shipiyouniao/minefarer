@@ -351,6 +351,48 @@ test('taking time on the first board still leaves the guide a way past the fox',
   )
   assert.ok(fox.rest < 2)
 })
+test('a fox notices a clear approach at five, then follows from its real square after a miss', () => {
+  const fox = animalAt(55, index(90, 120))
+  assert.ok(pursue(fox, index(95, 120), 3, () => true))
+  assert.equal(
+    pursue(fox, index(96, 120), 3, () => true),
+    null,
+  )
+  assert.equal(
+    pursue(fox, index(95, 120), 3, (n) => n !== index(92, 120)),
+    null,
+  )
+  const trail = new Trail(land)
+  trail.position = index(90, 121)
+  const pop = flock(fox)
+  const fight = new Skirmish(
+    { animal: fox, route: [fox.position] },
+    character({ completed: [] }),
+    trail,
+    () => true,
+    pop,
+  )
+  const old = fight.enemy
+  assert.ok(fight.act(index(92, 121)))
+  const before = fight.targets
+  for (let n = 0; n < 28; n++) fight.surge(500, false)
+  assert.deepEqual(fight.flash, before)
+  assert.ok(steps(old).includes(fight.enemy))
+  assert.equal(pop.at(old), undefined)
+  assert.equal(pop.at(fight.enemy)?.id, fox.id)
+  assert.equal(fight.taken, 0)
+  assert.ok(fight.retreat().length)
+  const last = fight.enemy
+  assert.ok(fight.act(fight.retreat().at(-1)!))
+  assert.ok(fight.escaped)
+  const restored = new Ecology(land, pop.save()).at(last)!
+  assert.equal(restored.id, 55)
+  assert.ok(restored.disengaged)
+  assert.equal(
+    pursue(restored, fight.player, 0, () => true),
+    null,
+  )
+})
 test('a pursuing fox keeps the landing tile through escape and reload then walks home', () => {
   const trail = new Trail(land)
   const fox = animalAt(55, index(90, 120))

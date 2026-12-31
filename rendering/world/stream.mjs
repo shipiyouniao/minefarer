@@ -231,6 +231,23 @@ class ChunkSlot {
                 0.05,
               )
           }
+          const route = land.world?.guidePath
+          const step = route?.indexOf(i) ?? -1
+          if (step > 0) {
+            // Keep the center of a numbered square free. Chevrons lie flat on the actual slope.
+            const before = land.tiles[route[step - 1]]
+            const next = land.tiles[route[step + 1]]
+            const dx = next ? next.x - x : x - before.x
+            const dz = next ? next.z - z : z - before.z
+            const angle = Math.atan2(-dz, dx)
+            const y = terrainHeight(t) + 0.058
+            for (const k of [-1, 1]) {
+              const u = x + 0.26 * dx + 0.085 * k * dz
+              const v = z + 0.26 * dz - 0.085 * k * dx
+              this.add(block, '#10595c', u, y, v, 0.32, 0.016, 0.116, angle - k * 0.88)
+              this.add(block, '#eaffdc', u, y + 0.014, v, 0.26, 0.015, 0.058, angle - k * 0.88)
+            }
+          }
           if (t.label === '★' && land.world?.hunt) {
             const y = terrainHeight(t)
             this.add(diamond, '#ffbe39', t.x, y + 0.52, t.z, 0.46, 0.78, 0.46)

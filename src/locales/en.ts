@@ -140,7 +140,7 @@ export const enMessages: MessageCatalog = {
   'field.bladeGift':
     'Keep my knife, too. Thread the sheath through your belt. I left it in a cart my first day out and had to chase it half a mile.',
   'field.unarmed': 'Unarmed',
-  'field.retreatLine': 'Lumi “Quick, follow me!”',
+  'field.retreatLine': 'Lumi “This way! Run!”',
   'field.entryBonus': 'First record +{n} XP · +1 defense per four species',
   'field.valleyRank':
     'The captain leafs through your field notes. “You know what’s out there. Come ride with us at level 8.” Current level {n}.',

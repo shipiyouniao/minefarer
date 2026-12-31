@@ -119,6 +119,8 @@ export class StoryApp implements MountedGame {
   private mapNotice: ReturnType<typeof setTimeout> | null = null
   private idleSteps = 0
   private natureTimer: ReturnType<typeof setInterval> | null = null
+  private alertTimer: ReturnType<typeof setInterval> | undefined
+  private charging = false
   private moving = false
   private selectedTask: NonNullable<StoryViewState['selectedTask']> | null = null
   private panel: 'tasks' | 'map' | null = null
@@ -211,6 +213,7 @@ export class StoryApp implements MountedGame {
   dispose(): void {
     if (this.mapNotice) clearTimeout(this.mapNotice)
     if (this.natureTimer) clearInterval(this.natureTimer)
+    clearInterval(this.alertTimer)
     if (this.arrivalTimer) clearTimeout(this.arrivalTimer)
     this.field.dispose()
     this.releaseBoard?.()
@@ -729,6 +732,7 @@ export class StoryApp implements MountedGame {
   /** Pause while the game is in the background, in a story beat, or resolving a committed step. */
   private advanceWildlife(): void {
     if (
+      this.charging ||
       document.hidden ||
       !document.hasFocus() ||
       this.field.pending ||
@@ -753,11 +757,66 @@ export class StoryApp implements MountedGame {
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())
     this.refreshTracks()
     if (this.session.run?.floor === 0 && !this.session.run.practicedReveal) return
-    const contact = this.world.hunt(0)
-    if (contact) this.beginFight(contact)
+    if (this.world.alertId === null) {
+      const contact = this.world.hunt(0)
+      if (contact) this.noticeThreat(contact)
+    }
+  }
+  /** Give the traveler a visible reaction window. Recheck actual footing before the rush. */
+  private noticeThreat(contact: Contact): void {
+    const id = contact.animal.id
+    this.world.alertId = id
+    this.field.populate(this.world.present())
+    this.refreshTracks()
+    let left = 1450
+    let last = performance.now()
+    let rush: Contact | null = null
+    this.alertTimer = setInterval(() => {
+      const now = performance.now()
+      const elapsed = Math.min(150, now - last)
+      last = now
+      if (
+        document.hidden ||
+        !document.hasFocus() ||
+        this.panel ||
+        this.service ||
+        this.recollection ||
+        this.performance.busy ||
+        this.root.querySelector('dialog[open]')
+      )
+        return
+      left -= elapsed
+      if (this.moving) return
+      if (left > 0 && rush) return
+      const next = this.world.hunt(0, this.world.exploration.position, id)
+      if (!next || this.session.run?.phase === 'fallen') {
+        this.clearThreat()
+        this.field.populate(this.world.present())
+        this.refreshTracks()
+        return
+      }
+      if (left > 0) return
+      if (!rush && this.field.active && next.route.length > 1) {
+        left = 180 + (next.route.length - 1) * 135
+        rush = { ...next, chargeMs: left }
+        this.charging = true
+        this.field.clash(rush, () => {})
+        return
+      }
+      this.beginFight(rush ?? next)
+    }, 50)
+  }
+  /** A deliberate first strike or successful escape cancels any pending attack. */
+  private clearThreat(): void {
+    clearInterval(this.alertTimer)
+    this.world.alertId = null
+    if (this.charging) this.field.clash(null)
+    this.charging = false
   }
   /** Engagement starts in place and leaves the world camera intact. */
   private beginFight(contact: Contact): void {
+    this.charging = false
+    this.clearThreat()
     this.combatText = fightWild(
       this.root,
       this.language,
@@ -785,7 +844,7 @@ export class StoryApp implements MountedGame {
     this.session.saveTrail(trail.checkpoint())
     this.feedback = 'none'
     this.render()
-    this.beginFight(contact)
+    this.noticeThreat(contact)
   }
 
   /** Bind keyboard actions by stable identity even after a creature moves. */
@@ -813,6 +872,7 @@ export class StoryApp implements MountedGame {
         stage.append(spot)
       }
       spot.dataset['at'] = String(a.position)
+      spot.toggleAttribute('data-alert', a.id === this.world.alertId)
     }
   }
   /** Show contextual directions only when a challenge is actually nearby. */
@@ -1032,6 +1092,7 @@ export class StoryApp implements MountedGame {
       if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
       this.generation++
       this.field.stopWalk()
+      this.clearThreat()
       this.moving = false
       this.inspected = null
       this.flagMode = false
@@ -1256,7 +1317,13 @@ export class StoryApp implements MountedGame {
 
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
   private async explore(i: number, secondary: boolean): Promise<void> {
-    if (this.panel || this.performance.busy || this.root.querySelector('dialog[open]')) return
+    if (
+      this.charging ||
+      this.panel ||
+      this.performance.busy ||
+      this.root.querySelector('dialog[open]')
+    )
+      return
     if (!this.world.tile(i) || !this.redirect()) return
     const state = this.snapshot()
     const tile = this.world.tile(i)
@@ -1462,7 +1529,7 @@ export class StoryApp implements MountedGame {
     )
       return
 
-    if (this.performance.busy || !Number.isInteger(index)) return
+    if (this.charging || this.performance.busy || !Number.isInteger(index)) return
     if (this.moving) {
       const target = this.world.global(index)
       if (this.redirect()) await this.explore(target, flag)

@@ -119,7 +119,7 @@ export const zhMessages: MessageCatalog = {
   'field.bladeGift':
     '这把小刀也归你。来，刀鞘穿在腰带上。我头一回出城就把它落在马车里，追了半里地呢。',
   'field.unarmed': '手里没有武器',
-  'field.retreatLine': '露米「跟紧我，快跑！」',
+  'field.retreatLine': '露米「这边，快跑！」',
   'field.entryBonus': '首次收录 +{n} 经验 · 每收录四种，防御 +1',
   'field.valleyRank':
     '领队翻了翻你的图鉴。「打过交道就好。等你到了 8 级，跟我们的车走。」当前等级 {n}。',

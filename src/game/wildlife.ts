@@ -22,25 +22,16 @@ export function pursue(
     return null
   const dx = Math.abs((position % width) - (player % width)),
     dz = Math.abs(Math.floor(position / width) - Math.floor(player / width))
-  if (
-    animal.hostile
-      ? dx + dz > 3
-      : beast === 'fox'
-        ? (walked > 0 && walked < 3 && dx + dz > 1) || dx + dz > 3
-        : (dx !== 0 && dz !== 0) || dx + dz > 4
-  )
-    return null
-  const path = hike(
-    position,
-    player,
-    (n) =>
-      clear(n) &&
-      Math.abs((n % width) - (position % width)) +
-        Math.abs(Math.floor(n / width) - Math.floor(position / width)) <=
-        4,
-    true,
-  )
-  if (!path || path.length > (animal.hostile || beast === 'fox' ? 3 : dx + dz)) return null
+  const range = beast === 'ray' ? 6 : 5
+  if (animal.disengaged && dx + dz > 2) return null
+  if (dx + dz > range) return null
+  if (!animal.hostile) {
+    if (beast === 'fox' && walked > 0 && walked < 3 && dx + dz > 1) return null
+    if (beast === 'ray' && dx && dz) return null
+  }
+  const path = hike(position, player, (n) => clear(n) && span(n, position) <= range, true)
+  // A sound can carry farther along clear ground, but never around a wall.
+  if (!path || path.length !== dx + dz) return null
   if (beast === 'fox' && !animal.hostile) {
     const enemy = path.at(-1)
     /** Only two open steps away from the traveler can clear the cross of a pounce. */
@@ -111,7 +102,8 @@ export class Skirmish {
     this.visible = visible
     this.trail = trail
     this.player = trail.position
-    this.anchor = this.chosen = contact.route.at(-1)!
+    this.anchor = contact.route.at(-1)!
+    this.chosen = contact.animal.id
     this.maxLife = 13 + stats.level * 2
     this.life = Math.min(this.maxLife, trail.stamina ?? this.maxLife)
     this.budget = this.points = Math.min(6, 2 + stats.speed)
@@ -162,7 +154,7 @@ export class Skirmish {
   }
   /** A user can focus any opponent even when a strike is unaffordable. */
   get focus(): Opponent {
-    return this.alive.find((f) => f.square === this.chosen) ?? this.alive[0] ?? this.foes[0]!
+    return this.alive.find((f) => f.animal.id === this.chosen) ?? this.alive[0] ?? this.foes[0]!
   }
   /** Return the current target for keyboard and touch shortcuts. */
   get enemy(): number {
@@ -193,8 +185,10 @@ export class Skirmish {
   }
   /** A participant advertises a full attack before its first action. */
   private engage(animal: Animal): void {
+    delete animal.disengaged
     const foe: Opponent = {
       animal,
+      // Retain the final square for the defeat animation after the population retires the animal.
       square: animal.position,
       exposed: false,
       forecast: [],
@@ -211,6 +205,7 @@ export class Skirmish {
       if (
         !a.hp ||
         a.rest ||
+        a.disengaged ||
         !this.ground.has(a.position) ||
         this.foes.some((f) => f.animal === a) ||
         (!a.hostile && !['ray', 'fox', 'heron', 'owl'].includes(a.beast)) ||
@@ -351,6 +346,20 @@ export class Skirmish {
       !!this.hp && !!this.life && !this.escaped && this.clock.elapse(ms, paused) && this.act(-1)
     )
   }
+  /** Close one safe step after the advertised strike. Never cut off the unarmed escape route. */
+  private follow(f: Opponent): void {
+    const target = this.alive.find((g) => g !== f && g.square === f.aim)?.square ?? this.player
+    const path = hike(
+      f.square,
+      target,
+      (n) => n !== this.player && n !== this.lamp && this.free(n) && this.trail.safe(n),
+      true,
+    )
+    if (!path || path.length < 2) return
+    const previous = f.square
+    f.square = f.animal.position = path[1]!
+    if (!this.stats.attack && !this.retreat().length) f.square = f.animal.position = previous
+  }
   /** Resolve every announced threat once before the next patrol can join. */
   private advance(): void {
     this.resolve(this.alive)
@@ -358,6 +367,7 @@ export class Skirmish {
     this.struck = false
     this.points = this.budget
     if (!this.life || !this.hp) return
+    for (const f of this.alive) this.follow(f)
     const occupied = new Set(this.alive.map((f) => f.square))
     this.population.tick(
       this.player,
@@ -372,7 +382,8 @@ export class Skirmish {
   }
   /** A selected animal remains the shortcut target even when blocked or out of reach. */
   select(i: number): void {
-    if (this.alive.some((f) => f.square === i)) this.chosen = i
+    const selected = this.alive.find((f) => f.square === i)
+    if (selected) this.chosen = selected.animal.id
   }
   /** Chords use real clue counts and respect the combat edge. */
   private chord(i: number): number[] {
@@ -478,6 +489,7 @@ export class Skirmish {
     if (this.escaped)
       for (const f of this.alive) {
         f.animal.rest = 2
+        f.animal.disengaged = true
         f.animal.activity = 'wander'
       }
     return true

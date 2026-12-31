@@ -79,6 +79,7 @@ function outdoorChanges(land: Countryside, a: TrailMemory, b: TrailMemory): Set<
 
 /** The public frame is sparse and remains valid until the next completed action. */
 export class WorldField {
+  alertId: number | null = null
   readonly land = new Countryside()
   private language: Language = 'zh'
   private population: Ecology | null = null
@@ -302,6 +303,7 @@ export class WorldField {
       f.player,
       (n) => !this.gates.has(n) && span(f.player, n) <= 32 && this.trail.safe(n),
       inView,
+      this.alertId === null ? undefined : new Set([this.alertId]),
     )
     this.trail.wildlife = pop.save()
     const animals = this.present()
@@ -331,13 +333,18 @@ export class WorldField {
   present(): Animal[] {
     return this.wildlife.members
       .filter((a) => a.hp && this.available(a.position))
-      .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
+      .map((a) => ({
+        ...a,
+        activity: a.id === this.alertId ? 'alert' : a.activity,
+        name: beastLabel(this.language, a),
+      }))
   }
   /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
-  hunt(walked: number, p = this.trail.position): Contact | null {
+  hunt(walked: number, p = this.trail.position, id?: number): Contact | null {
     if (p === null) return null
     for (const d of this.frame?.world?.animals ?? []) {
       if (
+        (id !== undefined && d.id !== id) ||
         d.rest ||
         (d.id !== 55 &&
           !d.hostile &&
@@ -369,9 +376,12 @@ export class WorldField {
     path: readonly number[],
     target?: Animal,
   ): { path: readonly number[]; contact: Contact } | null {
+    if (this.alertId !== null) return null
     const end = path.length - (target ? 1 : 0)
     for (let step = 1; step < end; step++) {
-      const contact = this.hunt(step, path[step]!)
+      // A committed run is audible from its first footstep. Short careful moves stay quieter.
+      const contact = this.hunt(path.length - 1, path[step]!)
+      if (target && contact?.animal.id === target.id) continue
       if (contact) return { path: path.slice(0, step + 1), contact }
     }
     return null

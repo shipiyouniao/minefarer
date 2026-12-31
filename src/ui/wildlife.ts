@@ -87,8 +87,14 @@ function projection(b: Skirmish, l: Language, original: FieldFrame): FieldFrame 
     tiles[i] = tile
     changed.push(tile)
   }
-  const opponents = b.alive.map((f) => ({ square: f.square, exposed: f.exposed, aim: f.aim }))
+  const opponents = b.alive.map((f) => ({
+    id: f.animal.id,
+    square: f.square,
+    exposed: f.exposed,
+    aim: f.aim,
+  }))
   const hunt = {
+    turn: b.turn,
     maxLife: b.maxLife,
     opponents,
     enemy: b.enemy,
@@ -305,6 +311,7 @@ export function fightWild(
     dlg.dataset['life'] = String(b.life)
     dlg.dataset['hp'] = String(b.hp)
     dlg.dataset['position'] = String(b.player)
+    dlg.dataset['enemyCell'] = String(b.enemy)
     if (!stats.attack && frame.world?.guidePath?.length) {
       const route = frame.world.guidePath
       dlg.dataset['escape'] = String(route[Math.min(route.length - 1, b.points)])

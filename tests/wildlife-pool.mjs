@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { gully, reliefDetail } from '../rendering/world/crags.mjs'
 import { Wildlife } from '../rendering/world/wildlife.mjs'
+import { poseAnimal } from '../rendering/world/animal-motion.mjs'
 import { Journey } from '../rendering/world/journey.mjs'
 import { chunk, width, ladders, shelfHeight } from '../rendering/world/terrain.mjs'
 import { terrainHeight } from '../rendering/valley.mjs'
@@ -20,6 +21,22 @@ const herd = kinds.map((beast, id) => ({ id, beast, position: id, hp: 4, activit
 animals.sync(herd)
 assert.equal(animals.models.size, 8)
 const originals = [...animals.models.values()]
+for (const m of originals) {
+  const joints = [...m.feet, ...m.wings, m.head, m.tail]
+  const pose = () => joints.flatMap((j) => j.rotation.toArray().slice(0, 3))
+  poseAnimal(m, 300, 0, false, 0, 0, false)
+  const resting = pose()
+  poseAnimal(m, 420, 0.25, true, 0, 0, false)
+  assert.notDeepEqual(pose(), resting, m.kind + ' gait')
+  poseAnimal(m, 420, 0, false, 0.58, 0, false)
+  assert.notDeepEqual(
+    [...pose(), ...m.body.position.toArray()],
+    [...resting, 0, 0, 0],
+    m.kind + ' strike',
+  )
+  poseAnimal(m, 420, 0, false, 0, 0.5, false)
+  assert.ok(m.body.rotation.z < 0, m.kind + ' recoil')
+}
 for (const m of originals) {
   m.pulse.visible = true
   m.pulse.scale.setScalar(1.2)
@@ -50,6 +67,42 @@ for (const d of others) {
 }
 const ray = new T.Raycaster(new T.Vector3(0, 0.55, 3), new T.Vector3(0, 0, -1))
 assert.equal(animals.pick(ray).cell, 0)
+
+// A charge ends before the first turn. It cannot pin the model back to its entry position.
+const scout = others[5]
+field.hero = new T.Group()
+field.hero.position.set(0, 0, 1)
+field.screen = () => ({ visible: false })
+field.distance = () => 12
+field.view.world.animals = [scout]
+animals.show({ animal: scout, route: [5, 4, 3], chargeMs: 600 })
+animals.animate(animals.start + 600)
+const fox = animals.models.get(scout.id)
+assert.equal(fox.root.position.x, 3)
+const encounter = (turn, square) => ({
+  turn,
+  enemy: square,
+  flash: [1],
+  life: 10,
+  hp: 4,
+  opponents: [{ id: scout.id, square, aim: 0 }],
+})
+const first = encounter(1, 3),
+  second = encounter(2, 2)
+for (const hunt of [first, second]) {
+  field.view.world.hunt = hunt
+  field.view.world.animals = [{ ...scout, position: hunt.enemy, activity: 'fight' }]
+  animals.sync(field.view.world.animals)
+}
+animals.update(second, first)
+animals.animate(fox.action.start + 310)
+assert.ok(fox.body.position.z > 0.2)
+animals.animate(fox.action.start + 850)
+assert.equal(fox.root.position.x, 2)
+assert.equal(fox.cell, 2)
+animals.show(null)
+assert.equal(fox.root.position.x, 2)
+delete field.view.world.hunt
 
 // Keyboard encounters can start away from the camera. Release their models after retreat.
 field.view.world.animals = others

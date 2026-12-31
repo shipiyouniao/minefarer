@@ -177,7 +177,7 @@ export function createField(hooks, initial) {
     if (scene.view.world)
       for (const a of scene.view.world.animals) {
         const model = scene.combat.models.get(a.id)
-        if (!model?.root.visible) continue
+        if (!model?.root.visible || a.activity === 'alert') continue
         const p = model.root.position
         names.push({ i: a.position, title: a.name, kind: 'open', rise: p.y - 0.06, x: p.x, z: p.z })
       }
