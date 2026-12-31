@@ -361,6 +361,9 @@ export class WorldView extends Valley {
       this.combat?.sync(this.view.world.animals)
       this.residents?.tick(0)
       this.visibleTiles = [...this.stream.visible].flatMap((k) => this.stream.cache.get(k).tiles)
+      this.clueTiles = this.visibleTiles.filter(
+        (t) => t.number || t.label || t.mark || t.kind === 'flag' || t.icon === 'exit',
+      )
       this.seals.sync(this.visibleTiles, this.view, now, this.reduced)
       this.labelsInView = this.visibleTiles.filter((t) => t.title && t.station == null)
       this.renderer.shadowMap.needsUpdate = true

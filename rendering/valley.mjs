@@ -472,6 +472,8 @@ function tileGeometry(b, t, y) {
   landmark(b, t, y)
 }
 function billboard(ctx, s, x, y, size, ink, badge = false) {
+  // Share browser font metrics across nearly identical projected depths.
+  size = Math.round(size * 2) / 2
   ctx.font = '900 ' + size + 'px Georgia, "Microsoft YaHei", sans-serif'
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'

@@ -11,18 +11,37 @@ export function cameraLimit(mask, x, z) {
   x = clamp(x, 0, width - 1)
   z = clamp(z, 0, height - 1)
   if (mask[index(Math.round(x), Math.round(z))]) return [x, z]
+  // Most constrained pans stop within two squares of the player survey.
+  // Search concentric square rings, keeping row-major ties identical to a full scan.
+  const cx = Math.round(x),
+    cz = Math.round(z)
   let best = Infinity,
+    closest = Infinity,
     dx = 0,
     dz = 0
-  for (let i = 0; i < mask.length; i++) {
-    if (!mask[i]) continue
-    const a = (i % width) - x,
-      b = Math.floor(i / width) - z,
+  const visit = (u, v) => {
+    const i = index(u, v)
+    if (!mask[i]) return
+    const a = u - x,
+      b = v - z,
       d = a * a + b * b
-    if (d >= best) continue
+    if (d > best || (d === best && i >= closest)) return
+    closest = i
     best = d
     dx = a
     dz = b
+  }
+  for (let r = 1; r < Math.max(width, height) && (r - 0.5) ** 2 <= best; r++) {
+    const left = Math.max(0, cx - r),
+      right = Math.min(width - 1, cx + r)
+    for (let u = left; u <= right; u++) {
+      if (cz >= r) visit(u, cz - r)
+      if (cz + r < height) visit(u, cz + r)
+    }
+    for (let v = Math.max(0, cz - r + 1); v <= Math.min(height - 1, cz + r - 1); v++) {
+      if (cx >= r) visit(cx - r, v)
+      if (cx + r < width) visit(cx + r, v)
+    }
   }
   const u = Math.max(0, 1 - 1.65 / Math.sqrt(best))
   return [x + dx * u, z + dz * u]
@@ -48,8 +67,7 @@ export class Journey extends WorldView {
     this.combat.sync(world.animals)
     this.combat.update(world.hunt, old.world.hunt)
     if (old.world.discovery !== world.discovery) {
-      for (const slot of this.stream.cache.values()) slot.stale = true
-      this.stream.dirty = true
+      this.stream.invalidateFog(world.visible)
     }
     this.stream.invalidate(world.changed)
     const now = world.interior
@@ -123,7 +141,11 @@ export class Journey extends WorldView {
     }
   }
   paintClues(now) {
-    Valley.prototype.paintClues.call(this, now, this.visibleTiles)
+    Valley.prototype.paintClues.call(
+      this,
+      now,
+      this.changed.size ? this.visibleTiles : (this.clueTiles ?? this.visibleTiles),
+    )
     this.combat.paint(now)
     this.residents.paint(now)
     if (!this.motion) return

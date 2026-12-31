@@ -3,7 +3,7 @@ import test from 'node:test'
 import { causewayLayout } from '../src/game/causeway-layout.js'
 import { createExpedition, actExpedition } from '../src/game/expedition.js'
 import { causewaySpans, heldCausewayPlank } from '../src/game/causeway.js'
-import { walkingPath } from '../src/game/dungeon-path.js'
+import { walkingPath, walkingRoutes } from '../src/game/dungeon-path.js'
 import { CURRENT_DEPARTURE } from './helpers.js'
 import { solveCauseway } from './causeway-helpers.js'
 
@@ -89,4 +89,17 @@ test('bridge previews do not inspect concealed mines, spend resources or move th
   assert.deepEqual(reset.travelled, again.travelled)
   assert.equal(heldCausewayPlank(reset), 0)
   assert.equal(actExpedition(reset, { type: 'bridge-reset' }), reset)
+})
+
+test('batched bridge routes agree with each individual walk after every crossing', () => {
+  let run = createExpedition(CAUSEWAY_DEPARTURE)
+  const solution = solveCauseway(run)!
+  for (const action of solution.actions) {
+    if (action.type === 'bridge' || action.type === 'bridge-pick') {
+      const route = walkingRoutes(run)
+      for (let i = 0; i < run.game.cells.length; i++)
+        assert.deepEqual(route(i), walkingPath(run, i))
+    }
+    run = actExpedition(run, action)
+  }
 })
