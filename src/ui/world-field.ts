@@ -7,7 +7,7 @@ import { pursue } from '../game/wildlife.js'
 import type { Contact, Animal } from '../types/wildlife.js'
 import { Countryside, globalCell, steps, hike, inDistrict } from '../game/countryside.js'
 import { Trail, canCross } from '../game/trail.js'
-import { width, height, index, layout } from '../game/wild-country.js'
+import { width, height, index, layout, valley } from '../game/wild-country.js'
 import { STORY_ATLAS_SCENES } from '../game/story-atlas.js'
 import { buildStoryBoard, storyPath } from '../game/story.js'
 import { campResidents, isRegionalCamp } from '../game/regional-camps.js'
@@ -17,6 +17,9 @@ import type { FieldFrame, FieldTile, MapPoint } from '../types/field.js'
 import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.js'
 import type { Language } from '../types/localization.js'
 import { buildingName, counterName } from './town.js'
+import { buildings } from '../game/towns.js'
+import { guardVolley } from '../game/town-watch.js'
+import { neighbors, patrolName } from './neighbors.js'
 import { windShrines, sunlight } from '../game/prism.js'
 import { projectLight } from './sunlight.js'
 import { waters } from '../game/pastimes.js'
@@ -79,6 +82,8 @@ function outdoorChanges(land: Countryside, a: TrailMemory, b: TrailMemory): Set<
 
 /** The public frame is sparse and remains valid until the next completed action. */
 export class WorldField {
+  occupants: ReadonlyMap<number, number> = new Map()
+  alertId: number | null = null
   readonly land = new Countryside()
   private language: Language = 'zh'
   private population: Ecology | null = null
@@ -101,6 +106,8 @@ export class WorldField {
   private readonly centers = new Map<PlaceId, number>()
   private readonly open: Passage[] = []
   private readonly gates = new Map<number, Passage>()
+  private readonly barriers = new Set<number>()
+  private readonly surveyed = new Set<number>()
 
   /** Keep map icons fixed at actual walkable anchors. */
   constructor() {
@@ -126,14 +133,42 @@ export class WorldField {
       if (local) this.open.push(road)
       if (local || seen.has(road.to)) routes.push(n)
     }
+    // Only real footsteps reveal terrain. Looking at the map cannot survey another district.
+    const position = this.trail.position
+    if (position !== null) this.trail.survey(position)
     const key = [
       [...seen].sort().join('/'),
       this.open.map((r) => r.from + '-' + r.to).join('/'),
       routes.join(','),
     ].join('|')
-    if (key === this.footprint) return
-    this.footprint = key
+    // Walking down a lit street must not invalidate every streamed chunk.
+    if (
+      this.footprint.startsWith(key + '|') &&
+      [...this.surveyed].every((i) => this.trail.surveyed.has(i))
+    ) {
+      let expands = false
+      for (const i of this.trail.surveyed) {
+        if (this.surveyed.has(i)) continue
+        this.surveyed.add(i)
+        const cx = i % width,
+          cz = Math.floor(i / width)
+        for (let z = Math.max(0, cz - 10); z <= Math.min(cz + 10, height - 1); z++) {
+          const r = Math.floor(Math.sqrt(100 - (z - cz) ** 2))
+          if (
+            this.visible
+              .subarray(index(Math.max(0, cx - r), z), index(Math.min(width, cx + r + 1), z))
+              .includes(0)
+          )
+            expands = true
+        }
+      }
+      if (!expands) return
+    }
+    this.surveyed.clear()
+    for (const i of this.trail.surveyed) this.surveyed.add(i)
+    this.footprint = key + '|' + [...this.surveyed].join(',')
     this.seen = seen
+    this.barriers.clear()
     this.visible.fill(0)
     for (const id of seen) {
       const r = id === 'camp' || id === 'reed-camp' ? 29 : id.startsWith('quarry-') ? 21 : 19
@@ -155,21 +190,26 @@ export class WorldField {
         site.id === 'quarry' ? 'quarry-passage' : site.id === 'lights' ? 'camp' : 'old-ferry'
       if (seen.has(region)) discover(this.visible, site.center, 10)
     }
-    for (const s of STORY_ATLAS_SCENES) {
-      if (seen.has(s.id) || this.open.some((r) => r.to === s.id)) continue
-      const [x, z] = layout[s.id]
-      for (let y = z - 7; y <= z + 7; y++) this.visible.fill(0, index(x - 8, y), index(x + 9, y))
-    }
     for (const road of this.open) for (const i of road.path) discover(this.visible, i, 2)
-    for (const [i, plot] of this.land.lots) if (seen.has(plot.city)) this.visible[i] = 1
-    // An unseen puzzle stays under cloud until the traveler reaches the surrounding district.
-    for (const s of STORY_ATLAS_SCENES)
-      if (!seen.has(s.id)) {
-        for (let i = 0; i < s.rows.length * s.rows[0]!.length; i++) {
-          const n = globalCell(s, i)
-          if (this.land.cells[n]?.place === s.id) this.visible[n] = 0
-        }
+    for (const [i, plot] of this.land.lots)
+      if (seen.has(plot.city)) {
+        this.visible[i] = 1
+        if (plot.shop || plot.surface !== 'grass') discover(this.visible, i, 6)
       }
+    for (const i of this.trail.surveyed) discover(this.visible, i, 10)
+    // Scenery beyond the roadblock is visible. Keep undiscovered chapter content inaccessible.
+    const beyondPass = !seen.has('reed-camp') && !this.open.some((r) => r.to === 'reed-camp')
+    const locked = STORY_ATLAS_SCENES.filter(
+      (s) => !seen.has(s.id) && !this.open.some((r) => r.to === s.id),
+    )
+    for (const c of this.land.cells) {
+      if (!c || !this.visible[c.i]) continue
+      if (
+        (beyondPass && valley(c.x, c.z)) ||
+        locked.some((s) => inDistrict(c.i, s.id, c.plot?.city))
+      )
+        this.barriers.add(c.i)
+    }
   }
 
   /** Map local actions and keyboard focus onto the global board. */
@@ -280,6 +320,7 @@ export class WorldField {
   }
   /** Exclude the current position of each roaming animal, not its old trail. */
   outsideAt(i: number): boolean {
+    if (this.occupants.has(i)) return false
     const t = this.last[i]
     if (t?.decor && t.decor !== 'empty') return false
     if (t?.plot?.shop?.trade === 'cottage' && !this.keys) return false
@@ -287,11 +328,26 @@ export class WorldField {
   }
   /** Sight and story barriers never move with an animal. */
   available(i: number): boolean {
-    return !!this.visible[i] && !this.gates.has(i)
+    return !!this.visible[i] && !this.gates.has(i) && !this.barriers.has(i)
   }
   /** Movement, combat and renderer all use the same population. */
   get wildlife(): Ecology {
     return this.population!
+  }
+  /** Only nearby, visible posts can hit a wild animal. The traveler gets no kill credit. */
+  defendTown(): readonly import('../types/wildlife.js').GuardShot[] {
+    const frame = this.frame!
+    const shots = guardVolley(
+      this.land,
+      this.wildlife.members,
+      (i) =>
+        this.available(i) && this.trail.safe(i) && span(frame.player, i) <= 24 && !!frame.tiles[i],
+    )
+    if (!shots.length) return shots
+    for (const shot of shots) this.wildlife.repel(shot.animal)
+    this.trail.wildlife = this.wildlife.save()
+    this.frame = { ...frame, world: { ...frame.world!, animals: this.present(), changed: [] } }
+    return shots
   }
   /** Advance the simulation without reconstructing the story scene or resetting the camera. */
   wander(inView: (n: number) => boolean): readonly Animal[] {
@@ -302,6 +358,7 @@ export class WorldField {
       f.player,
       (n) => !this.gates.has(n) && span(f.player, n) <= 32 && this.trail.safe(n),
       inView,
+      this.alertId === null ? undefined : new Set([this.alertId]),
     )
     this.trail.wildlife = pop.save()
     const animals = this.present()
@@ -331,13 +388,18 @@ export class WorldField {
   present(): Animal[] {
     return this.wildlife.members
       .filter((a) => a.hp && this.available(a.position))
-      .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
+      .map((a) => ({
+        ...a,
+        activity: a.id === this.alertId ? 'alert' : a.activity,
+        name: beastLabel(this.language, a),
+      }))
   }
   /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
-  hunt(walked: number, p = this.trail.position): Contact | null {
+  hunt(walked: number, p = this.trail.position, id?: number): Contact | null {
     if (p === null) return null
     for (const d of this.frame?.world?.animals ?? []) {
       if (
+        (id !== undefined && d.id !== id) ||
         d.rest ||
         (d.id !== 55 &&
           !d.hostile &&
@@ -369,19 +431,51 @@ export class WorldField {
     path: readonly number[],
     target?: Animal,
   ): { path: readonly number[]; contact: Contact } | null {
+    if (this.alertId !== null) return null
     const end = path.length - (target ? 1 : 0)
     for (let step = 1; step < end; step++) {
-      const contact = this.hunt(step, path[step]!)
+      // A committed run is audible from its first footstep. Short careful moves stay quieter.
+      const contact = this.hunt(path.length - 1, path[step]!)
+      if (target && contact?.animal.id === target.id) continue
       if (contact) return { path: path.slice(0, step + 1), contact }
     }
     return null
   }
+  /** Reserve a meeting spot even when the district has no mounted character models. */
+  neighborCell(id: number): number | undefined {
+    const person = this.frame?.world?.residents?.[id]
+    if (!person) return
+    for (const [cell, who] of this.occupants) if (who === id) return cell
+    // The far endpoint is also the resting pose used with reduced motion.
+    const [ax, az, bx, bz] = person.routine
+    const rest = index(bx, bz)
+    for (const i of [rest, index(ax, az), ...steps(rest)]) {
+      const tile = this.tile(i)
+      if (
+        tile?.plot?.city !== this.active.id ||
+        tile.plot.shop ||
+        tile.icon ||
+        i === this.frame?.player ||
+        !this.trail.safe(i) ||
+        !this.outsideAt(i)
+      )
+        continue
+      this.occupants = new Map(this.occupants).set(i, id)
+      return i
+    }
+    return
+  }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {
+    return this.beside(state, d.position, true)
+  }
+  /** Use an open adjacent tile to talk or attack without crossing the occupant. */
+  beside(state: StoryViewState, target: number, attack = false): TrailAction | null {
     return (
-      steps(d.position)
+      steps(target)
         .flatMap((n) => {
-          if (!this.trail.safe(n) || this.population?.at(n)) return []
+          if (!this.trail.safe(n) || this.population?.at(n) || (attack && this.land.cells[n]?.plot))
+            return []
           const a = this.plan(state, n, false)
           return a?.action === 'walk' ? [a] : []
         })
@@ -474,7 +568,8 @@ export class WorldField {
     const lit = new Map(this.land.sites.map((site) => [site.id, trail.solved(site)]))
     const ground = dirty ? [...dirty].map((i) => this.land.cells[i]) : this.land.cells
     for (const c of ground) {
-      if (!c || c.place || !this.visible[c.i]) continue
+      if (!c || c.place || !this.visible[c.i] || (this.barriers.has(c.i) && !this.gates.has(c.i)))
+        continue
       const { i, site, plot } = c
       const shop = plot?.shop
       const counter = shop?.counters.find((c) => c.merchant === i)
@@ -538,7 +633,12 @@ export class WorldField {
           : cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
             ? { icon: 'treasure' }
             : {}),
-        ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
+        ...(block
+          ? {
+              icon: guard ? 'watch' : 'debris',
+              title: guard ? patrolName(l, block.to) : worldSceneName(l, block.to),
+            }
+          : {}),
       }
       if (trail.deck(i))
         tile = { i, x: c.x, z: c.z, kind: 'bridge', number: 0, bridge: { vertical: true } }
@@ -593,7 +693,7 @@ export class WorldField {
     const trail = this.trail
     trail.health = state.run?.health ?? trail.health
     this.fog(state)
-    if (trail.position !== null && !this.visible[trail.position]) trail.position = null
+    if (trail.position !== null && this.barriers.has(trail.position)) trail.position = null
     const points: MapPoint[] = []
     this.gates.clear()
     for (const link of this.land.passages) {
@@ -687,7 +787,7 @@ export class WorldField {
     const sights = new Map<number, import('../types/countryside.js').SightKind>()
     for (const [goal, s] of this.land.caches) {
       const i = index(s.x, s.z)
-      if (!this.visible[i]) continue
+      if (!this.available(i)) continue
       sights.set(i, s.kind)
       points.push({
         id: 'sight-' + s.kind,
@@ -702,10 +802,11 @@ export class WorldField {
       })
     }
     for (const s of this.land.sites) {
-      if (!this.visible[s.center]) continue
+      if (!this.available(s.center)) continue
       points.push({
         id: s.id,
         x: s.center % width,
+        symbol: s.id,
         z: Math.floor(s.center / width),
         name: siteName(l, s),
         camp: false,
@@ -725,7 +826,7 @@ export class WorldField {
           }
     }
     for (const [j, p] of windShrines.entries()) {
-      if (!this.visible[p.source]) continue
+      if (!this.available(p.source)) continue
       const mask = trail.mirrors[j]!
       projectLight(
         tiles,
@@ -739,6 +840,20 @@ export class WorldField {
         l,
       )
     }
+    for (const b of buildings) {
+      if (!this.seen.has(b.city) || !tiles[b.door]) continue
+      points.push({
+        id: b.city + '-' + b.trade,
+        x: b.x,
+        z: b.z,
+        name: buildingName(l, b.trade),
+        symbol: b.trade,
+        camp: false,
+        unlocked: true,
+        current: false,
+        goal: b.door,
+      })
+    }
     for (const s of waters) {
       const i = s.cell,
         tile = tiles[i]
@@ -747,6 +862,7 @@ export class WorldField {
       tiles[i] = { ...tile, icon: 'angling', heading: s.facing, title: name }
       points.push({
         id: 'pool-' + s.id,
+        symbol: 'fish',
         name,
         x: tile.x,
         z: tile.z,
@@ -831,6 +947,7 @@ export class WorldField {
       player,
       lesson,
       world: {
+        residents: neighbors(l),
         sights,
         animals,
         interior: tiles[player]?.plot?.shop?.inside.has(player)

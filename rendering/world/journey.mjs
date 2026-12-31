@@ -124,6 +124,7 @@ export class Journey extends WorldView {
   paintClues(now) {
     Valley.prototype.paintClues.call(this, now, this.visibleTiles)
     this.combat.paint(now)
+    this.residents.paint(now)
     if (!this.motion) return
     const path = this.motion.path
     const start = Math.floor(this.motion.distance ?? 0) + 1

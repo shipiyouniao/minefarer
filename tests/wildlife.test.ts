@@ -13,6 +13,7 @@ import { width, valley, layout, index } from '../src/game/wild-country.js'
 import { decodeAdventurer } from '../src/persistence/adventurer-decoder.js'
 import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import { Ecology, species, beastHealth, span } from '../src/game/ecology.js'
+import { guardVolley, sentries } from '../src/game/town-watch.js'
 import type { Animal } from '../src/types/wildlife.js'
 
 const weapon = { forged: ['paring' as const], worn: ['paring' as const] }
@@ -99,6 +100,40 @@ test('connected ranges support all species, independent movement, predation and 
     () => false,
   )
   assert.equal(a.hp, beastHealth(a))
+})
+test('town streets end pursuit immediately and sentries fire only on threats outside', () => {
+  for (const post of sentries) {
+    assert.ok(land.cells[post]?.plot && !land.cells[post]?.plot?.blocked)
+  }
+  for (const [id, x, z] of [
+    [56, 125, 143],
+    [57, 57, 45],
+  ] as const) {
+    const t = new Trail(land)
+    const street = index(x, z)
+    const square = street - 2
+    const foe = animalAt(id, square)
+    t.position = street - 1
+    const pop = flock(foe)
+    const b = new Skirmish({ animal: foe, route: [square] }, base, t, () => true, pop)
+    assert.ok(!b.targets.includes(street))
+    assert.ok(b.act(street) && b.escaped)
+    assert.equal(b.player, street)
+    assert.equal(pop.at(square)?.id, id)
+    const friendly = animalAt(1, street - 1)
+    assert.equal(guardVolley(land, [friendly], () => true).length, 0)
+    assert.equal(guardVolley(land, pop.members, () => false).length, 0)
+    for (let n = 0; n < 2; n++) {
+      const shots = guardVolley(land, pop.members, (i) => t.safe(i))
+      assert.equal(shots.length, 1)
+      assert.equal(shots[0]!.cell, square)
+      pop.repel(shots[0]!.animal)
+    }
+    assert.equal(pop.at(square), undefined)
+    assert.deepEqual(b.claim(), [])
+    assert.equal(b.xp + b.supplies, 0)
+    assert.ok(pop.members[0]!.rest > 0)
+  }
 })
 test('short pursuit checks route, noise and escape room', () => {
   for (const d of animals) {
@@ -350,6 +385,48 @@ test('taking time on the first board still leaves the guide a way past the fox',
     () => false,
   )
   assert.ok(fox.rest < 2)
+})
+test('a fox notices a clear approach at five, then follows from its real square after a miss', () => {
+  const fox = animalAt(55, index(90, 120))
+  assert.ok(pursue(fox, index(95, 120), 3, () => true))
+  assert.equal(
+    pursue(fox, index(96, 120), 3, () => true),
+    null,
+  )
+  assert.equal(
+    pursue(fox, index(95, 120), 3, (n) => n !== index(92, 120)),
+    null,
+  )
+  const trail = new Trail(land)
+  trail.position = index(90, 121)
+  const pop = flock(fox)
+  const fight = new Skirmish(
+    { animal: fox, route: [fox.position] },
+    character({ completed: [] }),
+    trail,
+    () => true,
+    pop,
+  )
+  const old = fight.enemy
+  assert.ok(fight.act(index(92, 121)))
+  const before = fight.targets
+  for (let n = 0; n < 28; n++) fight.surge(500, false)
+  assert.deepEqual(fight.flash, before)
+  assert.ok(steps(old).includes(fight.enemy))
+  assert.equal(pop.at(old), undefined)
+  assert.equal(pop.at(fight.enemy)?.id, fox.id)
+  assert.equal(fight.taken, 0)
+  assert.ok(fight.retreat().length)
+  const last = fight.enemy
+  assert.ok(fight.act(fight.retreat().at(-1)!))
+  assert.ok(fight.escaped)
+  const restored = new Ecology(land, pop.save()).at(last)!
+  assert.equal(restored.id, 55)
+  assert.ok(restored.disengaged)
+  assert.equal(
+    pursue(restored, fight.player, 0, () => true),
+    null,
+  )
 })
 test('a pursuing fox keeps the landing tile through escape and reload then walks home', () => {
   const trail = new Trail(land)

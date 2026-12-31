@@ -1,4 +1,5 @@
 import { FieldPreferences } from './field-settings.js'
+import type { Score } from '../platform/score.js'
 import type { Presentation } from '../types/field.js'
 import type { MountedGame } from '../types/variants.js'
 import type { SoundEffects } from '../types/audio.js'
@@ -8,6 +9,7 @@ import type { Language } from '../types/localization.js'
 export function freePresentation(
   root: HTMLElement,
   sounds: SoundEffects,
+  score: Score,
   language: () => Language,
 ): MountedGame {
   let boards: Presentation | undefined
@@ -15,6 +17,7 @@ export function freePresentation(
   const prefs = new FieldPreferences(
     root,
     sounds,
+    score,
     (l) => root.querySelector<HTMLButtonElement>('[data-language="' + l + '"]')?.click(),
     () => boards?.configure(prefs.settings),
     () =>
@@ -29,16 +32,15 @@ export function freePresentation(
     },
     { signal: events.signal },
   )
-  if (window.WebGL2RenderingContext)
-    void import('@minefarer/field')
-      .then((module) => {
-        if (events.signal.aborted) return
-        prefs.music(module.soundtrack)
-        boards = module.openBoards(root, prefs.settings)
-      })
-      .catch(() => {
-        /* Retain the accessible board when graphics drivers are unavailable. */
-      })
+  void import('@minefarer/field')
+    .then((module) => {
+      if (events.signal.aborted) return
+      prefs.music(module.soundtrack)
+      if (window.WebGL2RenderingContext) boards = module.openBoards(root, prefs.settings)
+    })
+    .catch(() => {
+      /* Retain the accessible board when graphics drivers are unavailable. */
+    })
   return {
     dispose: () => {
       events.abort()

@@ -1,4 +1,5 @@
 import { WorldChart } from './world-chart.js'
+import type { Score } from '../platform/score.js'
 import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
 import type { Field, FieldFrame } from '../types/field.js'
@@ -51,6 +52,7 @@ export class AdventureField {
     root: HTMLElement,
     language: Language,
     sounds: SoundEffects,
+    score: Score,
     translate: (l: Language) => void,
     activate: (i: number, secondary: boolean) => void,
     locked: () => boolean,
@@ -68,6 +70,7 @@ export class AdventureField {
     this.preferences = new FieldPreferences(
       root,
       sounds,
+      score,
       (l) => {
         this.language = l
         translate(l)
@@ -376,6 +379,10 @@ export class AdventureField {
       r = this.stage?.getBoundingClientRect()
     return !!p && !!r && p.x >= -100 && p.y >= -100 && p.x <= r.width + 100 && p.y <= r.height + 100
   }
+  /** Play an intervention on the existing street without taking control of the traveler. */
+  volley(shots: readonly import('../types/wildlife.js').GuardShot[]): void {
+    this.view?.volley(shots)
+  }
   /** Move the animal layer independently of ground meshes and pointer gestures. */
   populate(
     animals: readonly import('../types/wildlife.js').Animal[],
@@ -402,6 +409,14 @@ export class AdventureField {
   /** End an interrupted approach on the last fully traversed square. */
   stopWalk(): number | null {
     return this.view?.stopWalk() ?? null
+  }
+  /** Take one snapshot for pathfinding and keep that person facing the traveler until dismissal. */
+  residents(): ReadonlyMap<number, number> {
+    return this.view?.residents() ?? new Map()
+  }
+  /** Release a conversation on a new destination or when the dialogue closes. */
+  greet(meeting: { id: number; cell: number } | null): void {
+    this.view?.greet(meeting)
   }
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {

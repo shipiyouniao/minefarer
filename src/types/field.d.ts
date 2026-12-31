@@ -38,6 +38,7 @@ export interface FieldTile {
 }
 
 export interface MapPoint {
+  readonly symbol?: 'fish' | 'lights' | 'quarry' | 'ferry' | import('./town.js').Trade
   readonly sight?: import('./countryside.js').SightKind
   readonly id: string
   readonly x: number
@@ -54,6 +55,7 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly residents?: readonly import('./town.js').Neighbor[]
   readonly guidePath?: readonly number[]
   readonly hunt?: import('./wildlife.js').WildProjection
   readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
@@ -149,6 +151,9 @@ export interface FieldSettings {
 }
 
 export interface Field {
+  volley(shots: readonly import('./wildlife.js').GuardShot[]): void
+  residents(): ReadonlyMap<number, number>
+  greet(meeting: { id: number; cell: number } | null): void
   readonly element: HTMLElement
   readonly top: boolean
   readonly follow: boolean

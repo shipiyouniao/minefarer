@@ -3,6 +3,7 @@ import type { Trail } from './trail.js'
 import type { Contact, Animal, Opponent, WildPlan, WildBlock } from '../types/wildlife.js'
 import { hike, steps } from './countryside.js'
 import { width } from './wild-country.js'
+import { sentries } from './town-watch.js'
 import { monsterXP } from './adventurer.js'
 
 import { Ecology, hunts, span } from './ecology.js'
@@ -22,25 +23,16 @@ export function pursue(
     return null
   const dx = Math.abs((position % width) - (player % width)),
     dz = Math.abs(Math.floor(position / width) - Math.floor(player / width))
-  if (
-    animal.hostile
-      ? dx + dz > 3
-      : beast === 'fox'
-        ? (walked > 0 && walked < 3 && dx + dz > 1) || dx + dz > 3
-        : (dx !== 0 && dz !== 0) || dx + dz > 4
-  )
-    return null
-  const path = hike(
-    position,
-    player,
-    (n) =>
-      clear(n) &&
-      Math.abs((n % width) - (position % width)) +
-        Math.abs(Math.floor(n / width) - Math.floor(position / width)) <=
-        4,
-    true,
-  )
-  if (!path || path.length > (animal.hostile || beast === 'fox' ? 3 : dx + dz)) return null
+  const range = beast === 'ray' ? 6 : 5
+  if (animal.disengaged && dx + dz > 2) return null
+  if (dx + dz > range) return null
+  if (!animal.hostile) {
+    if (beast === 'fox' && walked > 0 && walked < 3 && dx + dz > 1) return null
+    if (beast === 'ray' && dx && dz) return null
+  }
+  const path = hike(position, player, (n) => clear(n) && span(n, position) <= range, true)
+  // A sound can carry farther along clear ground, but never around a wall.
+  if (!path || path.length !== dx + dz) return null
   if (beast === 'fox' && !animal.hostile) {
     const enemy = path.at(-1)
     /** Only two open steps away from the traveler can clear the cross of a pounce. */
@@ -111,14 +103,17 @@ export class Skirmish {
     this.visible = visible
     this.trail = trail
     this.player = trail.position
-    this.anchor = this.chosen = contact.route.at(-1)!
+    this.anchor = contact.route.at(-1)!
+    this.chosen = contact.animal.id
     this.maxLife = 13 + stats.level * 2
     this.life = Math.min(this.maxLife, trail.stamina ?? this.maxLife)
     this.budget = this.points = Math.min(6, 2 + stats.speed)
     const first = population.members.find((a) => a.id === contact.animal.id && a.hp)
     if (!first) throw Error('Encounter no longer present')
     this.ground.add(this.player)
-    for (const i of this.ground)
+    for (const i of this.ground) {
+      // The first public street is a safe exit. Never extend the fight into the town.
+      if (trail.land.cells[i]?.plot) continue
       for (const n of steps(i)) {
         const t = trail.land.cells[n]
         if (
@@ -126,7 +121,7 @@ export class Skirmish {
           !visible(n) ||
           t.place ||
           t.site ||
-          t.plot ||
+          (t.plot && (t.plot.blocked || t.plot.shop || sentries.includes(n))) ||
           t.bridge ||
           trail.land.caches.has(n) ||
           this.distance(n) > this.radius
@@ -134,6 +129,7 @@ export class Skirmish {
           continue
         this.ground.add(n)
       }
+    }
     this.ground.add(this.anchor)
     // Commit the pursuit endpoint once. Only the renderer still needs the approach path.
     first.position = this.anchor
@@ -162,7 +158,7 @@ export class Skirmish {
   }
   /** A user can focus any opponent even when a strike is unaffordable. */
   get focus(): Opponent {
-    return this.alive.find((f) => f.square === this.chosen) ?? this.alive[0] ?? this.foes[0]!
+    return this.alive.find((f) => f.animal.id === this.chosen) ?? this.alive[0] ?? this.foes[0]!
   }
   /** Return the current target for keyboard and touch shortcuts. */
   get enemy(): number {
@@ -193,8 +189,10 @@ export class Skirmish {
   }
   /** A participant advertises a full attack before its first action. */
   private engage(animal: Animal): void {
+    delete animal.disengaged
     const foe: Opponent = {
       animal,
+      // Retain the final square for the defeat animation after the population retires the animal.
       square: animal.position,
       exposed: false,
       forecast: [],
@@ -211,6 +209,7 @@ export class Skirmish {
       if (
         !a.hp ||
         a.rest ||
+        a.disengaged ||
         !this.ground.has(a.position) ||
         this.foes.some((f) => f.animal === a) ||
         (!a.hostile && !['ray', 'fox', 'heron', 'owl'].includes(a.beast)) ||
@@ -245,6 +244,7 @@ export class Skirmish {
     const last = f.aim
     f.aim = prey?.square ?? this.player
     f.forecast = [...this.ground].filter((n) => {
+      if (this.trail.land.cells[n]?.plot) return false
       const x = (n % width) - (f.aim % width),
         z = Math.floor(n / width) - Math.floor(f.aim / width)
       // Feints leave a second footprint. Owls rake the landing and the square they last saw.
@@ -302,7 +302,10 @@ export class Skirmish {
   }
   /** Aggro belongs to each living opponent, including late arrivals. */
   outsideReach(i: number): boolean {
-    return this.alive.every((f) => this.distanceFrom(f.square, i) >= 4)
+    return (
+      !!this.trail.land.cells[i]?.plot ||
+      this.alive.every((f) => this.distanceFrom(f.square, i) >= 4)
+    )
   }
   /** Distance to the outside of the four-ring pursuit area, independent of camera rotation. */
   private distanceFrom(a: number, b: number): number {
@@ -351,6 +354,25 @@ export class Skirmish {
       !!this.hp && !!this.life && !this.escaped && this.clock.elapse(ms, paused) && this.act(-1)
     )
   }
+  /** Close one safe step after the advertised strike. Never cut off the unarmed escape route. */
+  private follow(f: Opponent): void {
+    const target = this.alive.find((g) => g !== f && g.square === f.aim)?.square ?? this.player
+    const path = hike(
+      f.square,
+      target,
+      (n) =>
+        n !== this.player &&
+        n !== this.lamp &&
+        !this.trail.land.cells[n]?.plot &&
+        this.free(n) &&
+        this.trail.safe(n),
+      true,
+    )
+    if (!path || path.length < 2) return
+    const previous = f.square
+    f.square = f.animal.position = path[1]!
+    if (!this.stats.attack && !this.retreat().length) f.square = f.animal.position = previous
+  }
   /** Resolve every announced threat once before the next patrol can join. */
   private advance(): void {
     this.resolve(this.alive)
@@ -358,6 +380,7 @@ export class Skirmish {
     this.struck = false
     this.points = this.budget
     if (!this.life || !this.hp) return
+    for (const f of this.alive) this.follow(f)
     const occupied = new Set(this.alive.map((f) => f.square))
     this.population.tick(
       this.player,
@@ -372,7 +395,8 @@ export class Skirmish {
   }
   /** A selected animal remains the shortcut target even when blocked or out of reach. */
   select(i: number): void {
-    if (this.alive.some((f) => f.square === i)) this.chosen = i
+    const selected = this.alive.find((f) => f.square === i)
+    if (selected) this.chosen = selected.animal.id
   }
   /** Chords use real clue counts and respect the combat edge. */
   private chord(i: number): number[] {
@@ -413,7 +437,11 @@ export class Skirmish {
       return this.chord(i).length ? { ...base, action: 'chord' } : 'flags'
     }
     if (trail.flags.has(i) || i === this.player) return 'approach'
-    const path = hike(this.player, i, (n) => this.free(n) && (n === i || trail.safe(n)))
+    const path = hike(
+      this.player,
+      i,
+      (n) => this.free(n) && (n === i || (!trail.land.cells[n]?.plot && trail.safe(n))),
+    )
     if (!path) return 'approach'
     if (path.length - 1 > this.points) {
       const goal = trail.safe(i) ? this.escapeStep(path) : undefined
@@ -478,6 +506,7 @@ export class Skirmish {
     if (this.escaped)
       for (const f of this.alive) {
         f.animal.rest = 2
+        f.animal.disengaged = true
         f.animal.activity = 'wander'
       }
     return true

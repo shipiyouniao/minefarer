@@ -6,6 +6,7 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
+import type { Score } from '../platform/score.js'
 import { waters, hookAt } from '../game/pastimes.js'
 import { label as tradeLabel } from './trade-copy.js'
 import { workshopHere, workshop } from './workshop.js'
@@ -17,12 +18,20 @@ import { hasCottage } from '../game/house.js'
 import { openSlots } from './adventure-slots.js'
 import { gearSheet } from './adventurer.js'
 import { AdventureField } from './adventure-field.js'
-import { counterName, townDirectory, residence, conversation, memento } from './town.js'
+import {
+  counterName,
+  counterRole,
+  townDirectory,
+  residence,
+  conversation,
+  memento,
+} from './town.js'
+import { neighbors, keeperName, smallTalk } from './neighbors.js'
 import { counterAt, buildings } from '../game/towns.js'
 import type { Counter } from '../types/town.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
 import { WorldField } from './world-field.js'
-import { travelNote } from './travel-overlay.js'
+import { announceLoot, travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
 import { worldSceneName } from './world-copy.js'
 import { width as worldWidth } from '../game/wild-country.js'
@@ -118,6 +127,8 @@ export class StoryApp implements MountedGame {
   private mapNotice: ReturnType<typeof setTimeout> | null = null
   private idleSteps = 0
   private natureTimer: ReturnType<typeof setInterval> | null = null
+  private alertTimer: ReturnType<typeof setInterval> | undefined
+  private charging = false
   private moving = false
   private selectedTask: NonNullable<StoryViewState['selectedTask']> | null = null
   private panel: 'tasks' | 'map' | null = null
@@ -137,6 +148,7 @@ export class StoryApp implements MountedGame {
     preferences: GameRepository,
     language: Language,
     sounds: SoundEffects,
+    score: Score,
     onLanguage: (language: Language) => void,
     openLantern = false,
   ) {
@@ -174,6 +186,7 @@ export class StoryApp implements MountedGame {
       root,
       language,
       sounds,
+      score,
       this.selectLanguage,
       (i, alt) => {
         void this.explore(i, alt || this.flagMode)
@@ -208,6 +221,7 @@ export class StoryApp implements MountedGame {
   dispose(): void {
     if (this.mapNotice) clearTimeout(this.mapNotice)
     if (this.natureTimer) clearInterval(this.natureTimer)
+    clearInterval(this.alertTimer)
     if (this.arrivalTimer) clearTimeout(this.arrivalTimer)
     this.field.dispose()
     this.releaseBoard?.()
@@ -277,6 +291,7 @@ export class StoryApp implements MountedGame {
     const direction = active?.dataset['direction']
     const task = active?.dataset['task']
     const banner = this.root.querySelector('.story-quest-reveal')
+    const pickups = this.root.querySelector('.field-pickups')
     const region = this.root.querySelector('.region-arrival')
     const expanded = [...this.root.querySelectorAll<HTMLDetailsElement>('.story-quest[open]')].map(
       (details) => ({
@@ -344,6 +359,7 @@ export class StoryApp implements MountedGame {
       { once: true },
     )
     if (banner) this.root.append(banner)
+    if (pickups) this.root.append(pickups)
     if (region) this.root.append(region)
 
     for (const details of this.root.querySelectorAll<HTMLDetailsElement>('.story-quest'))
@@ -726,6 +742,7 @@ export class StoryApp implements MountedGame {
   /** Pause while the game is in the background, in a story beat, or resolving a committed step. */
   private advanceWildlife(): void {
     if (
+      this.charging ||
       document.hidden ||
       !document.hasFocus() ||
       this.field.pending ||
@@ -742,19 +759,81 @@ export class StoryApp implements MountedGame {
     )
       return
     const animals = this.world.wander((i) => this.field.inView(i))
+    const shots = this.world.defendTown()
+    if (shots.some((s) => s.animal === this.world.alertId)) this.clearThreat()
     const changed =
       this.world.terrain.world?.region === 'reed-camp' ? this.world.mature(Date.now()) : []
-    this.field.populate(animals, changed)
+    if (shots.length) {
+      this.field.volley(shots)
+      if (shots.some((s) => this.field.inView(s.post))) this.sounds.play('damage')
+      this.session.saveTrail(this.world.exploration.checkpoint())
+    }
+    this.field.populate(shots.length ? this.world.present() : animals, changed)
     // Walking, combat and scene changes already checkpoint the live population.
     // Checkpoint idle roaming less often to avoid re-decoding a full campaign on every step.
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())
     this.refreshTracks()
     if (this.session.run?.floor === 0 && !this.session.run.practicedReveal) return
-    const contact = this.world.hunt(0)
-    if (contact) this.beginFight(contact)
+    if (this.world.alertId === null) {
+      const contact = this.world.hunt(0)
+      if (contact) this.noticeThreat(contact)
+    }
+  }
+  /** Give the traveler a visible reaction window. Recheck actual footing before the rush. */
+  private noticeThreat(contact: Contact): void {
+    const id = contact.animal.id
+    this.world.alertId = id
+    this.field.populate(this.world.present())
+    this.refreshTracks()
+    let left = 1450
+    let last = performance.now()
+    let rush: Contact | null = null
+    this.alertTimer = setInterval(() => {
+      const now = performance.now()
+      const elapsed = Math.min(150, now - last)
+      last = now
+      if (
+        document.hidden ||
+        !document.hasFocus() ||
+        this.panel ||
+        this.service ||
+        this.recollection ||
+        this.performance.busy ||
+        this.root.querySelector('dialog[open]')
+      )
+        return
+      left -= elapsed
+      if (this.moving) return
+      if (left > 0 && rush) return
+      const next = this.world.hunt(0, this.world.exploration.position, id)
+      if (!next || this.session.run?.phase === 'fallen') {
+        this.clearThreat()
+        this.field.populate(this.world.present())
+        this.refreshTracks()
+        return
+      }
+      if (left > 0) return
+      if (!rush && this.field.active && next.route.length > 1) {
+        left = 180 + (next.route.length - 1) * 135
+        rush = { ...next, chargeMs: left }
+        this.charging = true
+        this.field.clash(rush, () => {})
+        return
+      }
+      this.beginFight(rush ?? next)
+    }, 50)
+  }
+  /** A deliberate first strike or successful escape cancels any pending attack. */
+  private clearThreat(): void {
+    clearInterval(this.alertTimer)
+    this.world.alertId = null
+    if (this.charging) this.field.clash(null)
+    this.charging = false
   }
   /** Engagement starts in place and leaves the world camera intact. */
   private beginFight(contact: Contact): void {
+    this.charging = false
+    this.clearThreat()
     this.combatText = fightWild(
       this.root,
       this.language,
@@ -779,10 +858,11 @@ export class StoryApp implements MountedGame {
     this.moving = false
     const trail = this.world.exploration
     trail.position = path.at(-1)!
+    for (const n of path) if (trail.safe(n)) trail.survey(n)
     this.session.saveTrail(trail.checkpoint())
     this.feedback = 'none'
     this.render()
-    this.beginFight(contact)
+    this.noticeThreat(contact)
   }
 
   /** Bind keyboard actions by stable identity even after a creature moves. */
@@ -810,6 +890,7 @@ export class StoryApp implements MountedGame {
         stage.append(spot)
       }
       spot.dataset['at'] = String(a.position)
+      spot.toggleAttribute('data-alert', a.id === this.world.alertId)
     }
   }
   /** Show contextual directions only when a challenge is actually nearby. */
@@ -904,6 +985,20 @@ export class StoryApp implements MountedGame {
         })
       }
       if (!water) actions.append(directory)
+      if (!this.world.land.cells[i]?.plot?.shop) {
+        for (const [id, person] of neighbors(this.language).entries()) {
+          const button = document.createElement('button')
+          if (
+            this.world.land.cells[person.routine[0] + worldWidth * person.routine[1]]?.plot
+              ?.city !== city
+          )
+            continue
+          button.dataset['neighbor'] = String(id)
+          button.textContent = message(this.language, 'field.speak') + ' · ' + person.name
+          button.onclick = () => void this.explore({ neighbor: id }, false)
+          footsteps.append(button)
+        }
+      }
       const shop = this.world.land.cells[i]?.plot?.shop
       if (shop?.inside.has(i)) {
         if (shop.trade === 'cottage' && hasCottage(state.progress)) {
@@ -929,16 +1024,26 @@ export class StoryApp implements MountedGame {
         }
         for (const [n, c] of shop.counters.entries()) {
           const talk = document.createElement('button')
-          const label = counterName(this.language, c)
-          talk.textContent =
-            shop.counters.length === 1
-              ? message(this.language, 'field.speak') + ' · ' + label
-              : label
+          const label = counterRole(this.language, c)
+          talk.textContent = residence(c.trade)
+            ? message(this.language, 'field.speak') + ' · ' + keeperName(this.language, c)
+            : label
           talk.dataset['talk'] = n === 0 ? shop.trade : c.trade === 'shop' ? c.category : c.trade
           talk.onclick = () => {
             void this.explore(c.merchant, false)
           }
           actions.append(talk)
+          if (!residence(c.trade)) {
+            const chat = document.createElement('button')
+            chat.dataset['chat'] = String(c.merchant)
+            chat.textContent =
+              message(this.language, 'field.speak') + ' · ' + keeperName(this.language, c)
+            chat.onclick = () => {
+              void this.explore(c.merchant, false, true)
+            }
+            if (i === c.service || shop.counters.length === 1) actions.append(chat)
+            else footsteps.append(chat)
+          }
           if (workshopHere(state.progress, c.trade)) {
             const b = document.createElement('button')
             b.textContent = message(this.language, 'field.chores') + ' · ' + label
@@ -1029,6 +1134,8 @@ export class StoryApp implements MountedGame {
       if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
       this.generation++
       this.field.stopWalk()
+      this.field.greet(null)
+      this.clearThreat()
       this.moving = false
       this.inspected = null
       this.flagMode = false
@@ -1252,20 +1359,79 @@ export class StoryApp implements MountedGame {
   }
 
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
-  private async explore(i: number, secondary: boolean): Promise<void> {
-    if (this.panel || this.performance.busy || this.root.querySelector('dialog[open]')) return
-    if (!this.world.tile(i) || !this.redirect()) return
+  private async explore(
+    target: number | { neighbor: number },
+    secondary: boolean,
+    chatOnly = false,
+  ): Promise<void> {
+    if (
+      this.charging ||
+      this.panel ||
+      this.performance.busy ||
+      this.root.querySelector('dialog[open]')
+    )
+      return
+    if ((typeof target === 'number' && !this.world.tile(target)) || !this.redirect()) return
+    this.field.greet(null)
+    this.world.occupants = this.field.residents()
+    let i = typeof target === 'number' ? target : this.world.neighborCell(target.neighbor)
+    if (i === undefined) {
+      this.sounds.play('blocked')
+      this.feedback = 'route'
+      this.render()
+      return
+    }
     const state = this.snapshot()
     const tile = this.world.tile(i)
     const here = state.board.scene.id
     const gate = this.world.gate(i)
     if (!tile || state.run?.phase === 'fallen') return
+    const bystander = this.world.occupants.get(i)
+    if (bystander !== undefined) {
+      if (secondary) return
+      const person = neighbors(this.language)[bystander]!
+      const a = this.world.beside(state, i)
+      if (!a) {
+        this.sounds.play('blocked')
+        this.feedback = 'route'
+        this.render()
+        return
+      }
+      const threat = this.world.intercept(a.path)
+      if (threat) return this.meetThreat(threat.path, threat.contact)
+      const token = ++this.generation
+      this.field.greet({ id: bystander, cell: i })
+      this.moving = true
+      await this.field.walk(a.path)
+      if (token !== this.generation) return
+      this.moving = false
+      const trail = this.world.exploration
+      trail.position = a.destination
+      for (const n of a.path) if (trail.safe(n)) trail.survey(n)
+      this.session.saveTrail(trail.checkpoint())
+      this.render()
+      this.signal.present(
+        this.root,
+        this.language,
+        'neighbor',
+        [
+          {
+            speaker: person.job === 'fish' ? 'fisher' : person.job === 'mail' ? 'post' : 'loft',
+            text: person.line,
+          },
+        ],
+        this.session.camp.loadout.profession,
+        () => this.field.greet(null),
+        person,
+      )
+      return
+    }
     if (gate && tile.local === undefined) {
       travelNote(
         this.root,
         this.language,
         tile.icon === 'watch'
-          ? message(this.language, 'field.guard')
+          ? tile.title + ' · ' + message(this.language, 'field.guard')
           : message(this.language, 'field.workers'),
         gate.to === 'reed-camp' && state.progress.facts?.includes('chapter-one-cleared')
           ? valleyNotice(this.language, state.progress)
@@ -1334,9 +1500,13 @@ export class StoryApp implements MountedGame {
       this.house('cottage')
       return
     }
-    if (secondary && (plot?.blocked || plot?.shop)) return
     const inside = shop?.inside.has(this.world.exploration.position ?? -1)
     const talking = shop && inside ? counterAt(shop, i) : undefined
+    if (secondary && (plot?.blocked || plot?.shop)) {
+      if (!talking) return
+      secondary = false
+      chatOnly = true
+    }
     if (shop && plot?.blocked) {
       if (inside && !talking) return
       i = talking?.service ?? shop.door
@@ -1412,7 +1582,20 @@ export class StoryApp implements MountedGame {
     this.render()
     if (!secondary && !arrived && !animal && tile.icon === 'angling' && trail.position === i)
       this.angling(i)
-    if (talking && a.destination === i) this.counter(talking)
+    if (talking && a.destination === i) {
+      if (chatOnly && !residence(talking.trade)) {
+        const name = keeperName(this.language, talking)
+        this.signal.present(
+          this.root,
+          this.language,
+          'neighbor',
+          [{ speaker: 'loft', text: smallTalk(this.language, talking) }],
+          this.session.camp.loadout.profession,
+          () => {},
+          { name, coat: '#34657a' },
+        )
+      } else this.counter(talking)
+    }
     if (
       plot?.garden !== undefined &&
       !secondary &&
@@ -1431,7 +1614,6 @@ export class StoryApp implements MountedGame {
       this.beginFight({ animal, route: [animal.position], opening: true })
     }
     if (earned) {
-      const prize = message(this.language, 'field.prize', { count: earned })
       if (shop?.chest === i)
         travelNote(
           this.root,
@@ -1439,12 +1621,12 @@ export class StoryApp implements MountedGame {
           message(this.language, 'field.receive', { count: earned }),
           memento(this.language, shop.trade),
         )
-      else if (tile.site || tile.icon === 'reflector')
-        this.questReveal(
-          message(this.language, 'field.found'),
-          message(this.language, 'field.help'),
+      else
+        announceLoot(
+          this.root,
+          [{ name: variantCopy(this.language).supplies, amount: earned, coin: true }],
+          this.listeners.signal,
         )
-      else this.questReveal(prize, message(this.language, 'field.help'))
     }
   }
 
@@ -1459,7 +1641,8 @@ export class StoryApp implements MountedGame {
     )
       return
 
-    if (this.performance.busy || !Number.isInteger(index)) return
+    if (this.charging || this.performance.busy || !Number.isInteger(index)) return
+    this.world.occupants = this.field.residents()
     if (this.moving) {
       const target = this.world.global(index)
       if (this.redirect()) await this.explore(target, flag)

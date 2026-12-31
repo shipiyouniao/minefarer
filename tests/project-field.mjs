@@ -1,6 +1,9 @@
 // Run after npm run build. Compare every visible tile with an uncached frame after each change.
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import * as T from 'three'
+import { Residents } from '../rendering/world/residents.mjs'
+import { chunk } from '../rendering/world/terrain.mjs'
 import { WorldField } from '../.native/app/ui/world-field.js'
 import { REED_CAMP } from '../.native/app/game/regional-camps.js'
 import { STORY_REVISION, STORY_SCENES } from '../.native/app/game/story-content.js'
@@ -77,6 +80,15 @@ const [a, b] = [...terrain.covered]
 const [lamps, sluice, quarry] = terrain.sites
 trail.position = pier.door
 const arrival = compare('arrival')
+assert.equal(arrival.world.points.filter((p) => p.symbol === 'fish').length, 4)
+for (const {
+  routine: [x, z, u, v],
+} of arrival.world.residents) {
+  for (let j = 0; j <= Math.hypot(x - u, z - v); j++) {
+    const cell = arrival.tiles[index(x + j * Math.sign(u - x), z + j * Math.sign(v - z))]
+    assert.ok(cell?.plot && !cell.plot.blocked && !cell.plot.shop)
+  }
+}
 for (const s of terrain.sites) assert.equal(arrival.tiles[s.reward].icon, 'sealed-chest')
 trail.position = pier.counters[0].service
 const walk = compare('walk')
@@ -84,7 +96,34 @@ assert.equal(walk.world.changed.length, 0)
 trail.opened.add(pier.chest)
 compare('chest')
 trail.position = null
-compare('leave')
+const street = compare('leave')
+// Resolve an offscreen resident before its chunk is mounted. The clock is deliberately
+// far from the resting pose, yet approaching the player must keep the chosen meeting cell.
+const meeting = field.neighborCell(5)
+assert.equal(meeting, index(86, 46))
+const route = field.beside(state, meeting)
+assert.ok(route && !route.path.includes(meeting))
+assert.ok([1, 208].includes(Math.abs(route.destination - meeting)))
+const visible = new Set()
+const crowd = new Residents({
+  scene: new T.Scene(),
+  hero: new T.Group(),
+  view: street,
+  stream: { visible },
+})
+crowd.tick(1)
+assert.equal(crowd.actors.size, 0)
+crowd.talking = { id: 5, cell: meeting }
+visible.add(chunk(86, 46))
+crowd.tick(0.01)
+assert.equal(crowd.positions().get(meeting), 5)
+assert.equal(crowd.actors.get(5).root.position.z, 46)
+crowd.talking = null
+crowd.tick(0.01)
+assert.equal(crowd.positions().get(meeting), 5)
+field.occupants = new Map([[index(86, 49), 5]])
+assert.equal(field.neighborCell(5), index(86, 49))
+field.occupants = new Map()
 trail.flags.add(a)
 compare('flag')
 trail.flags.delete(a)
@@ -165,3 +204,35 @@ bank.project(shore, root)
 assert.deepEqual(bank.entry(shore, 14), [standing.position, bank.global(14)])
 // The actual approach stays on the visible side of the fog.
 assert.ok(bank.entry(shore, 14).every((n) => bank.terrain.world.visible[n]))
+
+// The fog lifts at arbitrary positions, not just on a district transition. No puzzle is solved.
+const offRoad = new Trail(bank.land)
+const edge = bank.land.cells.find(
+  (c) =>
+    c &&
+    offRoad.safe(c.i) &&
+    !bank.terrain.world.visible[c.i] &&
+    c.z > 129 &&
+    c.z < 162 &&
+    c.x > 85 &&
+    c.x < 106,
+)
+assert.ok(edge)
+offRoad.position = edge.i
+const moved = { ...shore, progress: { ...shore.progress, trail: offRoad.checkpoint() } }
+const cleared = bank.project(moved, root)
+assert.equal(cleared.player, edge.i)
+for (let dx = -4; dx <= 4; dx++)
+  for (let dz = -4; dz <= 4; dz++) assert.ok(cleared.world.visible[index(edge.x + dx, edge.z + dz)])
+assert.equal(bank.exploration.revealed.size, 0)
+assert.equal(
+  cleared.world.points.some((p) => p.id === 'reed-camp'),
+  false,
+)
+offRoad.position = null
+assert.ok(
+  new WorldField().project(
+    { ...shore, progress: { ...shore.progress, trail: offRoad.checkpoint() } },
+    root,
+  ).world.visible[edge.i],
+)

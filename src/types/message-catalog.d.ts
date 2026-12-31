@@ -1,5 +1,76 @@
 /** Complete shared catalog: every supported language implements every key. */
 export interface MessageCatalog {
+  readonly 'town.guard.fern': string
+  readonly 'town.guard.hugo': string
+  readonly 'town.guard.ann': string
+  readonly 'town.guard.rex': string
+  readonly 'town.guard.linn': string
+  readonly 'town.guard.ash': string
+  readonly 'town.guard.otto': string
+  readonly 'town.guard.rosa': string
+  readonly 'town.guard.woods': string
+  readonly 'town.guard.quay': string
+  readonly 'town.patrol.quarry': string
+  readonly 'town.patrol.bridge': string
+  readonly 'town.patrol.camp': string
+  readonly 'town.mira': string
+  readonly 'town.mira.line': string
+  readonly 'town.ewan': string
+  readonly 'town.ewan.line': string
+  readonly 'town.sophie': string
+  readonly 'town.sophie.line': string
+  readonly 'town.hazel': string
+  readonly 'town.hazel.line': string
+  readonly 'town.iris': string
+  readonly 'town.iris.line': string
+  readonly 'town.shan': string
+  readonly 'town.shan.line': string
+  readonly 'town.lino': string
+  readonly 'town.lino.line': string
+  readonly 'town.moon': string
+  readonly 'town.moon.line': string
+  readonly 'town.hollis': string
+  readonly 'town.hollis.line': string
+  readonly 'town.keeper.missions': string
+  readonly 'town.keeper.guild-kit': string
+  readonly 'town.keeper.clockshop': string
+  readonly 'town.keeper.professions': string
+  readonly 'town.keeper.achievements': string
+  readonly 'town.keeper.kitchen': string
+  readonly 'town.keeper.shop-equipment': string
+  readonly 'town.keeper.shop-relics': string
+  readonly 'town.keeper.shop-professions': string
+  readonly 'town.keeper.shop-camp': string
+  readonly 'town.keeper.post': string
+  readonly 'town.keeper.inn': string
+  readonly 'town.keeper.forge': string
+  readonly 'town.keeper.equipment': string
+  readonly 'town.keeper.bay-missions': string
+  readonly 'town.keeper.bay-guild-kit': string
+  readonly 'town.keeper.bay-shop-equipment': string
+  readonly 'town.keeper.bay-shop-relics': string
+  readonly 'town.keeper.bay-shop-professions': string
+  readonly 'town.keeper.bay-shop-camp': string
+  readonly 'town.keeper.bay-achievements': string
+  readonly 'town.keeper.bay-fisher': string
+  readonly 'town.keeper.bay-forge': string
+  readonly 'town.keeper.bay-equipment': string
+  readonly 'town.keeper.bay-loft': string
+  readonly 'town.keeper.bay-carpenter': string
+  readonly 'town.keeper.bay-boatshop': string
+  readonly 'town.keeper.bay-inn': string
+  readonly 'town.keeper.bay-professions': string
+  readonly 'town.chat.missions': string
+  readonly 'town.chat.equipment': string
+  readonly 'town.chat.professions': string
+  readonly 'town.chat.achievements': string
+  readonly 'town.chat.shop-equipment': string
+  readonly 'town.chat.shop-relics': string
+  readonly 'town.chat.shop-professions': string
+  readonly 'town.chat.shop-camp': string
+  readonly 'town.chat.inn': string
+  readonly 'town.chat.forge': string
+  readonly 'town.chat.carpenter': string
   readonly 'field.settings': string
   readonly 'field.controls': string
   readonly 'field.mouse': string
@@ -191,7 +262,6 @@ export interface MessageCatalog {
   readonly 'field.growClues': string
   readonly 'field.chefClues': string
   readonly 'field.sunHint': string
-  readonly 'field.found': string
   readonly 'field.sealed': string
   readonly 'field.sunNote': string
   readonly 'field.sunGift': string
@@ -259,7 +329,6 @@ export interface MessageCatalog {
   readonly 'field.lightHint': string
   readonly 'field.mineHint': string
   readonly 'field.ferryHint': string
-  readonly 'field.prize': string
   readonly 'field.help': string
   readonly 'field.markers': string
   readonly 'field.on': string

@@ -3,6 +3,7 @@ import { GameSession } from '../application/game-session.js'
 import { TwinSession } from '../application/twin-session.js'
 import { difficultyOf } from '../game/difficulty.js'
 import { BrowserSoundEffects } from '../platform/browser-sound-effects.js'
+import { Score } from '../platform/score.js'
 import { GuestStorage } from '../platform/adventure-storage.js'
 import { browserRuntime } from '../platform/browser.js'
 import { VariantRepository } from '../persistence/variant-repository.js'
@@ -45,6 +46,7 @@ export class GameRouter implements MountedGame {
   private language: Language
   private readonly host: HTMLElement
   private readonly listeners = new AbortController()
+  private readonly score = new Score(this.listeners.signal)
   private active: MountedGame
   private route: AppRoute
   private sounds: BrowserSoundEffects | null = null
@@ -87,7 +89,7 @@ export class GameRouter implements MountedGame {
   private mount(): MountedGame {
     const game = this.createScreen()
     if (this.route.page === 'game' && this.route.mode !== 'expedition' && this.sounds) {
-      const visual = freePresentation(this.host, this.sounds, () => this.language)
+      const visual = freePresentation(this.host, this.sounds, this.score, () => this.language)
       return {
         dispose: () => {
           visual.dispose()
@@ -128,6 +130,7 @@ export class GameRouter implements MountedGame {
           this.repository,
           this.language,
           sounds,
+          this.score,
           this.languageChanged,
         )
       return new StoryApp(
@@ -136,6 +139,7 @@ export class GameRouter implements MountedGame {
         this.repository,
         this.language,
         sounds,
+        this.score,
         this.languageChanged,
       )
     }
@@ -153,6 +157,7 @@ export class GameRouter implements MountedGame {
         this.repository,
         this.language,
         sounds,
+        this.score,
         this.languageChanged,
         this.route.page !== 'story',
       )
@@ -165,6 +170,7 @@ export class GameRouter implements MountedGame {
         this.repository,
         variants,
         sounds,
+        this.score,
         this.languageChanged,
       )
     }
@@ -224,6 +230,7 @@ export class GameRouter implements MountedGame {
         this.repository,
         this.language,
         sounds,
+        this.score,
         this.languageChanged,
         true,
       )
@@ -235,6 +242,7 @@ export class GameRouter implements MountedGame {
       this.repository,
       this.language,
       sounds,
+      this.score,
       this.languageChanged,
     )
   }

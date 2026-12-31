@@ -1,4 +1,3 @@
-import * as T from 'three'
 import { terrainHeight } from '../valley.mjs'
 import { clamp } from '../geometry.mjs'
 
@@ -13,9 +12,8 @@ function guide(scene) {
   return scene.guide
 }
 
-/** Mark a physically reachable escape square. Only the player's own input can move the player. */
+/** Lumi appears only when the two characters are talking. */
 export function lead(scene, now) {
-  const path = scene.view.world?.guidePath
   const cue = scene.dramaticCue
   const tilt = (clamp((scene.pitch - 8) * 0.54, 0, 29) * Math.PI) / 180
   if (
@@ -43,32 +41,8 @@ export function lead(scene, now) {
       g.root.position.x -= Math.sin(facing) * 0.18
       g.root.position.z -= Math.cos(facing) * 0.18
       g.pose(now, 0, false, tilt, scene.reduced, false, cue)
-      g.path = null
       return
     }
   }
-  if (!path?.length) {
-    if (scene.guide) scene.guide.root.visible = false
-    return
-  }
-  const g = guide(scene)
-  if (g.path !== path) {
-    g.start = now
-    g.path = path
-  }
-  g.root.visible = true
-  const p = scene.reduced ? path.length - 1 : clamp(1 + (now - g.start) / 225, 0, path.length - 1)
-  const a = scene.view.tiles[path[Math.floor(p)]],
-    b = scene.view.tiles[path[Math.ceil(p)]]
-  const f = p % 1,
-    walk = p < path.length - 1
-  g.root.position.lerpVectors(
-    new T.Vector3(a.x, terrainHeight(a), a.z),
-    new T.Vector3(b.x, terrainHeight(b), b.z),
-    f,
-  )
-  if (walk) g.root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z)
-  else g.root.rotation.y = Math.atan2(scene.hero.position.x - a.x, scene.hero.position.z - a.z)
-  g.pose(now, walk ? Math.sin(p * Math.PI * 2) : 0, walk, tilt, scene.reduced)
-  if (!walk) g.limbs[1].arm.rotation.x = -0.93
+  if (scene.guide) scene.guide.root.visible = false
 }

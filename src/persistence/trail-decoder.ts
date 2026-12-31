@@ -19,6 +19,7 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
     return [...result]
   }
   const position = raw.value('position')
+  const surveyed = ids('surveyed')
   const revealed = ids('revealed'),
     flagged = ids('flagged'),
     triggered = ids('triggered'),
@@ -80,8 +81,11 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
   }
   const stamina = raw.number('stamina') ?? 0
   const flaggedByHero = wildlife?.array('hostile') ?? []
+  const escaped = wildlife?.array('disengaged') ?? []
+  const disengaged = members.filter(([id, , hp]) => hp && escaped.includes(id)).map(([id]) => id)
   const hostile = members.filter(([id, , hp]) => hp && flaggedByHero.includes(id)).map(([id]) => id)
   return {
+    ...(surveyed?.length && surveyed.length <= (width * height) / 16 ? { surveyed } : {}),
     ...(Number.isInteger(stamina) && stamina > 0 && stamina < 120 ? { stamina } : {}),
     ...(mirrors &&
     mirrors.length === 3 &&
@@ -101,6 +105,7 @@ export function decodeTrail(raw: JsonObjectReader | null | undefined): TrailMemo
           wildlife: {
             clock: valid(clock) ? clock : 0,
             members,
+            ...(disengaged.length ? { disengaged } : {}),
             ...(hostile.length ? { hostile } : {}),
           },
         }

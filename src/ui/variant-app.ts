@@ -1,4 +1,5 @@
 import { frameRoom } from './room-hud.js'
+import type { Score } from '../platform/score.js'
 import { mealButton } from './provisions.js'
 import { guardianWindow, TurnWindow } from '../game/guardian-tempo.js'
 import { AdventureField } from './adventure-field.js'
@@ -108,6 +109,7 @@ export class VariantApp implements VariantInputActions {
   private readonly preferences: GameRepository
   private language: Language
   private readonly sounds: SoundEffects
+  private readonly score: Score
   private readonly onLanguage: (language: Language) => void
   private view: VariantView
   private field: AdventureField | null = null
@@ -138,6 +140,7 @@ export class VariantApp implements VariantInputActions {
     preferences: GameRepository,
     language: Language,
     sounds: SoundEffects,
+    score: Score,
     onLanguage: (language: Language) => void,
   ) {
     this.root = root
@@ -147,6 +150,7 @@ export class VariantApp implements VariantInputActions {
     this.preferences = preferences
     this.language = language
     this.sounds = sounds
+    this.score = score
     this.prologue = new BossPrologue(sounds)
     this.signal = new SignalPerformance(sounds)
     this.onLanguage = onLanguage
@@ -177,6 +181,7 @@ export class VariantApp implements VariantInputActions {
         this.root,
         this.language,
         this.sounds,
+        this.score,
         this.selectLanguage,
         (i, secondary) => {
           if (!this.moving) this.input.pick(i, secondary)

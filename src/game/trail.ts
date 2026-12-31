@@ -10,6 +10,12 @@ import {
   canUseHaulTrack,
 } from './story-world-access.js'
 import { NORTHWEST_PORTALS, readyForValley } from './northwest-world.js'
+import { width, index } from './wild-country.js'
+
+/** Stable center of a surveyed patch, independent of camera position. */
+export function surveyCenter(i: number): number {
+  return index(Math.floor((i % width) / 4) * 4 + 2, Math.floor(i / (4 * width)) * 4 + 2)
+}
 
 /** The campaign, field and map use the same checks for access to adjacent regions. */
 export function canCross(r: Passage, p: StoryProgress): boolean {
@@ -60,6 +66,7 @@ export class Trail {
   readonly flags = new Set<number>()
   readonly triggered = new Set<number>()
   readonly opened = new Set<number>()
+  readonly surveyed = new Set<number>()
   readonly mirrors = windShrines.map((p) => p.initial)
   lights = 25
   winches = 0
@@ -71,6 +78,7 @@ export class Trail {
   constructor(land: Countryside, m?: TrailMemory) {
     this.land = land
     if (!m) return
+    for (const i of m.surveyed ?? []) this.surveyed.add(surveyCenter(i))
     if (m.wildlife) this.wildlife = m.wildlife
     this.stamina = m.stamina
     this.lights = m.lights
@@ -92,7 +100,9 @@ export class Trail {
 
   /** Save only cells whose state differs from the generated terrain. */
   checkpoint(): TrailMemory {
+    if (this.position !== null) this.survey(this.position)
     return {
+      ...(this.surveyed.size ? { surveyed: [...this.surveyed] } : {}),
       ...(this.wildlife ? { wildlife: this.wildlife } : {}),
       ...(this.stamina ? { stamina: this.stamina } : {}),
       revealed: [...this.revealed],
@@ -107,6 +117,11 @@ export class Trail {
       position: this.position,
       health: this.health,
     }
+  }
+
+  /** One sighting per four-by-four patch keeps a long journey small in storage. */
+  survey(i: number): void {
+    this.surveyed.add(surveyCenter(i))
   }
 
   /** The completed ferry spans the reserved water cells and retracts both winches. */
@@ -203,6 +218,7 @@ export class Trail {
       return 0
     }
     const standing = a.path.at(-1)!
+    for (const n of a.path) if (this.safe(n)) this.survey(n)
     if (this.safe(standing)) this.position = standing
     if (a.action === 'walk' && this.position === i && standing === i) {
       const j = windSite(i),

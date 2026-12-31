@@ -2,6 +2,13 @@ import type { CampPage, ShopCategory } from './camp-navigation.js'
 import type { RegionalCampId } from './regional-camp.js'
 
 export type Residence = 'kitchen' | 'clockshop' | 'post' | 'loft' | 'boatshop' | 'fisher'
+export interface Neighbor {
+  readonly name: string
+  readonly line: string
+  readonly job: 'fish' | 'meal' | 'chat' | 'mail' | 'watch'
+  readonly coat: string
+  readonly routine: readonly [number, number, number, number, number]
+}
 export type Trade = CampPage | 'forge' | 'inn' | Residence | 'cottage' | 'carpenter'
 export type Decoration =
   'first-bell' | 'seven-sails' | 'desk' | 'bed' | 'vase' | 'cabinet' | 'empty'

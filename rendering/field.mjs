@@ -174,10 +174,24 @@ export function createField(hooks, initial) {
     const names = scene.labelsInView
       ? scene.labelsInView.slice()
       : (scene.visibleTiles ?? scene.view.tiles).filter((t) => t.title && t.station == null)
+    if (scene.view.world?.residents)
+      for (const [id, a] of scene.residents.actors) {
+        if (!a.root.visible) continue
+        const p = a.root.position
+        names.push({
+          i: a.cell,
+          title: scene.view.world.residents[id].name,
+          kind: 'open',
+          rise: p.y - 0.06,
+          x: p.x,
+          z: p.z,
+          icon: 'neighbor',
+        })
+      }
     if (scene.view.world)
       for (const a of scene.view.world.animals) {
         const model = scene.combat.models.get(a.id)
-        if (!model?.root.visible) continue
+        if (!model?.root.visible || a.activity === 'alert') continue
         const p = model.root.position
         names.push({ i: a.position, title: a.name, kind: 'open', rise: p.y - 0.06, x: p.x, z: p.z })
       }
@@ -217,7 +231,7 @@ export function createField(hooks, initial) {
             ? tile.plot.shop.landing
               ? 4.22
               : 2.45
-            : ['guide', 'nia', 'toma', 'watch'].includes(tile.icon) ||
+            : ['guide', 'nia', 'toma', 'watch', 'neighbor'].includes(tile.icon) ||
                 tile.plot?.shop?.counters.some((d) => d.merchant === tile.i)
               ? 1.94
               : tile.icon === 'waypost'
@@ -515,6 +529,16 @@ export function createField(hooks, initial) {
       scene.view = { ...scene.view, world: { ...scene.view.world, animals } }
       scene.combat.sync(animals)
       scene.dirty = true
+    },
+    residents() {
+      return scene.residents?.positions() ?? new Map()
+    },
+    volley(shots) {
+      scene.residents?.volley(shots)
+      scene.combat?.volley(shots)
+    },
+    greet(meeting) {
+      if (scene.residents) scene.residents.talking = meeting
     },
     clash(state) {
       reset()
