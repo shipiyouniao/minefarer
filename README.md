@@ -66,7 +66,7 @@ After the rescue at Sunken Bell Cove, hear the ferrywoman and Xiaoman in Reedhav
 
 Beating an opponent above your level earns 18% extra experience per level, up to 72% extra. Opponents one to five levels below you award 85%, 65%, 45%, 25% and 10% of normal experience. A gap of six levels or more in your favor awards no experience.
 
-Click or tap to approach a tile and interact on arrival. Right-click or hold to flag or open neighbors. Pan with WASD or a left drag, orbit with a right drag and scroll to zoom. Use F to follow, V for overhead, and Settings to swap drag controls or switch between English, Chinese and Japanese. Browsers without WebGL 2 use the accessible flat board.
+Click or tap to approach a tile and interact on arrival. Right-click or hold to flag or open neighbors. Pan with WASD or a left drag, orbit with a right drag and scroll to zoom. The camera stays put as you walk by default. Press F to center it on the traveler or V to switch to an overhead view. In Settings, enable **Follow while moving** for continuous tracking, swap drag controls or switch between English, Chinese and Japanese. Browsers without WebGL 2 use the accessible flat board.
 
 The adventure shares a streamed world between chapters. The camera can peek just beyond the clouds. Open the map with M after meeting Lumi, then drag anywhere to survey without moving the traveler. Walk along discovered roads or travel directly to a visited camp. Gold diamonds mark tracked main quests and turquoise circles mark side quests. The settings menu controls main-view hints and minimap orientation. The flat-board fallback retains the three-level atlas.
 
