@@ -76,6 +76,20 @@ try {
     await page.goto(base + '?page=story&lang=' + language)
     await page.locator('.field-surface canvas').first().waitFor()
     const cash = (await read()).camp.supplies
+    if (width === 1440) {
+      await page.locator('[data-neighbor="5"]').press('Enter')
+      const conversation = page.locator('[data-signal-scene=neighbor]')
+      await conversation.waitFor()
+      assert.equal(await conversation.locator('#signal-speaker').textContent(), '沙恩')
+      const at = (await read()).story.travel.trail.position
+      assert.ok([1, 208].includes(Math.abs(at - (86 + 46 * 208))))
+      await conversation.locator('[data-signal-next]').click()
+      if (await conversation.isVisible()) await conversation.locator('[data-signal-next]').click()
+      await page.keyboard.press('m')
+      await page.locator('.world-sheet [data-symbol=fish]').first().waitFor()
+      assert.ok(await page.locator('.world-sheet [data-symbol=shop]').count())
+      await page.keyboard.press('Escape')
+    }
     await visit('missions')
     await page.locator('[data-talk="equipment"]').tap()
     await page.locator('[data-camp-page="equipment"]').waitFor()
@@ -85,6 +99,7 @@ try {
     await leave()
     await visit('fisher')
     await page.locator('[data-open-chest]').tap()
+    assert.match(await page.locator('.trail-note h2').textContent(), /145/)
     await page.locator('.trail-note .field-accept').tap()
     assert.equal((await read()).camp.supplies, cash + 145)
     await leave()

@@ -3,6 +3,7 @@ import type { Language } from '../types/localization.js'
 import type { Trade, Premises, Counter, Residence } from '../types/town.js'
 import type { RegionalCampId } from '../types/regional-camp.js'
 import { buildings } from '../game/towns.js'
+import { keeperName } from './neighbors.js'
 import { campPageName, shopCategoryName } from './camp-copy.js'
 
 /** Street signs and the directory show the same storefront names. */
@@ -43,6 +44,12 @@ export function buildingName(l: Language, t: Trade): string {
 }
 /** Reuse shop categories and camp service names in all locales. */
 export function counterName(l: Language, c: Counter): string {
+  const name = keeperName(l, c)
+  const role = counterRole(l, c)
+  return name && name !== role ? name + ' · ' + role : role
+}
+/** A resident's trade is separate from their name. */
+export function counterRole(l: Language, c: Counter): string {
   switch (c.trade) {
     case 'kitchen':
       return message(l, 'field.kitchenNPC')

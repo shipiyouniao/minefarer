@@ -18,7 +18,15 @@ import { hasCottage } from '../game/house.js'
 import { openSlots } from './adventure-slots.js'
 import { gearSheet } from './adventurer.js'
 import { AdventureField } from './adventure-field.js'
-import { counterName, townDirectory, residence, conversation, memento } from './town.js'
+import {
+  counterName,
+  counterRole,
+  townDirectory,
+  residence,
+  conversation,
+  memento,
+} from './town.js'
+import { neighbors, keeperName, smallTalk } from './neighbors.js'
 import { counterAt, buildings } from '../game/towns.js'
 import type { Counter } from '../types/town.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
@@ -970,6 +978,23 @@ export class StoryApp implements MountedGame {
         })
       }
       if (!water) actions.append(directory)
+      if (!this.world.land.cells[i]?.plot?.shop) {
+        for (const [id, person] of neighbors(this.language).entries()) {
+          const button = document.createElement('button')
+          if (
+            this.world.land.cells[person.routine[0] + worldWidth * person.routine[1]]?.plot
+              ?.city !== city
+          )
+            continue
+          button.dataset['neighbor'] = String(id)
+          button.textContent = message(this.language, 'field.speak') + ' · ' + person.name
+          button.onclick = () => {
+            const cell = [...this.field.residents()].find(([, who]) => who === id)?.[0]
+            if (cell !== undefined) void this.explore(cell, false)
+          }
+          footsteps.append(button)
+        }
+      }
       const shop = this.world.land.cells[i]?.plot?.shop
       if (shop?.inside.has(i)) {
         if (shop.trade === 'cottage' && hasCottage(state.progress)) {
@@ -995,16 +1020,26 @@ export class StoryApp implements MountedGame {
         }
         for (const [n, c] of shop.counters.entries()) {
           const talk = document.createElement('button')
-          const label = counterName(this.language, c)
-          talk.textContent =
-            shop.counters.length === 1
-              ? message(this.language, 'field.speak') + ' · ' + label
-              : label
+          const label = counterRole(this.language, c)
+          talk.textContent = residence(c.trade)
+            ? message(this.language, 'field.speak') + ' · ' + keeperName(this.language, c)
+            : label
           talk.dataset['talk'] = n === 0 ? shop.trade : c.trade === 'shop' ? c.category : c.trade
           talk.onclick = () => {
             void this.explore(c.merchant, false)
           }
           actions.append(talk)
+          if (!residence(c.trade)) {
+            const chat = document.createElement('button')
+            chat.dataset['chat'] = String(c.merchant)
+            chat.textContent =
+              message(this.language, 'field.speak') + ' · ' + keeperName(this.language, c)
+            chat.onclick = () => {
+              void this.explore(c.merchant, false, true)
+            }
+            if (i === c.service || shop.counters.length === 1) actions.append(chat)
+            else footsteps.append(chat)
+          }
           if (workshopHere(state.progress, c.trade)) {
             const b = document.createElement('button')
             b.textContent = message(this.language, 'field.chores') + ' · ' + label
@@ -1095,6 +1130,7 @@ export class StoryApp implements MountedGame {
       if ((id !== 'camp' && id !== 'reed-camp') || !this.session.fastTravelCamp(id)) return
       this.generation++
       this.field.stopWalk()
+      this.field.greet(null)
       this.clearThreat()
       this.moving = false
       this.inspected = null
@@ -1319,7 +1355,7 @@ export class StoryApp implements MountedGame {
   }
 
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
-  private async explore(i: number, secondary: boolean): Promise<void> {
+  private async explore(i: number, secondary: boolean, chatOnly = false): Promise<void> {
     if (
       this.charging ||
       this.panel ||
@@ -1328,17 +1364,54 @@ export class StoryApp implements MountedGame {
     )
       return
     if (!this.world.tile(i) || !this.redirect()) return
+    this.field.greet(null)
+    this.world.occupants = this.field.residents()
     const state = this.snapshot()
     const tile = this.world.tile(i)
     const here = state.board.scene.id
     const gate = this.world.gate(i)
     if (!tile || state.run?.phase === 'fallen') return
+    const bystander = this.world.occupants.get(i)
+    if (bystander !== undefined) {
+      if (secondary) return
+      const person = neighbors(this.language)[bystander]!
+      const a = this.world.beside(state, i)
+      if (!a) return
+      const threat = this.world.intercept(a.path)
+      if (threat) return this.meetThreat(threat.path, threat.contact)
+      const token = ++this.generation
+      this.field.greet(bystander)
+      this.moving = true
+      await this.field.walk(a.path)
+      if (token !== this.generation) return
+      this.moving = false
+      const trail = this.world.exploration
+      trail.position = a.destination
+      for (const n of a.path) if (trail.safe(n)) trail.survey(n)
+      this.session.saveTrail(trail.checkpoint())
+      this.render()
+      this.signal.present(
+        this.root,
+        this.language,
+        'neighbor',
+        [
+          {
+            speaker: person.job === 'fish' ? 'fisher' : person.job === 'mail' ? 'post' : 'loft',
+            text: person.line,
+          },
+        ],
+        this.session.camp.loadout.profession,
+        () => this.field.greet(null),
+        person,
+      )
+      return
+    }
     if (gate && tile.local === undefined) {
       travelNote(
         this.root,
         this.language,
         tile.icon === 'watch'
-          ? message(this.language, 'field.guard')
+          ? tile.title + ' · ' + message(this.language, 'field.guard')
           : message(this.language, 'field.workers'),
         gate.to === 'reed-camp' && state.progress.facts?.includes('chapter-one-cleared')
           ? valleyNotice(this.language, state.progress)
@@ -1407,9 +1480,13 @@ export class StoryApp implements MountedGame {
       this.house('cottage')
       return
     }
-    if (secondary && (plot?.blocked || plot?.shop)) return
     const inside = shop?.inside.has(this.world.exploration.position ?? -1)
     const talking = shop && inside ? counterAt(shop, i) : undefined
+    if (secondary && (plot?.blocked || plot?.shop)) {
+      if (!talking) return
+      secondary = false
+      chatOnly = true
+    }
     if (shop && plot?.blocked) {
       if (inside && !talking) return
       i = talking?.service ?? shop.door
@@ -1485,7 +1562,20 @@ export class StoryApp implements MountedGame {
     this.render()
     if (!secondary && !arrived && !animal && tile.icon === 'angling' && trail.position === i)
       this.angling(i)
-    if (talking && a.destination === i) this.counter(talking)
+    if (talking && a.destination === i) {
+      if (chatOnly && !residence(talking.trade)) {
+        const name = keeperName(this.language, talking)
+        this.signal.present(
+          this.root,
+          this.language,
+          'neighbor',
+          [{ speaker: 'loft', text: smallTalk(this.language, talking) }],
+          this.session.camp.loadout.profession,
+          () => {},
+          { name, coat: '#34657a' },
+        )
+      } else this.counter(talking)
+    }
     if (
       plot?.garden !== undefined &&
       !secondary &&
@@ -1532,6 +1622,7 @@ export class StoryApp implements MountedGame {
       return
 
     if (this.charging || this.performance.busy || !Number.isInteger(index)) return
+    this.world.occupants = this.field.residents()
     if (this.moving) {
       const target = this.world.global(index)
       if (this.redirect()) await this.explore(target, flag)

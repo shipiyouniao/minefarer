@@ -55,6 +55,7 @@ export interface Objective {
   readonly name: string
 }
 export interface FieldWorld {
+  readonly residents?: readonly import('./town.js').Neighbor[]
   readonly guidePath?: readonly number[]
   readonly hunt?: import('./wildlife.js').WildProjection
   readonly sights: ReadonlyMap<number, import('./countryside.js').SightKind>
@@ -150,6 +151,8 @@ export interface FieldSettings {
 }
 
 export interface Field {
+  residents(): ReadonlyMap<number, number>
+  greet(id: number | null): void
   readonly element: HTMLElement
   readonly top: boolean
   readonly follow: boolean

@@ -3,19 +3,6 @@ import { terrainHeight } from '../valley.mjs'
 import { index, chunk } from './terrain.mjs'
 import { walkingActor } from '../cast.mjs'
 
-/** The pauses in a round trip line up so neighbors meet each other at lunch. */
-const rounds = [
-  [136, 148, 140, 148, 0, 'meal', '#bd543a'],
-  [145, 147, 141, 147, 0, 'chat', '#6386ae'],
-  [150, 154, 143, 154, 4, 'mail', '#bd7938'],
-  [138, 155, 138, 151, 7, 'meal', '#92618c'],
-  [85, 41, 85, 46, 0, 'chat', '#a34b55'],
-  [86, 51, 86, 46, 0, 'meal', '#377283'],
-  [92, 48, 87, 48, 9, 'mail', '#a56c47'],
-  [74, 57, 78, 57, 2, 'fish', '#35689c'],
-  [76, 61, 79, 61, 7, 'fish', '#497069'],
-]
-
 /** Attach work props once to a resident, never to a global update loop. */
 function resident(activity, coat) {
   const actor = walkingActor(activity, coat)
@@ -52,27 +39,86 @@ export class Residents {
     this.scene = scene
     this.actors = new Map()
     this.time = 0
+    this.talking = null
+  }
+  positions() {
+    const occupied = new Map()
+    for (const [id, a] of this.actors) if (a.root.visible) occupied.set(a.cell, id)
+    return occupied
+  }
+  pick(ray) {
+    let closest
+    for (const a of this.actors.values()) {
+      if (!a.root.visible) continue
+      const hit = ray.intersectObject(a.root, true)[0]
+      if (hit && (!closest || hit.distance < closest.distance))
+        closest = { distance: hit.distance, cell: a.cell }
+    }
+    return closest
   }
   tick(dt) {
     const s = this.scene
     if (!s.reduced) this.time += dt
-    for (const [id, [ax, az, bx, bz, offset, activity, coat]] of rounds.entries()) {
+    const reserved = new Set(s.motion?.path ?? [s.view.player])
+    for (const [id, person] of (s.view.world.residents ?? []).entries()) {
+      const {
+        job: activity,
+        coat,
+        routine: [ax, az, bx, bz, offset],
+      } = person
       const length = Math.hypot(bx - ax, bz - az)
-      const start = (s.reduced ? 7 : this.time + offset) % 25
-      const f = Math.max(0, Math.min(1, start / 6, (18 - start) / 6))
-      const x = ax + (bx - ax) * f,
-        z = az + (bz - az) * f
       let a = this.actors.get(id)
-      const n = index(Math.round(x), Math.round(z)),
+      // Pause only the neighbor being addressed. The other routines continue around them.
+      const speaking = this.talking === id
+      const start = s.reduced
+        ? 7
+        : a
+          ? (a.start + (speaking ? 0 : dt)) % 25
+          : (this.time + offset) % 25
+      const f = Math.max(0, Math.min(1, start / 6, (18 - start) / 6))
+      let x = ax + (bx - ax) * f,
+        z = az + (bz - az) * f
+      let n = index(Math.round(x), Math.round(z)),
         t = s.view.tiles[n]
+      if (speaking && a) {
+        n = a.cell
+        t = s.view.tiles[n]
+        x = a.root.position.x
+        z = a.root.position.z
+      } else if (
+        reserved.has(n) ||
+        Math.hypot(x - s.hero.position.x, z - s.hero.position.z) < 0.86
+      ) {
+        const neighbor = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]
+          .map(([dx, dz]) => s.view.tiles[index(Math.round(x) + dx, Math.round(z) + dz)])
+          .find(
+            (b) =>
+              b?.plot &&
+              !b.plot.blocked &&
+              !b.plot.shop &&
+              !b.icon &&
+              !reserved.has(b.i) &&
+              b.kind === 'open',
+          )
+        if (neighbor) {
+          t = neighbor
+          n = t.i
+          x = t.x
+          z = t.z
+        }
+      }
       if (
         !t?.plot ||
         t.plot.blocked ||
         !s.stream.visible?.has(chunk(x, z)) ||
         s.view.world.interior ||
         s.view.world.hunt ||
-        s.portrait ||
-        Math.hypot(x - s.hero.position.x, z - s.hero.position.z) < 1.05
+        s.portrait
       ) {
         if (a) a.root.visible = false
         continue
@@ -82,9 +128,20 @@ export class Residents {
         this.actors.set(id, a)
         s.scene.add(a.root)
       }
+      a.start = start
+      if (a.cell !== n || !a.root.visible) s.dirty = true
+      a.cell = n
+      reserved.add(n)
       a.root.visible = true
+      const distance = Math.hypot(x - a.root.position.x, z - a.root.position.z)
+      if (!s.reduced && distance < 2.25 && distance > 0.001) {
+        const portion = Math.min(1, (dt * 3.2) / distance)
+        x = a.root.position.x + (x - a.root.position.x) * portion
+        z = a.root.position.z + (z - a.root.position.z) * portion
+        s.dirty = true
+      }
       a.root.position.set(x, terrainHeight(t), z)
-      const walk = f > 0 && f < 1
+      const walk = !speaking && ((f > 0 && f < 1) || distance > 0.1)
       a.root.rotation.y = walk
         ? Math.atan2(bx - ax, bz - az) + (start > 12 ? Math.PI : 0)
         : activity === 'fish'
@@ -98,6 +155,10 @@ export class Residents {
               : id === 5
                 ? -Math.PI / 2
                 : 0
+      if (speaking) {
+        a.root.rotation.y = Math.atan2(s.hero.position.x - x, s.hero.position.z - z)
+        if (!s.motion) s.hero.rotation.y = a.root.rotation.y + Math.PI
+      }
       const now = s.reduced ? 0 : this.time * 1000
       const beat = (now * length) / 6
       a.pose(beat, walk ? Math.sin(beat * 0.021) : 0, walk, 0.26, s.reduced)

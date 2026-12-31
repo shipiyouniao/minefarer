@@ -51,10 +51,11 @@ export class SignalPerformance {
   present(
     root: HTMLElement,
     language: Language,
-    scene: CampaignSceneId | RegionalPerformanceId | 'old-ferry',
+    scene: CampaignSceneId | RegionalPerformanceId | 'old-ferry' | 'neighbor',
     lines: readonly SignalLine[],
     profession: Profession,
     completed: () => void,
+    neighbor?: { name: string; coat: string },
   ): void {
     if (this.dialog?.isConnected) return
 
@@ -136,7 +137,7 @@ export class SignalPerformance {
                 ? spriteImage('bastion')
                 : portraitSpeaker === 'nia' || portraitSpeaker === 'player'
                   ? niaImage()
-                  : counterPortrait(portraitSpeaker)
+                  : counterPortrait(portraitSpeaker, neighbor?.coat)
       // The first response has a silhouette; the face is revealed only after reconnecting the line.
 
       portrait.classList.toggle(
@@ -146,8 +147,9 @@ export class SignalPerformance {
       )
       portrait.classList.toggle('is-speaking', line.speaker !== 'player')
       listener.classList.toggle('is-speaking', line.speaker === 'player')
-      dialog.querySelector('#signal-speaker')!.textContent =
-        line.speaker === 'toma'
+      dialog.querySelector('#signal-speaker')!.textContent = neighbor
+        ? neighbor.name
+        : line.speaker === 'toma'
           ? message(language, 'rail.toma')
           : line.speaker === 'fisher' ||
               line.speaker === 'boatshop' ||

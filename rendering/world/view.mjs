@@ -170,7 +170,7 @@ export class WorldView extends Valley {
     }
     const part = this.movingHit(this.ray.intersectObjects(meshes, false)[0])
     const person = this.ray.intersectObject(this.hero, true)[0]
-    const animal = this.combat?.pick(this.ray)
+    const animal = this.residents?.pick(this.ray) ?? this.combat?.pick(this.ray)
     if (
       animal &&
       animal.distance < (part?.distance ?? Infinity) &&

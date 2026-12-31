@@ -18,6 +18,7 @@ import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.j
 import type { Language } from '../types/localization.js'
 import { buildingName, counterName } from './town.js'
 import { buildings } from '../game/towns.js'
+import { neighbors, patrolName } from './neighbors.js'
 import { windShrines, sunlight } from '../game/prism.js'
 import { projectLight } from './sunlight.js'
 import { waters } from '../game/pastimes.js'
@@ -80,6 +81,7 @@ function outdoorChanges(land: Countryside, a: TrailMemory, b: TrailMemory): Set<
 
 /** The public frame is sparse and remains valid until the next completed action. */
 export class WorldField {
+  occupants: ReadonlyMap<number, number> = new Map()
   alertId: number | null = null
   readonly land = new Countryside()
   private language: Language = 'zh'
@@ -317,6 +319,7 @@ export class WorldField {
   }
   /** Exclude the current position of each roaming animal, not its old trail. */
   outsideAt(i: number): boolean {
+    if (this.occupants.has(i)) return false
     const t = this.last[i]
     if (t?.decor && t.decor !== 'empty') return false
     if (t?.plot?.shop?.trade === 'cottage' && !this.keys) return false
@@ -424,8 +427,12 @@ export class WorldField {
   }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {
+    return this.beside(state, d.position)
+  }
+  /** Use an open adjacent tile to talk or attack without crossing the occupant. */
+  beside(state: StoryViewState, target: number): TrailAction | null {
     return (
-      steps(d.position)
+      steps(target)
         .flatMap((n) => {
           if (!this.trail.safe(n) || this.population?.at(n)) return []
           const a = this.plan(state, n, false)
@@ -585,7 +592,12 @@ export class WorldField {
           : cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
             ? { icon: 'treasure' }
             : {}),
-        ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
+        ...(block
+          ? {
+              icon: guard ? 'watch' : 'debris',
+              title: guard ? patrolName(l, block.to) : worldSceneName(l, block.to),
+            }
+          : {}),
       }
       if (trail.deck(i))
         tile = { i, x: c.x, z: c.z, kind: 'bridge', number: 0, bridge: { vertical: true } }
@@ -894,6 +906,7 @@ export class WorldField {
       player,
       lesson,
       world: {
+        residents: neighbors(l),
         sights,
         animals,
         interior: tiles[player]?.plot?.shop?.inside.has(player)

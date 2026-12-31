@@ -406,6 +406,14 @@ export class AdventureField {
   stopWalk(): number | null {
     return this.view?.stopWalk() ?? null
   }
+  /** Take one snapshot for pathfinding and keep that person facing the traveler until dismissal. */
+  residents(): ReadonlyMap<number, number> {
+    return this.view?.residents() ?? new Map()
+  }
+  /** Release a conversation on a new destination or when the dialogue closes. */
+  greet(id: number | null): void {
+    this.view?.greet(id)
+  }
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {
     return this.view?.walk(path)

@@ -78,6 +78,14 @@ const [lamps, sluice, quarry] = terrain.sites
 trail.position = pier.door
 const arrival = compare('arrival')
 assert.equal(arrival.world.points.filter((p) => p.symbol === 'fish').length, 4)
+for (const {
+  routine: [x, z, u, v],
+} of arrival.world.residents) {
+  for (let j = 0; j <= Math.hypot(x - u, z - v); j++) {
+    const cell = arrival.tiles[index(x + j * Math.sign(u - x), z + j * Math.sign(v - z))]
+    assert.ok(cell?.plot && !cell.plot.blocked && !cell.plot.shop)
+  }
+}
 for (const s of terrain.sites) assert.equal(arrival.tiles[s.reward].icon, 'sealed-chest')
 trail.position = pier.counters[0].service
 const walk = compare('walk')
