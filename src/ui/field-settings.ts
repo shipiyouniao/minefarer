@@ -1,4 +1,4 @@
-import { Score } from '../platform/score.js'
+import type { Score } from '../platform/score.js'
 import { message, parseLanguage, translations } from '../i18n.js'
 import { routeHref } from './navigation.js'
 import { nativeNames } from '../locales/native-names.js'
@@ -58,10 +58,11 @@ export class FieldPreferences {
   private dialog: HTMLDialogElement | null = null
   settings = readFieldSettings()
 
-  /** Use the existing effects bus, and only decode the music following an explicit gesture. */
+  /** Effects belong to the current screen, music follows the player across screens. */
   constructor(
     host: HTMLElement,
     sounds: SoundEffects,
+    score: Score,
     translate: (language: Language) => void,
     refresh: () => void,
     soundToggle: () => void,
@@ -75,12 +76,8 @@ export class FieldPreferences {
     this.soundToggle = soundToggle
     this.scale()
     this.sounds.setLevel?.(this.settings.effects / 100)
-    const options = { signal: this.listeners.signal }
-    this.score = new Score(sounds, this.listeners.signal)
+    this.score = score
     this.score.configure(this.settings)
-    host.addEventListener('pointerdown', this.score.start, options)
-    host.addEventListener('keydown', this.score.start, options)
-    document.addEventListener('visibilitychange', this.score.visibility, options)
   }
 
   /** Resolve assets from the lazy renderer, including deployments beneath /dev/. */
@@ -90,7 +87,7 @@ export class FieldPreferences {
 
   /** Music intensity and contact sounds follow committed battle snapshots. */
   project(frame: import('../types/field.js').FieldFrame): void {
-    this.score.project(frame)
+    this.score.project(frame, this.sounds)
   }
 
   /** Size the controls independently of the projection and its hit-test coordinates. */
@@ -224,11 +221,12 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
   fishClock(signal: AbortSignal): Promise<import('../types/pastimes.js').SongClock> {
     return this.score.fishClock(signal)
   }
-  /** Release all resources when leaving the adventure. */
+  /** Release the screen while keeping the shared transport alive. */
   dispose(): void {
     this.host.style.removeProperty('--text-scale')
     this.host.style.removeProperty('--ui-scale')
     this.listeners.abort()
+    this.score.leaveField()
     this.dialog?.remove()
   }
 }

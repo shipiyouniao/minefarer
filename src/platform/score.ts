@@ -4,7 +4,7 @@ import type { FieldFrame, FieldSettings } from '../types/field.js'
 const duration = { woodland: 40, reedbank: 30, battle: 48, percussion: 12 }
 const offset = { woodland: 0.24, reedbank: 0.25, battle: 0.25, percussion: 0.25 }
 
-/** Field-owned music transport. The melody and drum ostinato share one audio clock. */
+/** One music clock per application. Screens supply frames and their own effects bus. */
 export class Score {
   private bank: Soundtrack | null = null
   private name: ScoreName = 'woodland'
@@ -16,12 +16,13 @@ export class Score {
   private loading = 0
   private volume = 0
   private readonly signal: AbortSignal
-  private readonly sounds: SoundEffects
   private readonly buffers = new Map<string, Promise<AudioBuffer>>()
-  /** Retain audio only for this screen and release decoded samples on navigation. */
-  constructor(sounds: SoundEffects, signal: AbortSignal) {
+  /** Keep the audio device alive across navigation, including Back and Forward. */
+  constructor(signal: AbortSignal) {
     this.signal = signal
-    this.sounds = sounds
+    for (const event of ['pointerdown', 'pointerup', 'keydown', 'click'])
+      document.addEventListener(event, this.start, { capture: true, signal })
+    document.addEventListener('visibilitychange', this.visibility, { signal })
     signal.addEventListener(
       'abort',
       () => {
@@ -36,8 +37,10 @@ export class Score {
   }
   /** The URLs come from the lazy field module, even on a nested Pages deployment. */
   bind(bank: Soundtrack): void {
+    if (this.signal.aborted || this.bank === bank) return
     this.bank = bank
     if (this.context) void this.play()
+    else this.start()
   }
   /** Set gains without moving either playhead. */
   configure(settings: FieldSettings): void {
@@ -46,7 +49,7 @@ export class Score {
     if (resume && this.context && this.active?.name !== this.name) void this.play()
     if (this.context) this.level?.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.03)
   }
-  /** The first user gesture unlocks the transport, even during a slow scene load. */
+  /** Try autoplay when permitted, otherwise unlock the same clock on the first gesture. */
   readonly start = (): void => {
     if (document.hidden || this.signal.aborted || !window.AudioContext) return
     if (this.context) {
@@ -67,7 +70,7 @@ export class Score {
   /** Background tabs preserve the relative offsets of both loops. */
   readonly visibility = (): void => {
     if (document.hidden) void this.context?.suspend().catch(() => {})
-    else if (this.context) this.start()
+    else this.start()
   }
   /** Decode at most one copy of a sample in each session. */
   private buffer(ctx: AudioContext, url: string): Promise<AudioBuffer> {
@@ -187,12 +190,13 @@ export class Score {
       /* A missing soundtrack never prevents play or saves. */
     }
   }
-  /** Route sampled hits through the same mute and level controls as other effects. */
-  private impact(rate: number): void {
-    if (this.bank) this.sounds.impact?.(this.bank.impact, rate)
+  /** Forget the previous scene's contacts. A menu has no battle or regional override. */
+  leaveField(): void {
+    this.previous = undefined
+    this.select('woodland', false)
   }
   /** Use the same mix for wild battles and guardian fights. Plain redraws never replay a hit. */
-  project(frame: FieldFrame): void {
+  project(frame: FieldFrame, sounds: SoundEffects): void {
     const old = this.previous,
       foe = frame.battle,
       hunt = frame.world?.hunt
@@ -204,7 +208,7 @@ export class Score {
     const tension =
       name === 'battle' &&
       (foe ? foe.life * 3 <= foe.maxLife : !!hunt && hunt.life * 3 <= hunt.maxLife)
-    if (old?.id === frame.id) {
+    if (old?.id === frame.id && this.bank) {
       if (
         foe &&
         old.battle &&
@@ -212,15 +216,19 @@ export class Score {
         ((foe.health < old.battle.health && foe.phase === old.battle.phase) ||
           foe.life < old.battle.life)
       )
-        this.impact(foe.life < old.battle.life ? 0.79 : 1.05)
+        sounds.impact?.(this.bank.impact, foe.life < old.battle.life ? 0.79 : 1.05)
       else if (
         hunt &&
         old.world?.hunt &&
         (hunt.life < old.world.hunt.life ||
           (hunt.hp < old.world.hunt.hp && hunt.enemy === old.world.hunt.enemy))
       )
-        this.impact(1.2)
+        sounds.impact?.(this.bank.impact, 1.2)
     }
+    this.select(name, tension)
+  }
+  /** Keep a playing or still-decoding loop intact when the next screen uses the same cue. */
+  private select(name: ScoreName, tension: boolean): void {
     if (name !== this.name) {
       this.name = name
       this.tension = tension

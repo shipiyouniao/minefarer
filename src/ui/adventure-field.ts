@@ -1,4 +1,5 @@
 import { WorldChart } from './world-chart.js'
+import type { Score } from '../platform/score.js'
 import { message, translations } from '../i18n.js'
 import type { Language } from '../types/localization.js'
 import type { Field, FieldFrame } from '../types/field.js'
@@ -51,6 +52,7 @@ export class AdventureField {
     root: HTMLElement,
     language: Language,
     sounds: SoundEffects,
+    score: Score,
     translate: (l: Language) => void,
     activate: (i: number, secondary: boolean) => void,
     locked: () => boolean,
@@ -68,6 +70,7 @@ export class AdventureField {
     this.preferences = new FieldPreferences(
       root,
       sounds,
+      score,
       (l) => {
         this.language = l
         translate(l)

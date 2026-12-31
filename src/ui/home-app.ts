@@ -1,4 +1,5 @@
 import type { VariantRepository } from '../persistence/variant-repository.js'
+import type { Score } from '../platform/score.js'
 import { openSlots } from './adventure-slots.js'
 import type { Presentation } from '../types/field.js'
 import { FieldPreferences } from './field-settings.js'
@@ -35,6 +36,7 @@ export class HomeApp implements MountedGame {
     preferences: GameRepository,
     variants: VariantRepository,
     sounds: SoundEffects,
+    score: Score,
     onLanguage: (language: Language) => void,
   ) {
     this.root = root
@@ -47,6 +49,7 @@ export class HomeApp implements MountedGame {
     this.display = new FieldPreferences(
       root,
       sounds,
+      score,
       this.selectLanguage,
       () => this.scene?.configure(this.display.settings),
       () => this.root.querySelector<HTMLButtonElement>('[data-home-sound]')?.click(),
@@ -54,14 +57,14 @@ export class HomeApp implements MountedGame {
     this.background.className = 'title-world'
     this.background.setAttribute('aria-hidden', 'true')
     this.render()
-    if (window.WebGL2RenderingContext)
-      void import('@minefarer/field')
-        .then((module) => {
-          if (this.listeners.signal.aborted) return
+    void import('@minefarer/field')
+      .then((module) => {
+        if (this.listeners.signal.aborted) return
+        this.display.music(module.soundtrack)
+        if (window.WebGL2RenderingContext)
           this.scene = module.openTitle(this.background, titleFrame(page), this.display.settings)
-          this.display.music(module.soundtrack)
-        })
-        .catch(() => this.background.remove())
+      })
+      .catch(() => this.background.remove())
     root.addEventListener('click', this.click, { signal: this.listeners.signal })
     root.addEventListener('keydown', this.key, { signal: this.listeners.signal })
   }

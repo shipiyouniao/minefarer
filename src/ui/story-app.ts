@@ -6,6 +6,7 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
+import type { Score } from '../platform/score.js'
 import { waters, hookAt } from '../game/pastimes.js'
 import { label as tradeLabel } from './trade-copy.js'
 import { workshopHere, workshop } from './workshop.js'
@@ -137,6 +138,7 @@ export class StoryApp implements MountedGame {
     preferences: GameRepository,
     language: Language,
     sounds: SoundEffects,
+    score: Score,
     onLanguage: (language: Language) => void,
     openLantern = false,
   ) {
@@ -174,6 +176,7 @@ export class StoryApp implements MountedGame {
       root,
       language,
       sounds,
+      score,
       this.selectLanguage,
       (i, alt) => {
         void this.explore(i, alt || this.flagMode)
