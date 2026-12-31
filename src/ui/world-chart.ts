@@ -63,10 +63,23 @@ export class WorldChart {
             : b.classList.contains('minor-pin')
               ? 3
               : 2
-      const placed: DOMRect[] = []
       const box = body.getBoundingClientRect()
+      // Reserve fishing and service symbols before choosing a side for nearby town names.
+      const placed = choices
+        .filter((p) => p.symbol)
+        .map(
+          (p) =>
+            new DOMRect(
+              box.left + ((p.x + 0.5) * box.width) / width - 10,
+              box.top + ((p.z + 0.5) * box.height) / height - 10,
+              20,
+              20,
+            ),
+        )
       for (const b of buttons.sort((a, b) => rank(a) - rank(b))) {
+        if (b.classList.contains('sight-pin') && rank(b) > 0) continue
         b.classList.remove('crowded')
+        b.title = b.textContent ?? ''
         b.classList.toggle('pin-above', b.dataset['above'] === 'true')
         /** Keep text within the paper and clear of any higher-priority label. */
         const fits = (r: DOMRect) =>
@@ -83,7 +96,7 @@ export class WorldChart {
           )
         if (!fits(b.getBoundingClientRect())) {
           b.classList.toggle('pin-above')
-          if (!fits(b.getBoundingClientRect()) && rank(b) > 1) b.classList.add('crowded')
+          if (!fits(b.getBoundingClientRect()) && rank(b) > 0) b.classList.add('crowded')
         }
         placed.push(b.getBoundingClientRect())
       }
@@ -102,8 +115,9 @@ export class WorldChart {
       select.add(new Option(p.name, p.id))
       const b = document.createElement('button')
       b.textContent = p.name
-      b.className = p.camp ? 'camp-pin' : p.sight ? 'sight-pin' : ''
-      if (p.sight) {
+      b.className = p.camp ? 'camp-pin' : p.sight || p.symbol ? 'sight-pin' : ''
+      if (p.symbol) b.dataset['symbol'] = p.symbol
+      if (p.sight || p.symbol) {
         b.title = p.name
         b.setAttribute('aria-label', p.name)
       }

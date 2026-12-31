@@ -77,6 +77,7 @@ const [a, b] = [...terrain.covered]
 const [lamps, sluice, quarry] = terrain.sites
 trail.position = pier.door
 const arrival = compare('arrival')
+assert.equal(arrival.world.points.filter((p) => p.symbol === 'fish').length, 4)
 for (const s of terrain.sites) assert.equal(arrival.tiles[s.reward].icon, 'sealed-chest')
 trail.position = pier.counters[0].service
 const walk = compare('walk')
@@ -165,3 +166,35 @@ bank.project(shore, root)
 assert.deepEqual(bank.entry(shore, 14), [standing.position, bank.global(14)])
 // The actual approach stays on the visible side of the fog.
 assert.ok(bank.entry(shore, 14).every((n) => bank.terrain.world.visible[n]))
+
+// The fog lifts at arbitrary positions, not just on a district transition. No puzzle is solved.
+const offRoad = new Trail(bank.land)
+const edge = bank.land.cells.find(
+  (c) =>
+    c &&
+    offRoad.safe(c.i) &&
+    !bank.terrain.world.visible[c.i] &&
+    c.z > 129 &&
+    c.z < 162 &&
+    c.x > 85 &&
+    c.x < 106,
+)
+assert.ok(edge)
+offRoad.position = edge.i
+const moved = { ...shore, progress: { ...shore.progress, trail: offRoad.checkpoint() } }
+const cleared = bank.project(moved, root)
+assert.equal(cleared.player, edge.i)
+for (let dx = -4; dx <= 4; dx++)
+  for (let dz = -4; dz <= 4; dz++) assert.ok(cleared.world.visible[index(edge.x + dx, edge.z + dz)])
+assert.equal(bank.exploration.revealed.size, 0)
+assert.equal(
+  cleared.world.points.some((p) => p.id === 'reed-camp'),
+  false,
+)
+offRoad.position = null
+assert.ok(
+  new WorldField().project(
+    { ...shore, progress: { ...shore.progress, trail: offRoad.checkpoint() } },
+    root,
+  ).world.visible[edge.i],
+)

@@ -841,6 +841,7 @@ export class StoryApp implements MountedGame {
     this.moving = false
     const trail = this.world.exploration
     trail.position = path.at(-1)!
+    for (const n of path) if (trail.safe(n)) trail.survey(n)
     this.session.saveTrail(trail.checkpoint())
     this.feedback = 'none'
     this.render()

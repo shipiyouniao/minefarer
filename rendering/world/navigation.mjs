@@ -1,6 +1,7 @@
 import { width, height, index, hash, valley, ladders, stairs, chasm } from './terrain.mjs'
 import { clamp } from '../geometry.mjs'
 
+import { pin } from './pins.mjs'
 function gem(ctx, x, y, r, main, angle) {
   ctx.save()
   ctx.translate(x, y)
@@ -165,26 +166,9 @@ export function survey(scene, canvas, mini, north) {
   const r = mini ? w / 40 : Math.max(6, w / 126)
   for (const p of view.world.points) {
     const [x, y] = pos(p.x, p.z)
-    ctx.beginPath()
-    if (p.sight) {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(Math.PI / 4)
-      ctx.rect(-r * 0.69, -r * 0.69, r * 1.38, r * 1.38)
-      ctx.fillStyle = '#ffe396'
-      ctx.fill()
-      ctx.lineWidth = r * 0.26
-      ctx.strokeStyle = '#8a4726'
-      ctx.stroke()
-      ctx.restore()
-      continue
-    }
-    ctx.arc(x, y, r * (p.camp ? 1.6 : 0.7), 0, 2 * Math.PI)
-    ctx.fillStyle = p.camp ? '#bc4d24' : '#7c563b'
-    ctx.fill()
-    ctx.lineWidth = r * 0.3
-    ctx.strokeStyle = '#fff2d8'
-    ctx.stroke()
+    if (mini && Math.hypot(x - w / 2, y - h / 2) > w * 0.51) continue
+    const size = p.symbol === 'fish' || p.camp ? 1.95 : p.symbol ? 1.52 : 1.25
+    pin(ctx, p, x, y, r * size)
   }
   for (const t of view.world.targets) {
     let [x, y] = pos(t.i % width, Math.floor(t.i / width))

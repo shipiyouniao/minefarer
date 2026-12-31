@@ -38,6 +38,7 @@ export interface FieldTile {
 }
 
 export interface MapPoint {
+  readonly symbol?: 'fish' | 'lights' | 'quarry' | 'ferry' | import('./town.js').Trade
   readonly sight?: import('./countryside.js').SightKind
   readonly id: string
   readonly x: number
