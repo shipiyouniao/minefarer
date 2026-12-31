@@ -206,7 +206,6 @@ export const zhMessages: MessageCatalog = {
   'field.chefClues':
     '到过芦湾以后，回灯栖的坡道饭铺接一份送餐的活。|问问旅店掌柜，昨晚那份没动过的饭是谁的。|亲手收一茬萝卜，去渡口小屋探望那位老船长。|平息沉船港的动静，再去小满家的船坞接回船长的伙伴。|去铁匠铺修好旧灶上的铜架。|回坡道饭铺喝碗热汤，把做法记下来。|去渡口小屋尝尝船长的拿手菜，或者回坡道饭铺买食谱。',
   'field.sunHint': '日光镜',
-  'field.found': '获得金币',
   'field.sealed': '宝箱上贴着封条。',
   'field.sunNote': '试着转转这面镜子。',
   'field.sunGift': '琥珀已点亮',
@@ -280,7 +279,6 @@ export const zhMessages: MessageCatalog = {
   'field.lightHint': '碰一下这盏灯试试。',
   'field.mineHint': '这些铜钉围着什么？',
   'field.ferryHint': '试着摇摇绞盘。',
-  'field.prize': '金币 +{count}',
   'field.help': '沿路发现',
   'field.markers': '主视角任务标记',
   'field.on': '开启',

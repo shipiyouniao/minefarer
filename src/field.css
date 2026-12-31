@@ -1890,6 +1890,53 @@ dialog.wild-battle.fighting {
   display: none;
 }
 /* Directional controls stay available to keyboard users without covering the terrain. */
+.field-pickups {
+  position: absolute;
+  z-index: 22;
+  top: clamp(4rem, 12%, 8rem);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  width: max-content;
+  max-width: min(80%, 24rem);
+  display: grid;
+  gap: 4px;
+}
+.field-pickups > div {
+  display: none;
+}
+.field-pickups > .shown {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.9rem;
+  color: #fff4d8;
+  background: #142740ee;
+  border: 1px solid #dcbb76;
+  border-radius: 0.8rem;
+  box-shadow: 0 4px 14px #1b293f29;
+  font-weight: 600;
+}
+.field-pickups b {
+  margin-left: auto;
+  color: #ffd782;
+  font-variant-numeric: tabular-nums;
+}
+.field-pickups .gold-coin {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field-pickups > .shown {
+    animation: pickup-in 0.22s ease-out;
+  }
+  @keyframes pickup-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
 .field-steps {
   position: absolute;
   left: 50%;

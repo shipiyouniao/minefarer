@@ -23,7 +23,7 @@ import { counterAt, buildings } from '../game/towns.js'
 import type { Counter } from '../types/town.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
 import { WorldField } from './world-field.js'
-import { travelNote } from './travel-overlay.js'
+import { announceLoot, travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
 import { worldSceneName } from './world-copy.js'
 import { width as worldWidth } from '../game/wild-country.js'
@@ -283,6 +283,7 @@ export class StoryApp implements MountedGame {
     const direction = active?.dataset['direction']
     const task = active?.dataset['task']
     const banner = this.root.querySelector('.story-quest-reveal')
+    const pickups = this.root.querySelector('.field-pickups')
     const region = this.root.querySelector('.region-arrival')
     const expanded = [...this.root.querySelectorAll<HTMLDetailsElement>('.story-quest[open]')].map(
       (details) => ({
@@ -350,6 +351,7 @@ export class StoryApp implements MountedGame {
       { once: true },
     )
     if (banner) this.root.append(banner)
+    if (pickups) this.root.append(pickups)
     if (region) this.root.append(region)
 
     for (const details of this.root.querySelectorAll<HTMLDetailsElement>('.story-quest'))
@@ -1502,7 +1504,6 @@ export class StoryApp implements MountedGame {
       this.beginFight({ animal, route: [animal.position], opening: true })
     }
     if (earned) {
-      const prize = message(this.language, 'field.prize', { count: earned })
       if (shop?.chest === i)
         travelNote(
           this.root,
@@ -1510,12 +1511,12 @@ export class StoryApp implements MountedGame {
           message(this.language, 'field.receive', { count: earned }),
           memento(this.language, shop.trade),
         )
-      else if (tile.site || tile.icon === 'reflector')
-        this.questReveal(
-          message(this.language, 'field.found'),
-          message(this.language, 'field.help'),
+      else
+        announceLoot(
+          this.root,
+          [{ name: variantCopy(this.language).supplies, amount: earned, coin: true }],
+          this.listeners.signal,
         )
-      else this.questReveal(prize, message(this.language, 'field.help'))
     }
   }
 

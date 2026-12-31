@@ -216,7 +216,6 @@ export const jaMessages: MessageCatalog = {
   'field.chefClues':
     '葦の町に着いたら、森の食堂で配達を引き受ける。|宿屋で手つかずの夕飯について聞く。|大根を収穫し、渡し場の小屋に船長を訪ねる。|難破船の港を鎮め、造船所に仲間を迎えに行く。|鍛冶屋でかまどの台を直す。|坂の食堂でスープを味わい、作り方を覚える。|渡し場で船長の鍋を試食するか、食堂でレシピを買おう。',
   'field.sunHint': '陽光鏡',
-  'field.found': '金貨を手に入れた',
   'field.sealed': '宝箱に封印がかかっている。',
   'field.sunNote': 'この鏡を回してみよう。',
   'field.sunGift': '琥珀が点灯',
@@ -302,7 +301,6 @@ export const jaMessages: MessageCatalog = {
   'field.lightHint': '灯りに触れてみよう。',
   'field.mineHint': '真鍮の鋲で何を囲んでるんだろう？',
   'field.ferryHint': '巻き上げ機を回してみよう。',
-  'field.prize': '金貨を発見 +{count}',
   'field.help': '道中の発見',
   'field.markers': '画面上の目的地表示',
   'field.on': 'オン',

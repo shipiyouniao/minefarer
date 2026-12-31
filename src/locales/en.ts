@@ -236,7 +236,6 @@ export const enMessages: MessageCatalog = {
   'field.chefClues':
     'Visit Reedbank, then take a delivery at the woodland kitchen.|Ask an innkeeper about the untouched dinner.|Harvest your first radishes and call on the captain at the ferry hut.|Quiet the wreck, then meet the missing crew at the boatyard.|Repair the stove rack at a forge.|Taste the soup at the hillside kitchen to learn it.|Taste the captain’s dish at the ferry hut or buy recipes at the kitchen.',
   'field.sunHint': 'Sun mirrors',
-  'field.found': 'Gold collected',
   'field.sealed': 'The chest is sealed.',
   'field.sunNote': 'Try turning this mirror.',
   'field.sunGift': 'Amber lit',
@@ -333,7 +332,6 @@ export const enMessages: MessageCatalog = {
   'field.lightHint': 'Try touching the lamp.',
   'field.mineHint': 'What’s inside those brass studs?',
   'field.ferryHint': 'Try the winch.',
-  'field.prize': 'Gold found +{count}',
   'field.help': 'Trail discoveries',
   'field.markers': 'Quest markers in the world',
   'field.on': 'On',
