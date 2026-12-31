@@ -1141,6 +1141,10 @@ export interface MessageCatalog {
   readonly 'story.explore': string
   readonly 'story.flag': string
   readonly 'story.route': string
+  readonly 'story.chord-unsure': string
+  readonly 'story.chord-mark': string
+  readonly 'story.chord-check': string
+  readonly 'story.chord-empty': string
   readonly 'story.lesson': string
   readonly 'story.hurt': string
   readonly 'story.fallen': string

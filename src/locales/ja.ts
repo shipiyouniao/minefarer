@@ -1012,6 +1012,12 @@ export const jaMessages: MessageCatalog = {
   'story.explore': '探索',
   'story.flag': '旗',
   'story.route': '開いた地面を通って近づこう。',
+  'story.chord-unsure':
+    '周りに未開封のマスがあと{hidden}つ。旗が{remaining}本足りず、どこが安全かまだわからない。',
+  'story.chord-mark': '残り{hidden}マスと足りない旗の数が同じだよ。先に旗を立てよう。',
+  'story.chord-check':
+    '数字は{clue}、周りに旗が{flags}本、未開封が{hidden}マス。旗の位置を確認しよう。',
+  'story.chord-empty': '周りに開けられるマスはもうないよ。',
   'story.lesson': '出発前に、案内された操作を試そう。',
   'story.hurt': '魔結が弾けた！ハートを1つ失った。危険の目印は残る。',
   'story.fallen': 'ルミが安全な場所へ連れ戻してくれた。休んでから、もう一度。',

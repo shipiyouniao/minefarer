@@ -1,6 +1,7 @@
 import { sunlight, windShrines, windSite } from './prism.js'
 import { Countryside, steps, hike } from './countryside.js'
-import type { TrailMemory, StoryProgress } from '../types/story.js'
+import { chordIssue } from './quick-open.js'
+import type { ChordIssue, TrailMemory, StoryProgress } from '../types/story.js'
 import type { TrailAction, Site, Passage, PlaceId } from '../types/countryside.js'
 import {
   canEnterNorthRoad,
@@ -134,6 +135,17 @@ export class Trail {
     )
   }
 
+  /** Include unmarked squares and flags just across the active district boundary. */
+  quickOpenIssue(i: number, localHidden = 0, localFlags = 0): ChordIssue | null {
+    const around = this.land.around(i)
+    const flags = localFlags + around.filter((n) => this.flags.has(n)).length
+    const hidden =
+      localHidden +
+      around.filter((n) => this.land.covered.has(n) && !this.revealed.has(n) && !this.flags.has(n))
+        .length
+    return chordIssue(this.land.nearby.get(i) ?? 0, flags, hidden)
+  }
+
   /** Determine where to stand before the requested operation, using revealed cells only. */
   plan(
     start: number,
@@ -141,7 +153,7 @@ export class Trail {
     secondary: boolean,
     access: (n: number) => boolean = () => true,
     through: (n: number) => boolean = () => false,
-    border: boolean = false,
+    localHidden = 0,
     localFlags = 0,
   ): TrailAction | null {
     const c = this.land.cells[i]
@@ -152,19 +164,7 @@ export class Trail {
       return { action: 'flag', path: [start], destination: i }
     if (this.flags.has(i)) return null
     const station = c?.station !== undefined && !this.deck(i)
-    if (secondary) {
-      const around = this.land.around(i)
-      if (
-        station ||
-        localFlags + around.filter((n) => this.flags.has(n)).length !==
-          (this.land.nearby.get(i) ?? 0) ||
-        (!border &&
-          !around.some(
-            (n) => this.land.covered.has(n) && !this.revealed.has(n) && !this.flags.has(n),
-          ))
-      )
-        return null
-    }
+    if (secondary && (station || this.quickOpenIssue(i, localHidden, localFlags))) return null
     const path = hike(start, i, (n) => through(n) || (this.safe(n) && access(n)), closed || station)
     if (!path) return null
     return {

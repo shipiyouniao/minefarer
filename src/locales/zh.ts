@@ -939,6 +939,12 @@ export const zhMessages: MessageCatalog = {
   'story.explore': '探索',
   'story.flag': '插旗',
   'story.route': '先沿已揭开的地面靠近这里。',
+  'story.chord-unsure':
+    '周围还有 {hidden} 格没翻开，只差 {remaining} 面旗。单看这里还分不出哪格安全。',
+  'story.chord-mark': '周围还剩 {hidden} 格，正好都要插旗。',
+  'story.chord-check':
+    '这里是 {clue}，周围插了 {flags} 面旗，还有 {hidden} 格没翻开。检查一下标记吧。',
+  'story.chord-empty': '周围没有可以翻开的格子了。',
   'story.lesson': '离开前，先试试提示的操作。',
   'story.hurt': '伤到哪儿了？先别动。刚才那处魔结已经标好了，绕开它走。',
   'story.fallen': '能听见我说话吗？放心，我把你拖出来了。先缓一缓，咱们等会儿再走。',

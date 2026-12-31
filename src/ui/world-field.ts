@@ -408,7 +408,7 @@ export class WorldField {
       secondary,
       (n) => this.outsideAt(n),
       (n) => ground.has(n),
-      secondary && this.border(i).length > 0,
+      secondary ? this.border(i).length : 0,
       secondary ? this.borderFlags(i) : 0,
     )
   }

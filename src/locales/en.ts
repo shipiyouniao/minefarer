@@ -1107,6 +1107,12 @@ export const enMessages: MessageCatalog = {
   'story.explore': 'Explore',
   'story.flag': 'Flag',
   'story.route': 'Reach this cell through revealed ground first.',
+  'story.chord-unsure':
+    'Unmarked squares left: {hidden}. Flags still needed: {remaining}. This clue alone can’t tell which are safe.',
+  'story.chord-mark': 'All remaining unmarked squares ({hidden}) need flags. Mark them first.',
+  'story.chord-check':
+    'Clue: {clue}. Flags: {flags}. Unmarked squares left: {hidden}. Check your flags.',
+  'story.chord-empty': 'No more squares to open around here.',
   'story.lesson': 'Try the marked interaction before leaving.',
   'story.hurt': 'A knot pulsed! One heart lost; its warning stays.',
   'story.fallen': 'Lumi pulls you back to shelter. Rest, then try this stretch again.',

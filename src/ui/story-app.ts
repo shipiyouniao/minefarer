@@ -64,7 +64,7 @@ import { message } from '../i18n.js'
 import { storyTaskName, storyTaskScene, valleyNotice } from './story-quests.js'
 import { CampSession } from '../application/camp-session.js'
 import { StorySession } from '../application/story-session.js'
-import { actStory, buildStoryBoard, storyPath } from '../game/story.js'
+import { buildStoryBoard, storyChord, storyPath } from '../game/story.js'
 import type { VariantRepository } from '../persistence/variant-repository.js'
 import type { SoundEffects } from '../types/audio.js'
 import type { CampScreen } from '../types/camp-navigation.js'
@@ -1403,7 +1403,12 @@ export class StoryApp implements MountedGame {
     const a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
-      this.feedback = 'route'
+      const trail = this.world.exploration
+      this.feedback =
+        secondary && trail.safe(i)
+          ? (trail.quickOpenIssue(i, this.world.border(i).length, this.world.borderFlags(i)) ??
+            'route')
+          : 'route'
       this.render()
       return
     }
@@ -1512,9 +1517,21 @@ export class StoryApp implements MountedGame {
     // Flags are stationary, including when marking a puzzle from the surrounding trail.
     if (state.run && flag && state.board.game.cells[index]?.visibility !== 'revealed') {
       const changed = this.session.dispatch({ type: 'flag', index })
+      if (changed) this.feedback = 'none'
       this.sounds.play(changed ? 'flag' : 'blocked')
       this.render()
       return
+    }
+    // Check the clue before walking onto the board from a neighboring trail.
+    const chord = !!state.run && flag
+    if (chord && !state.board.walls.includes(index)) {
+      const { issue } = storyChord(state.board, index)
+      if (issue) {
+        this.feedback = issue
+        this.sounds.play('blocked')
+        this.render()
+        return
+      }
     }
     const cameFromTrail = this.world.exploration.position !== null
     if (cameFromTrail) {
@@ -1522,6 +1539,8 @@ export class StoryApp implements MountedGame {
       const edge = path ? this.world.land.cells[path.at(-1)!]?.local : undefined
       if (!path || edge === undefined) {
         this.sounds.play('blocked')
+        this.feedback = 'route'
+        this.render()
         return
       }
       const threat = this.world.intercept(path)
@@ -1564,11 +1583,6 @@ export class StoryApp implements MountedGame {
 
     this.feedback = 'none'
 
-    const chord = !!state.run && flag && cell.visibility === 'revealed'
-    if (chord && state.run && actStory(state.run, { type: 'chord', index }) === state.run) {
-      this.sounds.play('blocked')
-      return
-    }
     const control = !flag
       ? state.run?.board.scene.mechanisms?.find(
           (entry) => entry.index === index && !state.run?.operated.includes(index),
