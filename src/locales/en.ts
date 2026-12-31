@@ -79,6 +79,27 @@ export const enMessages: MessageCatalog = {
   'field.mouse': 'Left drag',
   'field.pan': 'Pan',
   'field.rotate': 'Rotate',
+  'story.sixLegs': 'I counted three times and only got six.',
+  'story.lamp': 'Hold it up to the lamp and look on the back.',
+  'story.island': 'You drew Fried Egg Island?',
+  'story.invite': 'Meet me by the south lamp and I’ll show you the clipping.',
+  'story.askHome': 'Do they know how I can get home?',
+  'story.lookFor': 'Nia went to the watchtower to check the foreign register and never came back.',
+  'story.knife': 'Here, Lumi, take your knife back.',
+  'story.sawOne': 'But there’s a 1 on that blade of grass.',
+  'story.seeIt': 'You can see that?',
+  'story.fox': 'Ignore the cries for help in the woods, that’s a echo fox.',
+  'story.address': 'Nia’s houseboat changes piers three times a day.',
+  'story.twice': 'Two flashes mean she’s all right.',
+  'story.ink': 'Oh no, the road back to camp is smudged.',
+  'story.giftMap': 'Take this map with you.',
+  'finale.savings': 'Here, it’ll get you both to Reedbank.',
+  'finale.shoes': 'Get me those boots I’ve been staring at in the window for two years.',
+  'finale.stay': 'I’ll stay till the last of the wounded cross the bridge.',
+  'convoy.net': 'The net can only take one marked mine at a time.',
+  'convoy.wind': 'I’ll take the long way round to wind the ballista.',
+  'convoy.fire': 'Cross the gold patch and we’ll hit it!',
+  'field.cameraFollow': 'Follow while moving',
   'field.north': 'North up',
   'field.heading': 'Camera up',
   'field.mini': 'Minimap',
@@ -209,8 +230,7 @@ export const enMessages: MessageCatalog = {
   'field.patternHeron':
     'Thrusts in a straight line two tiles past its prey. Vulnerable after a miss.',
   'field.paring': 'Lumi’s knife',
-  'field.bladeGift':
-    'Keep my knife, too. Thread the sheath through your belt. I left it in a cart my first day out and had to chase it half a mile.',
+  'field.bladeGift': 'Keep it, unless you plan to fight foxes with a key.',
   'field.unarmed': 'Unarmed',
   'field.retreatLine': 'Lumi “This way! Run!”',
   'field.entryBonus': 'First record +{n} XP · +1 defense per four species',
@@ -385,9 +405,9 @@ export const enMessages: MessageCatalog = {
   'field.music': 'Music',
   'field.effects': 'Sound effects',
   'field.top': 'Overhead',
-  'field.follow': 'Follow traveler',
+  'field.follow': 'Center on traveler',
   'field.resume': 'Resume',
-  'field.hint': 'Scroll to zoom, WASD to pan. F follows the traveler. V toggles overhead view.',
+  'field.hint': 'Scroll to zoom, WASD to pan. F centers on the traveler. V toggles overhead view.',
   'field.touch':
     'Drag to rotate. Pan or zoom with two fingers. Hold a tile to flag or open its neighbors.',
   'field.unavailable': '3D is unavailable. Using the flat board.',
@@ -936,7 +956,7 @@ export const enMessages: MessageCatalog = {
   'story.lesson-open-touch': 'Hold the glowing 1 to open its unflagged neighbors.',
   'story.lesson-travel': 'Open the path ahead, then select the exit on the right.',
   'story.haul-load': 'Load the intact shaft onto the trolley first.',
-  'story.go-together': 'Let’s go get her. If those knights pay up, we split it down the middle.',
+  'story.go-together': 'I’ll go get her and we’ll split the reward.',
   'story.lift-answer': 'One, two. That’s Nia! She knows we’re here. Hold on!',
   'story.brake': 'Loading brake',
   'story.winch': 'Haul winch',
@@ -1024,15 +1044,14 @@ export const enMessages: MessageCatalog = {
   'story.road-task': 'The Watchtower Road',
   'story.road-detail': 'Reach the watchtower lift and inspect the damage. Reward: 20 gold.',
   'story.north-start-1':
-    'Nia always flashes twice when she tests the lamp. I stood out here half the night with mine. All I got was one flash.',
-  'story.north-start-2': 'Here, let me carry that. Is that the lift up to the watchtower?',
+    'I flashed my lamp twice at the watchtower last night and Nia only flashed back once.',
+  'story.north-start-2': 'Then we’d better hurry.',
   'story.north-found-1':
     'Hang on, there’s something underneath… The spindle’s snapped in two. The break’s still shiny.',
   'story.north-found-2':
     'No wonder she’s stuck. The quarry machines take the same spindle. See those cart tracks?',
-  'story.north-report-1': 'I brought the pieces back. See? They fit together.',
-  'story.north-report-2':
-    'You wrapped it in your map? Here, I’ll find a rag. See if you need anything at the workshop.',
+  'story.north-report-1': 'Is this the shaft you meant?',
+  'story.north-report-2': 'Did you wrap that in my map?',
   'story.atlas-watchtower': 'Old Watchtower',
   'story.atlas-uncharted': 'This area has not been mapped yet.',
   'story.atlas-zoom': 'Map zoom',
@@ -1087,8 +1106,7 @@ export const enMessages: MessageCatalog = {
   'story.spindle-found':
     'Oof. Heavier than it looks. Take that end, we’ll lift on three… Wait for three!',
   'story.lift-fixed': 'Hold this… There! Shh. Is that a bell up there?',
-  'story.tower-arrival':
-    '“No exit without a registered address.” Oh dear. Nia grew up on a boat. Last time she wrote “second boat on the left.”',
+  'story.tower-arrival': 'The sign says nobody leaves the tower without a registered address.',
   'campaign.lesson-move': 'Move to the highlighted revealed tile, then use your skill.',
   'campaign.lesson-title': 'Stage practice · {step}/4',
   'campaign.lesson-enter':
@@ -1122,49 +1140,37 @@ export const enMessages: MessageCatalog = {
   'story.open-eyes': 'Open your eyes',
   'story.dialogue-next': 'Continue',
   'story.dialogue-read': 'Show the whole line',
-  'story.where-am-i':
-    'Who called me Captain? My key ring… the gold tooth’s in bits. And there’s a glowing 1 in the grass.',
-  'story.other-world':
-    'I was just behind our noodle shop. My sister was doing the books. It wasn’t even raining… Where are we?',
+  'story.where-am-i': 'Who called me Captain?',
+  'story.other-world': 'Since when is there a forest behind our noodle shop?',
   'story.found-bag':
     '“Nia” on the clasp. The bandages are dry… Who carries an alarm clock with no spring?',
   'story.keep-bag':
     'She keeps that clock by her pillow. How much of a hurry was she in to leave her satchel? Bring it along, will you?',
-  'story.home-question':
-    'Even the noodle prices on the back are ours. Lumi, if the knights are offering a reward for the artist… could they know a way home?',
-  'story.thanks':
-    'They’re on the back. Hold it up to the light… Wait. That’s Fried Egg Island! I drew this! Where’d you get it?',
+  'story.home-question': 'I can even see where my sister changed the price twice.',
+  'story.thanks': 'Eight, I counted them when I drew it.',
   'story.prologue': 'Prologue · A light in the mist',
   'story.camp': 'Lanternrest',
   'story.guide': 'Lumi',
   'story.awakening': 'The unfamiliar clearing',
   'story.trail': 'Along the old trail',
   'story.approach': 'Lights beyond the trees',
-  'story.wake-line':
-    'Gold dust? Looks like dragon tooth… Stay still! There’s a magic knot by your foot. Step on it and it’ll blow. Show me that 1.',
+  'story.wake-line': 'Hold still, there’s a magic knot right by your foot.',
   'story.read-task': 'Select the glowing number to inspect its eight neighboring cells.',
-  'story.flag-line':
-    'One click on the probe. That 1 means one knot in the eight squares around it. Flag the only covered square.',
+  'story.flag-line': 'So that 1 means there’s one knot among these eight squares?',
   'story.flag-task': 'Flag the covered cell: right-click, hold, or choose Flag below and tap.',
-  'story.open-line':
-    'See the 1 left of the flag? We found its one knot. The rest can open together.',
+  'story.open-line': 'Then the 1 to the left must mean the knot we just flagged.',
   'story.open-task': 'Choose Explore, then open the lit safe cell.',
-  'story.travel-line':
-    'I’m Lumi. I guide people through here. Stick to clear ground. If anything gives chase, stay on my heels and run!',
+  'story.travel-line': 'I’m Lumi, just step where I step.',
   'story.travel-task': 'Select a clear cell to walk there. Reach the lantern, then continue.',
-  'story.trail-line':
-    'Lanternrest Woodlands. You’re soaked! Let’s get you to the fire. Try that clearing. Empty ground opens up in patches.',
+  'story.trail-line': 'This is Lanternrest Woodlands, older than my grandpa.',
   'story.trail-task':
     'Open the clearing, then reach the lantern. The lost satchel is an optional detour.',
-  'story.approach-line':
-    'See the light? That’s camp. If Nia’s beaten us back, she’ll have claimed the little stool by the fire.',
+  'story.approach-line': 'See the lamp at camp?',
   'story.approach-task':
     'Find a safe way to the camp lantern. Flags warn of danger; they do not remove it.',
-  'story.arrival-line':
-    'Here, hot soup. The kids want a look at the map under your bowl. They say the crab’s two legs short. Meet me by the south lantern after.',
+  'story.arrival-line': 'How many legs can you count on the crab on this map?',
   'story.camp-task': 'Walk to Lumi by the southern lantern.',
-  'story.guide-line':
-    'Can’t promise that. Nia went to the watchtower to look up travelers from other worlds. She was due by dark. I’ve reheated her soup twice. Here, this map’s mine.',
+  'story.guide-line': 'The knights posted a reward for finding the artist.',
   'story.camp-ready': 'Prepare at the workshop, then take the northern road with Lumi.',
   'story.road-line': 'Hey, wrong way! Come to the south lantern first. I’ve still got your map.',
   'story.continue': 'Continue along the trail',
@@ -2590,10 +2596,8 @@ export const enMessages: MessageCatalog = {
     'She called you Captain, right? Is that little house on Fried Egg Island yours?',
   'finale.chapter-camp-3':
     'Aye, home of the pirate captain. Lumi, I’m sorry. I made it up for her when we were kids. The whole island.',
-  'finale.chapter-camp-4':
-    '…I’ve been saving up to go there since I was eight. I could’ve bought those boots! Here, take the coach to Reedbank. I’ll wait for the wounded to cross.',
-  'finale.chapter-camp-5':
-    'I owe you a pair of boots. …Shh. The clock tower’s done ringing. Did you hear one more up on the north ridge?',
+  'finale.chapter-camp-4': 'But I’ve been saving up to visit that island since I was eight.',
+  'finale.chapter-camp-5': 'Lumi, I’ll pay you back.',
   'rail.title': 'Side story · Knocking in the old mine',
   'rail.task': 'Old-mine rescue',
   'rail.task-detail':

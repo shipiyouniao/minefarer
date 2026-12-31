@@ -48,14 +48,14 @@ export function observatoryLines(
   switch (scene) {
     case 'ridge-entry':
       return [
-        { speaker: 'nia', text: message(language, 'ridge.entry-1') },
+        { speaker: 'nia', text: message(language, 'ridge.entry-1'), gesture: 'inspect' },
         { speaker: 'player', text: message(language, 'ridge.entry-2') },
-        { speaker: 'nia', text: message(language, 'ridge.entry-3') },
+        { speaker: 'nia', text: message(language, 'ridge.entry-3'), gesture: 'point' },
       ]
     case 'ridge-reading':
       return [
-        { speaker: 'nia', text: message(language, 'ridge.reading-1') },
-        { speaker: 'player', text: message(language, 'ridge.reading-2') },
+        { speaker: 'nia', text: message(language, 'ridge.reading-1'), gesture: 'startle' },
+        { speaker: 'player', text: message(language, 'ridge.reading-2'), gesture: 'point' },
         { speaker: 'nia', text: message(language, 'ridge.reading-3') },
       ]
     case 'ridge-pair':
@@ -67,22 +67,22 @@ export function observatoryLines(
     case 'ridge-beacon':
       return [
         { speaker: 'nia', text: message(language, 'ridge.beacon-1') },
-        { speaker: 'player', text: message(language, 'ridge.beacon-2') },
-        { speaker: 'nia', text: message(language, 'ridge.beacon-3') },
+        { speaker: 'player', text: message(language, 'ridge.beacon-2'), gesture: 'brace' },
+        { speaker: 'nia', text: message(language, 'ridge.beacon-3'), gesture: 'inspect' },
       ]
     case 'ridge-found':
       return [
-        { speaker: 'nia', text: message(language, 'ridge.found-1') },
-        { speaker: 'player', text: message(language, 'ridge.found-2') },
-        { speaker: 'nia', text: message(language, 'ridge.found-3') },
-        { speaker: 'player', text: message(language, 'ridge.found-4') },
-        { speaker: 'nia', text: message(language, 'ridge.found-5') },
+        { speaker: 'nia', text: message(language, 'ridge.found-1'), gesture: 'inspect' },
+        { speaker: 'player', text: message(language, 'ridge.found-2'), gesture: 'listen' },
+        { speaker: 'nia', text: message(language, 'ridge.found-3'), gesture: 'listen' },
+        { speaker: 'player', text: message(language, 'ridge.found-4'), gesture: 'steady' },
+        { speaker: 'nia', text: message(language, 'ridge.found-5'), gesture: 'offer' },
       ]
     case 'ridge-camp':
       return [
-        { speaker: 'nia', text: message(language, 'ridge.camp-1') },
-        { speaker: 'player', text: message(language, 'ridge.camp-2') },
-        { speaker: 'nia', text: message(language, 'ridge.camp-3') },
+        { speaker: 'nia', text: message(language, 'ridge.camp-1'), gesture: 'listen' },
+        { speaker: 'player', text: message(language, 'ridge.camp-2'), gesture: 'sigh' },
+        { speaker: 'nia', text: message(language, 'ridge.camp-3'), gesture: 'steady' },
       ]
   }
 }

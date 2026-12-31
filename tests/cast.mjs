@@ -8,6 +8,33 @@ const box = (root) => new T.Box3().setFromObject(root, true)
 const player = traveler()
 player.pose(0, 0, false, 0.26, true)
 const height = box(player.hero).max.y
+const performer = walkingActor('lumi')
+const poses = new Set()
+for (const gesture of [
+  'decline',
+  'startle',
+  'brace',
+  'inspect',
+  'listen',
+  'raise',
+  'sigh',
+  'offer',
+]) {
+  const cue = { start: 0, cast: 'lumi', gesture }
+  performer.pose(240, 0, false, 0.26, false, false, cue)
+  poses.add(
+    [
+      performer.head.rotation.x,
+      performer.head.rotation.y,
+      performer.head.rotation.z,
+      performer.limbs[1].arm.rotation.x,
+    ].join('/'),
+  )
+  performer.pose(240, 0, false, 0.26, true, false, cue)
+  assert.equal(performer.limbs[1].arm.rotation.x, 0)
+  assert.equal(performer.head.rotation.x, -0.26)
+}
+assert.equal(poses.size, 8)
 for (const role of [
   'lumi',
   'nia',

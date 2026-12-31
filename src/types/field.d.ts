@@ -144,6 +144,7 @@ export interface FieldSettings {
   readonly uiSize: number
   readonly fps: number
   readonly leftPan: boolean
+  readonly cameraFollow: boolean
   readonly north: boolean
   readonly markers: boolean
   readonly music: number

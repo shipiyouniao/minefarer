@@ -177,7 +177,7 @@ export function decodeStory(value: JsonValue | undefined): StoryProgress | undef
     dialogue: {
       completed: [...new Set(seen)],
       active:
-        pendingId && !seen.includes(pendingId) && Number.isInteger(beat) && beat >= 0 && beat <= 2
+        pendingId && !seen.includes(pendingId) && Number.isInteger(beat) && beat >= 0 && beat <= 7
           ? { id: pendingId, beat }
           : null,
     },

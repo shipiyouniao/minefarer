@@ -76,6 +76,27 @@ export interface MessageCatalog {
   readonly 'field.mouse': string
   readonly 'field.pan': string
   readonly 'field.rotate': string
+  readonly 'story.sixLegs': string
+  readonly 'story.lamp': string
+  readonly 'story.island': string
+  readonly 'story.invite': string
+  readonly 'story.askHome': string
+  readonly 'story.lookFor': string
+  readonly 'story.knife': string
+  readonly 'story.sawOne': string
+  readonly 'story.seeIt': string
+  readonly 'story.fox': string
+  readonly 'story.address': string
+  readonly 'story.twice': string
+  readonly 'story.ink': string
+  readonly 'story.giftMap': string
+  readonly 'finale.savings': string
+  readonly 'finale.shoes': string
+  readonly 'finale.stay': string
+  readonly 'convoy.net': string
+  readonly 'convoy.wind': string
+  readonly 'convoy.fire': string
+  readonly 'field.cameraFollow': string
   readonly 'field.north': string
   readonly 'field.heading': string
   readonly 'field.mini': string

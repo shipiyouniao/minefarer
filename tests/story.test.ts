@@ -426,6 +426,27 @@ test('dialogue checkpoints survive reload and completion accepts a quest only on
   assert.deepEqual(session.camp.story.pinned, [])
 })
 
+test('the knife handover resumes on the last line without granting early or twice', () => {
+  const repository = new VariantRepository(new MemoryStorage())
+  const start = new StorySession(new CampSession(repository))
+  start.camp.saveStory({
+    ...start.camp.story,
+    arrived: true,
+    completed: ['reach-camp', 'meet-guide'],
+  })
+  start.checkpointDialogue('guide', 7)
+  const restored = new StorySession(new CampSession(repository))
+  assert.deepEqual(restored.camp.story.dialogue?.active, { id: 'guide', beat: 7 })
+  assert.ok(!restored.camp.story.hero?.forged.includes('paring'))
+  restored.completeDialogue('guide')
+  restored.completeDialogue('guide')
+  assert.deepEqual(
+    restored.camp.story.hero?.forged.filter((id) => id === 'paring'),
+    ['paring'],
+  )
+  assert.equal(restored.camp.story.mapOwned, true)
+})
+
 test('a superseded return route retires once while keeping completed tasks', () => {
   const repository = new VariantRepository(new MemoryStorage())
   const camp = new CampSession(repository)

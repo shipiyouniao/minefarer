@@ -36,52 +36,60 @@ export function signalLines(
   switch (scene) {
     case 'quarry-rumor':
       return [
-        { speaker: 'lumi', text: message(language, 'rail.rumor-1') },
-        { speaker: 'player', text: message(language, 'rail.rumor-2') },
-        { speaker: 'lumi', text: message(language, 'rail.rumor-3') },
+        { speaker: 'lumi', text: message(language, 'rail.rumor-1'), gesture: 'listen' },
+        { speaker: 'player', text: message(language, 'rail.rumor-2'), gesture: 'listen' },
+        { speaker: 'lumi', text: message(language, 'rail.rumor-3'), gesture: 'point' },
       ]
     case 'tower-response':
       return [
-        { speaker: 'player', text: message(language, 'signal.tower-response-1') },
-        { speaker: 'nia', text: message(language, 'signal.tower-response-2') },
+        {
+          speaker: 'player',
+          text: message(language, 'signal.tower-response-1'),
+          gesture: 'listen',
+        },
+        { speaker: 'nia', text: message(language, 'signal.tower-response-2'), gesture: 'startle' },
         { speaker: 'player', text: message(language, 'signal.tower-response-3') },
-        { speaker: 'nia', text: message(language, 'signal.tower-response-4') },
-        { speaker: 'player', text: message(language, 'signal.tower-response-5') },
+        { speaker: 'nia', text: message(language, 'signal.tower-response-4'), gesture: 'point' },
+        {
+          speaker: 'player',
+          text: message(language, 'signal.tower-response-5'),
+          gesture: 'listen',
+        },
       ]
 
     case 'entry':
       return [
-        { speaker: 'nia', text: message(language, 'signal.entry-1') },
+        { speaker: 'nia', text: message(language, 'signal.entry-1'), gesture: 'brace' },
         { speaker: 'player', text: message(language, 'signal.entry-2') },
-        { speaker: 'lumi', text: message(language, 'signal.entry-3') },
+        { speaker: 'lumi', text: message(language, 'signal.entry-3'), gesture: 'point' },
       ]
     case 'connected':
       return [
-        { speaker: 'nia', text: message(language, 'signal.connected-1') },
+        { speaker: 'nia', text: message(language, 'signal.connected-1'), gesture: 'point' },
         { speaker: 'guardian', text: message(language, 'signal.connected-2') },
-        { speaker: 'player', text: message(language, 'signal.connected-3') },
-        { speaker: 'nia', text: message(language, 'signal.connected-4') },
+        { speaker: 'player', text: message(language, 'signal.connected-3'), gesture: 'point' },
+        { speaker: 'nia', text: message(language, 'signal.connected-4'), gesture: 'inspect' },
       ]
     case 'archive':
       return [
-        { speaker: 'nia', text: message(language, 'signal.archive-1') },
-        { speaker: 'player', text: message(language, 'signal.archive-2') },
+        { speaker: 'nia', text: message(language, 'signal.archive-1'), gesture: 'point' },
+        { speaker: 'player', text: message(language, 'signal.archive-2'), gesture: 'listen' },
         { speaker: 'nia', text: message(language, 'signal.archive-3') },
       ]
     case 'record':
       return [
-        { speaker: 'player', text: message(language, 'signal.record-1') },
-        { speaker: 'nia', text: message(language, 'signal.record-2') },
+        { speaker: 'player', text: message(language, 'signal.record-1'), gesture: 'inspect' },
+        { speaker: 'nia', text: message(language, 'signal.record-2'), gesture: 'raise' },
       ]
     case 'prison':
       return [
-        { speaker: 'nia', text: message(language, 'signal.prison-1') },
-        { speaker: 'lumi', text: message(language, 'signal.prison-2') },
+        { speaker: 'nia', text: message(language, 'signal.prison-1'), gesture: 'greet' },
+        { speaker: 'lumi', text: message(language, 'signal.prison-2'), gesture: 'brace' },
       ]
     case 'rescued':
       return [
         { speaker: 'guardian', text: message(language, 'signal.rescued-1') },
-        { speaker: 'nia', text: message(language, 'signal.rescued-2') },
+        { speaker: 'nia', text: message(language, 'signal.rescued-2'), gesture: 'sigh' },
         {
           speaker: 'nia',
           text: recordSaved
@@ -91,14 +99,14 @@ export function signalLines(
       ]
     case 'camp':
       return [
-        { speaker: 'nia', text: message(language, 'signal.camp-1') },
+        { speaker: 'nia', text: message(language, 'signal.camp-1'), gesture: 'point' },
         {
           speaker: 'nia',
           text: recordSaved
             ? message(language, 'signal.camp-2-saved')
             : message(language, 'signal.camp-2-skipped'),
         },
-        { speaker: 'player', text: message(language, 'signal.camp-3') },
+        { speaker: 'player', text: message(language, 'signal.camp-3'), gesture: 'inspect' },
         { speaker: 'nia', text: message(language, 'signal.camp-4') },
       ]
   }

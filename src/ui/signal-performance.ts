@@ -1,3 +1,4 @@
+import { portraitMotion } from './dialogue-motion.js'
 import { counterPortrait, counterSpeaker } from './counter-portraits.js'
 import { sharedStyles } from './shared-styles.js'
 import { createDialogueBar } from './dialogue-bar.js'
@@ -108,14 +109,8 @@ export class SignalPerformance {
       const line = lines[beat]
       if (!line) return
       dialog.dataset['cast'] = line.speaker
-      dialog.dataset['gesture'] =
-        line.speaker === 'guardian'
-          ? 'steady'
-          : scene === 'rail-home' || scene === 'record'
-            ? 'offer'
-            : beat % 2
-              ? 'point'
-              : 'nod'
+      const gesture = line.gesture ?? (line.speaker === 'guardian' ? 'steady' : 'nod')
+      dialog.dataset['gesture'] = gesture
       dialog.dataset['line'] = String(beat)
 
       this.animation?.cancel()
@@ -160,14 +155,10 @@ export class SignalPerformance {
 
       const active = line.speaker === 'player' ? listener : portrait
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        this.animation = active.animate(
-          [
-            { transform: 'translateY(0) rotate(0)' },
-            { transform: 'translateY(-7px) rotate(-3deg)' },
-            { transform: 'translateY(0) rotate(0)' },
-          ],
-          { duration: 420, easing: 'ease-out' },
-        )
+        this.animation = active.animate(portraitMotion(gesture, line.speaker === 'player'), {
+          duration: 630,
+          easing: 'ease-out',
+        })
 
       const cue =
         line.speaker === 'toma'

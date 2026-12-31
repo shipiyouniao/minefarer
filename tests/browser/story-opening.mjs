@@ -63,10 +63,18 @@ try {
           })
         })
       await page.goto(`${base}?page=story&lang=${language}`)
+      // WebGL deliberately suspends the initial draw in a hidden tab. No dialogue
+      // can play before the first world frame, including the opening curtain.
+      if (startHidden) {
+        await page.locator('.world-loading').waitFor({ state: 'attached' })
+        await page.waitForTimeout(2300)
+        assert.equal(await page.locator('dialog.story-dialogue[open], .story-awakening').count(), 0)
+        await visibility(page, false)
+      }
       await page.locator('.story-awakening').waitFor()
       const saved = await page.evaluate((key) => localStorage.getItem(key), key)
       assert.ok(saved)
-      if (!startHidden) await visibility(page, true)
+      await visibility(page, true)
       await pausedOpening(page)
       await visibility(page, false)
       await page.locator('.story-awakening').waitFor({ state: 'detached' })

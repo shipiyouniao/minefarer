@@ -418,6 +418,11 @@ export class AdventureField {
   greet(meeting: { id: number; cell: number } | null): void {
     this.view?.greet(meeting)
   }
+  /** Reframe a deliberate teleport once, independent of the movement preference. */
+  recenter(): void {
+    this.view?.face('follow')
+  }
+
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {
     return this.view?.walk(path)

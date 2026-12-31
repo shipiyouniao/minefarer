@@ -103,23 +103,23 @@ export function regionalLines(
 ): readonly SignalLine[] {
   if (scene === 'ferry-lead')
     return [
-      { speaker: 'nia', text: message(language, 'ferry.lead-1') },
-      { speaker: 'player', text: message(language, 'ferry.lead-2') },
+      { speaker: 'nia', text: message(language, 'ferry.lead-1'), gesture: 'inspect' },
+      { speaker: 'player', text: message(language, 'ferry.lead-2'), gesture: 'point' },
       { speaker: 'nia', text: message(language, 'ferry.lead-3') },
     ]
   if (scene === 'reed-arrival')
     return [
-      { speaker: 'player', text: message(language, 'recollection.arrival-1') },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-2') },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-3') },
-      { speaker: 'player', text: message(language, 'recollection.arrival-4') },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-5') },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-6') },
+      { speaker: 'player', text: message(language, 'recollection.arrival-1'), gesture: 'listen' },
+      { speaker: 'nia', text: message(language, 'recollection.arrival-2'), gesture: 'point' },
+      { speaker: 'nia', text: message(language, 'recollection.arrival-3'), gesture: 'inspect' },
+      { speaker: 'player', text: message(language, 'recollection.arrival-4'), gesture: 'sigh' },
+      { speaker: 'nia', text: message(language, 'recollection.arrival-5'), gesture: 'steady' },
+      { speaker: 'nia', text: message(language, 'recollection.arrival-6'), gesture: 'point' },
     ]
   return [
-    { speaker: 'player', text: message(language, 'recollection.light-1') },
-    { speaker: 'nia', text: message(language, 'recollection.light-2') },
-    { speaker: 'player', text: message(language, 'recollection.light-3') },
+    { speaker: 'player', text: message(language, 'recollection.light-1'), gesture: 'inspect' },
+    { speaker: 'nia', text: message(language, 'recollection.light-2'), gesture: 'point' },
+    { speaker: 'player', text: message(language, 'recollection.light-3'), gesture: 'startle' },
     { speaker: 'nia', text: message(language, 'recollection.light-4') },
     { speaker: 'player', text: message(language, 'recollection.light-5') },
   ]

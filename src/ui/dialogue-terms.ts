@@ -7,6 +7,7 @@ export function dialogueTerms(language: Language): readonly DialogueTerm[] {
   return [
     ...[
       message(language, 'signal.nia'),
+      message(language, 'field.fox'),
       message(language, 'signal.lumi'),
       message(language, 'rail.toma'),
       message(language, 'field.boatshopNPC'),
