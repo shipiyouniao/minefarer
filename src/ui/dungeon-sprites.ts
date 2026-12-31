@@ -9,3 +9,8 @@ export function spriteUrl(sprite: DungeonSprite): string {
 export function spriteImage(sprite: DungeonSprite, className = 'dungeon-sprite'): string {
   return `<img class="${className}" src="${spriteUrl(sprite)}" alt="" draggable="false" width="64" height="64" />`
 }
+
+/** Currency uses one scalable coin in the wallet, ledger and settlement. */
+export function coinImage(): string {
+  return `<img class="dungeon-sprite gold-coin" src="${import.meta.env.BASE_URL}assets/coin.svg" alt="" draggable="false" width="64" height="64" />`
+}

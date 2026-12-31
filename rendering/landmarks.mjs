@@ -1,3 +1,4 @@
+import { placeActor } from './cast.mjs'
 // Low-poly props share the world's instance pools, materials and pick IDs.
 export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock }) {
   return (b, t, y) => {
@@ -279,17 +280,7 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
         put(block, brass, 0, 0.364, 0, 0.059, 0.049, 0.63)
         break
       case 'watch':
-        for (const s of [-1, 1]) {
-          const a = s * 0.285
-          put(leaf, s < 0 ? '#177889' : '#294166', a, 0.31, 0, 0.45, 0.66, 0.47)
-          put(sphere, '#f6c795', a, 0.69, 0, 0.43, 0.44, 0.42)
-          put(sphere, slate, a, 0.8, 0, 0.5, 0.4, 0.5)
-          put(block, brass, a, 0.77, 0.19, 0.49, 0.07, 0.19)
-          for (const k of [-1, 1])
-            put(sphere, '#342337', a + 0.074 * k, 0.675, 0.2, 0.032, 0.065, 0.036)
-          timberPost(s * 0.48, 0.13, 1.12)
-          put(diamond, brass, s * 0.48, 1.16, 0.13, 0.15, 0.25, 0.15)
-        }
+        placeActor(b.add, 'watch', x, y, z)
         break
       case 'debris':
         for (let n = 0; n < 6; n++)
@@ -315,20 +306,11 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
         put(diamond, brass, 0, 0.43, 0.17, 0.25, 0.36, 0.15)
         break
       case 'guide':
-      case 'resident':
-      case 'professions': {
-        const coat = icon === 'guide' ? '#26765e' : icon === 'resident' ? '#973f42' : '#415296'
-        for (let s of [-1, 1]) put(sphere, wood, s * 0.11, 0.096, 0.04, 0.18, 0.18, 0.28)
-        put(leaf, coat, 0, 0.38, 0, 0.51, 0.58, 0.49)
-        put(sphere, coat, 0, 0.79, 0, 0.72, 0.72, 0.73)
-        put(leaf, coat, 0, 1.08, -0.12, 0.64, 0.41, 0.64)
-        put(sphere, '#ffe1a9', 0, 0.74, 0.17, 0.6, 0.54, 0.51)
-        for (let s of [-1, 1]) put(sphere, '#342337', s * 0.106, 0.735, 0.407, 0.048, 0.102, 0.044)
-        put(diamond, brass, 0, 0.4, 0.256, 0.13, 0.15, 0.09)
-        put(timber, wood, 0.33, 0.45, 0.12, 0.05, 0.9, 0.05, 0, -0.08)
-        put(diamond, light, 0.36, 0.94, 0.12, 0.16, 0.22, 0.16, 0, 0, true)
+      case 'nia':
+      case 'toma':
+      case 'professions':
+        placeActor(b.add, icon === 'guide' ? 'lumi' : icon, x, y, z)
         break
-      }
       case 'shop':
       case 'equipment':
       case 'missions':

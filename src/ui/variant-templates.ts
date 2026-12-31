@@ -27,7 +27,7 @@ import type { Language } from '../types/localization.js'
 import type { Expedition, Twin, VariantRecord } from '../types/variants.js'
 import type { VariantDescription } from '../types/variant-ui.js'
 import { difficultyCopy, relicCopy, variantCopy } from './variant-copy.js'
-import { spriteImage } from './dungeon-sprites.js'
+import { spriteImage, coinImage } from './dungeon-sprites.js'
 import type { DungeonSprite, DungeonTool } from '../types/dungeon-ui.js'
 import { relicSprite } from './relic-presentation.js'
 import { expeditionReward, expeditionRewardPercent } from '../game/expedition-rewards.js'
@@ -195,7 +195,7 @@ export function expeditionResultTemplate(language: Language, run: Expedition): s
   return `<button class="dialog-close ${sharedStyles['dialog-close']} icon-button ${sharedStyles['icon-button']}" data-control="cancel" aria-label="${translations[language].close}">${icon('close')}</button>
     <p class="eyebrow ${sharedStyles['eyebrow']}">${t.floor} ${run.floor} / ${expeditionFloors(run.departure)}</p>
     <h2 id="expedition-dialog-title" tabindex="-1" autofocus>${title}</h2>
-    <div class="settlement-total ${gameplayStyles['settlement-total']}">${spriteImage('treasure')}<span>${t.earned}</span><strong>+${number.format(reward.total)}</strong></div>
+    <div class="settlement-total ${gameplayStyles['settlement-total']}">${coinImage()}<span>${t.earned}</span><strong>+${number.format(reward.total)}</strong></div>
     ${run.departure.campaign === 'broken-causeway-v1' && run.phase === 'won' ? `<section class="wreck-unlock">${spriteImage('river-dock')}<strong>${message(language, 'causeway.reward')}</strong></section>` : ''}
     ${run.departure.campaign === 'wreck-harbor-v3' && run.phase === 'won' ? `<section class="wreck-unlock">${spriteImage('keelcrab')}<strong>${message(language, 'convoy.reward')}</strong></section><section class="wreck-unlock">${spriteImage('pilot-bell')}<div><strong>${message(language, 'pilot-bell.reward')}</strong><p>${message(language, 'pilot-bell.note')}</p><small>${message(language, 'pilot-bell.workshop')}</small></div></section>` : ''}
     <p class="dialog-intro ${sharedStyles['dialog-intro']} reward-breakdown">${t.rewardBase} ${number.format(reward.base)} + ${t.rewardBonus} ${number.format(reward.bonus)} = ${number.format(reward.total)}</p>

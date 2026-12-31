@@ -70,3 +70,9 @@ Sound generated the original instrumental cue for `rendering/float.mp3`. A woodb
 ## The Six O’Clock Boat
 
 The four residents in the ferry story use inline SVG portraits from [counter-portraits.ts](../src/ui/counter-portraits.ts). The ferry, the apprentices’ sailboat, the two counters and the cottage keepsakes use the district’s existing Three.js shapes. The [original conversation](screenshots/keel-before.jpg) and [new ferrywoman portrait](screenshots/keel-after.jpg) show the same post-rescue visit in Chrome at 960 × 640 with reduced motion enabled.
+
+## Travelers and field details
+
+The WebGL [cast](../rendering/cast.mjs) shares the blue traveler's articulated body. Lumi's map and lamp, Nia's goggles and Toma's helmet follow the existing story portraits. The [gold coin](../public/assets/coin.svg) is drawn with SVG paths. The lock, paper seal and revolving glyphs are procedural Three.js geometry. These changes use no generated images.
+
+[Opening before](screenshots/clearing-before.jpg) and [opening after](screenshots/clearing-after.jpg) show the same dialogue in Chrome at 1440 × 980. [The cast](screenshots/travelers.jpg) shows the in-game meshes under common lighting.

@@ -100,7 +100,7 @@ try {
     v: storage.getItem(key),
   })
   await page.goto(base + '?page=campaign&stage=ridge-observatory&lang=zh')
-  const guide = page.locator('.sun-guide')
+  const guide = page.locator('.puzzle-whisper')
   await page.locator('.dungeon-field .field-surface canvas').first().waitFor()
   for (const [width, height] of [
     [640, 360],
@@ -132,16 +132,13 @@ try {
         2,
       )
     }
-    const bar = await page.locator('.dungeon-field .field-tools').boundingBox()
-    const box = await guide.boundingBox()
-    assert.ok(box.y >= bar.y + bar.height || box.x + box.width <= bar.x)
+    assert.equal(await page.locator('.sun-guide,.sun-sheet').count(), 0)
   }
   const mirror = page.locator('[data-side="a"] [data-cell="84"]')
   assert.match(await mirror.getAttribute('aria-label'), /转动镜面/)
   assert.equal(await page.locator('[data-state="hidden"] .sun-object').count(), 0)
-  await guide.click()
-  await page.locator('.sun-sheet').waitFor()
-  await page.keyboard.press('Escape')
+  assert.match(await guide.textContent(), /转转这面镜子/)
+  assert.equal(await guide.evaluate((e) => getComputedStyle(e).pointerEvents), 'none')
   const press = async (i) => {
     const journal = () =>
       page.evaluate(
@@ -164,14 +161,15 @@ try {
   }
   await press(84)
   await page.reload()
-  await guide.waitFor()
+  await mirror.waitFor({ state: 'attached' })
+  await guide.waitFor({ state: 'hidden' })
   await press(62)
   await press(64)
   await page.getByText('琥珀已点亮').waitFor()
   await page.reload()
   await page.getByText('琥珀已点亮').waitFor()
   assert.deepEqual(errors, [])
-  console.log('Ridge mirrors, help, mid-puzzle load and solved reload passed')
+  console.log('Ridge mirrors, contextual hint, mid-puzzle load and solved reload passed')
 } finally {
   await browser.close()
 }

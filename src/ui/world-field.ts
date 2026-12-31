@@ -503,7 +503,7 @@ export class WorldField {
       const bridge = c.bridge || trail.deck(i)
       const kind = bridge ? 'bridge' : trail.flags.has(i) ? 'flag' : closed ? 'closed' : 'open'
       const lamp = site?.id === 'lights' ? trail.lights : trail.winches
-      const reward = site && lit.get(site.id) && site.reward === i && !trail.opened.has(i)
+      const reward = site?.reward === i && !trail.opened.has(i)
       const cache = !trail.opened.has(i) ? this.land.caches.get(i) : undefined
       const block = this.gates.get(i)
       const guard =
@@ -533,9 +533,11 @@ export class WorldField {
         ...(site && c.station !== undefined
           ? { lit: !!(lamp & (1 << c.station)), title: siteName(l, site) }
           : {}),
-        ...(cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
-          ? { icon: 'treasure' }
-          : {}),
+        ...(reward && !lit.get(site.id)
+          ? { icon: 'sealed-chest', tip: message(l, 'field.sealed') }
+          : cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
+            ? { icon: 'treasure' }
+            : {}),
         ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
       }
       if (trail.deck(i))
@@ -545,6 +547,38 @@ export class WorldField {
     this.outdoorKey = key
     this.outdoor = tiles
     return tiles.slice()
+  }
+
+  /** A single nearby, visible object can invite experimentation. Never expose a covered solution. */
+  private curiosity(tiles: readonly FieldTile[], player: number): FieldFrame['hint'] {
+    const { trail, language: l } = this
+    if (tiles[player]?.plot?.shop) return
+    for (const [j, p] of windShrines.entries()) {
+      if (trail.mirrors[j] !== p.initial) continue
+      const tile = p.mirrors
+        .filter((n) => tiles[n]?.icon === 'reflector' && span(n, player) <= 5)
+        .sort((a, b) => span(a, player) - span(b, player))[0]
+      if (tile !== undefined) return { tile, key: 'sun-' + j, text: message(l, 'field.sunNote') }
+    }
+    for (const s of this.land.sites) {
+      if (trail.opened.has(s.reward) || trail.solved(s)) continue
+      if (s.id === 'quarry') {
+        const cells = [...s.claims]
+        if (cells.some((n) => trail.flags.has(n) || trail.revealed.has(n))) continue
+        const tile = cells.find((n) => tiles[n]?.kind === 'closed' && span(n, player) <= 4)
+        if (tile !== undefined) return { tile, key: s.id, text: message(l, 'field.mineHint') }
+      } else {
+        if (s.id === 'lights' ? trail.lights !== 25 : trail.winches !== 0) continue
+        const tile = s.stations.find((n) => tiles[n]?.kind === 'open' && span(n, player) <= 4)
+        if (tile !== undefined)
+          return {
+            tile,
+            key: s.id,
+            text: s.id === 'lights' ? message(l, 'field.lightHint') : message(l, 'field.ferryHint'),
+          }
+      }
+    }
+    return
   }
 
   /** Overlay every remembered board and only the public side of each face-down stone. */
@@ -786,7 +820,9 @@ export class WorldField {
     const player = trail.position !== null && tiles[trail.position] ? trail.position : this.base
     const lesson =
       local.lesson === null || trail.position !== null ? null : this.global(local.lesson)
+    const hint = lesson === null ? this.curiosity(tiles, player) : undefined
     this.frame = {
+      ...(hint ? { hint } : {}),
       id: 'world',
       region: atlasRegionForScene(scene.id),
       width,

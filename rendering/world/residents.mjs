@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { terrainHeight } from '../valley.mjs'
 import { index, chunk } from './terrain.mjs'
-import { companion } from './companion.mjs'
+import { walkingActor } from '../cast.mjs'
 
 /** The pauses in a round trip line up so neighbors meet each other at lunch. */
 const rounds = [
@@ -18,10 +18,10 @@ const rounds = [
 
 /** Attach work props once to a resident, never to a global update loop. */
 function resident(activity, coat) {
-  const actor = companion(coat)
+  const actor = walkingActor(activity, coat)
   const hand = actor.limbs[1].arm
   const item = new T.Group()
-  item.position.set(0, -0.25, 0.034)
+  item.position.set(0.02, -0.13, 0.344)
   hand.add(item)
   const wood = new T.MeshStandardMaterial({ color: '#6e412f' })
   const amber = new T.MeshStandardMaterial({ color: '#f2b74c' })
@@ -72,7 +72,7 @@ export class Residents {
         s.view.world.interior ||
         s.view.world.hunt ||
         s.portrait ||
-        Math.hypot(x - s.hero.position.x, z - s.hero.position.z) < 0.82
+        Math.hypot(x - s.hero.position.x, z - s.hero.position.z) < 1.05
       ) {
         if (a) a.root.visible = false
         continue
@@ -99,14 +99,16 @@ export class Residents {
                 ? -Math.PI / 2
                 : 0
       const now = s.reduced ? 0 : this.time * 1000
-      a.pose((now * length) / 6, walk, !walk && activity === 'chat')
+      const beat = (now * length) / 6
+      a.pose(beat, walk ? Math.sin(beat * 0.021) : 0, walk, 0.26, s.reduced)
       a.item.visible = activity === 'mail' || (!walk && f === 1)
       const hand = a.limbs[1].arm
+      if (!walk && activity === 'chat') hand.rotation.x = -0.93 + 0.28 * Math.sin(now * 0.003)
       if (!walk && activity === 'meal') {
-        hand.rotation.x = -1.75 - 0.59 * Math.sin(now * 0.0029)
-        a.head.rotation.x = 0.14 + 0.15 * Math.sin(now * 0.0029)
+        hand.rotation.x = -0.69 - 0.29 * Math.sin(now * 0.0029)
+        a.head.rotation.x = -0.12 + 0.095 * Math.sin(now * 0.0029)
       } else if (!walk && activity === 'fish') {
-        hand.rotation.x = -1.68 + 0.08 * Math.sin(now * 0.0027)
+        hand.rotation.x = -0.47 + 0.08 * Math.sin(now * 0.0027)
       }
       a.item.quaternion.copy(hand.quaternion).invert()
     }

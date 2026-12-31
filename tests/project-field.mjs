@@ -76,7 +76,8 @@ const safe = [...terrain.covered].filter((i) => !terrain.mines.has(i))
 const [a, b] = [...terrain.covered]
 const [lamps, sluice, quarry] = terrain.sites
 trail.position = pier.door
-compare('arrival')
+const arrival = compare('arrival')
+for (const s of terrain.sites) assert.equal(arrival.tiles[s.reward].icon, 'sealed-chest')
 trail.position = pier.counters[0].service
 const walk = compare('walk')
 assert.equal(walk.world.changed.length, 0)
@@ -162,3 +163,5 @@ const shore = {
 }
 bank.project(shore, root)
 assert.deepEqual(bank.entry(shore, 14), [standing.position, bank.global(14)])
+// The actual approach stays on the visible side of the fog.
+assert.ok(bank.entry(shore, 14).every((n) => bank.terrain.world.visible[n]))

@@ -130,10 +130,7 @@ try {
     assert.equal(await read(), sent ? 'mail' : 'supper')
     await page.reload()
     await q('.field-surface canvas').first().waitFor()
-    assert.equal(
-      await q('[data-story-cell="29"][data-field-icon="resident"]').count(),
-      sent ? 0 : 1,
-    )
+    assert.equal(await q('[data-story-cell="29"][data-field-icon="toma"]').count(), sent ? 0 : 1)
     assert.equal(await read(), sent ? 'mail' : 'supper')
     assert.deepEqual(errors, [])
     await page.close()

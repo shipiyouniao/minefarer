@@ -187,11 +187,11 @@ export class Ecology {
       }
     }
   }
-  /** Discover populations by walking into the district. Offscreen replacements come from the margins. */
-  enter(known: ReadonlySet<PlaceId>, player: number, allowed: (i: number) => boolean): void {
+  /** Populate nearby habitats independently of discovery. Replacements enter from offscreen. */
+  enter(nearby: ReadonlySet<PlaceId>, player: number, allowed: (i: number) => boolean): void {
     this.releaseDistant(player)
     for (const s of species) {
-      if (!known.has(s.area) || this.members.some((a) => a.id === s.id)) continue
+      if (!nearby.has(s.area) || this.members.some((a) => a.id === s.id)) continue
       const a: Animal = {
         ...s,
         position: -1,

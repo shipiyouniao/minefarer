@@ -235,21 +235,13 @@ dialog.angling {
   font: inherit;
   box-shadow: 0 3px 12px #1235;
   padding: 7px 15px;
-  cursor: pointer;
+  pointer-events: none;
   z-index: 5;
 }
 .sun-guide::before {
   content: '☀';
   color: #ffca66;
   margin-right: 6px;
-}
-.sun-sheet svg {
-  width: 100%;
-  border-radius: 9px;
-  background: #0b20385c;
-}
-.sun-sheet strong {
-  color: #ffde8c;
 }
 
 .variant-board-panel[data-guardian='keelcrab'] > .guardian-window {

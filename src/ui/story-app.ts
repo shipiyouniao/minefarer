@@ -6,8 +6,6 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
-import { sunlight, windShrines } from '../game/prism.js'
-import { sunGuide } from './sunlight.js'
 import { waters, hookAt } from '../game/pastimes.js'
 import { label as tradeLabel } from './trade-copy.js'
 import { workshopHere, workshop } from './workshop.js'
@@ -23,7 +21,7 @@ import { counterName, townDirectory, residence, conversation, memento } from './
 import { counterAt, buildings } from '../game/towns.js'
 import type { Counter } from '../types/town.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
-import { WorldField, siteName } from './world-field.js'
+import { WorldField } from './world-field.js'
 import { travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
 import { worldSceneName } from './world-copy.js'
@@ -972,51 +970,6 @@ export class StoryApp implements MountedGame {
       }
       stage.append(actions)
     }
-
-    if (this.world.land.cells[i]?.plot?.shop) return
-    const j = windShrines.findIndex(
-      (p) =>
-        Math.hypot(
-          (p.source % worldWidth) - (i % worldWidth),
-          Math.floor(p.source / worldWidth) - Math.floor(i / worldWidth),
-        ) < 11,
-    )
-    const dial = windShrines[j]
-    if (dial && this.world.tile(dial.source)) {
-      const button = document.createElement('button')
-      button.className = 'trail-help'
-      const done = sunlight(dial, trail.mirrors[j]!).solved
-      button.textContent =
-        message(this.language, 'field.sunSpot').split('|')[j] + ' · ' + (done ? '✓' : '?')
-      button.onclick = () => sunGuide(this.root, this.language, true)
-      stage.append(button)
-      return
-    }
-    const site = this.world.land.sites.find(
-      (s) =>
-        Math.hypot(
-          (i % worldWidth) - (s.center % worldWidth),
-          Math.floor(i / worldWidth) - Math.floor(s.center / worldWidth),
-        ) < 10,
-    )
-    if (!site) return
-    const b = document.createElement('button')
-    b.className = 'trail-help'
-    const l = this.language
-    b.textContent =
-      siteName(l, site) + ' · ' + (trail.solved(site) ? message(l, 'field.finished') : '?')
-    b.onclick = () =>
-      travelNote(
-        this.root,
-        l,
-        siteName(l, site),
-        site.id === 'lights'
-          ? message(l, 'field.lightHint')
-          : site.id === 'quarry'
-            ? message(l, 'field.mineHint')
-            : message(l, 'field.ferryHint'),
-      )
-    stage.append(b)
   }
 
   /** Announce only physical entries, after dialogue, without stealing focus or pausing movement. */
@@ -1485,6 +1438,11 @@ export class StoryApp implements MountedGame {
           this.language,
           message(this.language, 'field.receive', { count: earned }),
           memento(this.language, shop.trade),
+        )
+      else if (tile.site || tile.icon === 'reflector')
+        this.questReveal(
+          message(this.language, 'field.found'),
+          message(this.language, 'field.help'),
         )
       else this.questReveal(prize, message(this.language, 'field.help'))
     }

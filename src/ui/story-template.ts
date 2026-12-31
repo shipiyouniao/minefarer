@@ -28,7 +28,7 @@ import { icon } from '../icons.js'
 import type { ChordIssue, StoryViewState } from '../types/story.js'
 import { campLabel } from './camp-copy.js'
 import { campTemplate } from './camp-template.js'
-import { spriteImage } from './dungeon-sprites.js'
+import { spriteImage, coinImage } from './dungeon-sprites.js'
 import { routeHref } from './navigation.js'
 import { escapeHtml } from './presentation.js'
 import { professionSprite } from './profession-presentation.js'
@@ -124,11 +124,11 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
   ) {
     label = signalCopy(language).nia
     content = niaImage()
-    fieldIcon = 'resident'
+    fieldIcon = 'nia'
   } else if (!run && camp.id === 'camp' && index === TOMA_CAMP_CELL && tomaAtCamp(state.progress)) {
     label = message(language, 'rail.toma')
     content = tomaImage()
-    fieldIcon = 'resident'
+    fieldIcon = 'toma'
   } else if (
     run?.board.scene.id === 'quarry-yard' &&
     index === RESCUE_GATE &&
@@ -285,7 +285,7 @@ function sceneDock(state: StoryViewState): string {
   const language = state.language
   const run = state.run
 
-  return `<footer class="story-dock"><div class="story-dock-inner">${run ? `<div class="story-modes" role="group" aria-label="${message(language, 'story.explore')}"><button data-story-action="explore" aria-pressed="${!state.flagMode}">${icon('pointer')}${message(language, 'story.explore')}</button><button data-story-action="flag" aria-pressed="${state.flagMode}">${icon('flag')}${message(language, 'story.flag')}</button></div>${run.phase === 'fallen' ? `<button class="story-primary" data-story-action="retry">${message(language, 'story.retry')}</button>` : ''}` : ''}${campaignEntries(state)}<button data-story-action="map" class="${state.progress.mapOwned ? '' : 'is-unavailable'}">${icon('globe')}${message(language, 'story.map')}${state.progress.mapOwned ? '' : ' · —'}</button><div class="story-resources"><span class="story-vitals"><span>${message(language, 'story.health')}</span><strong class="story-hearts" role="img" aria-label="${message(language, 'story.health')}: ${run?.health ?? state.progress.trail?.health ?? 3} / 3">${'♥'.repeat(run?.health ?? state.progress.trail?.health ?? 3)}${'♡'.repeat(3 - (run?.health ?? state.progress.trail?.health ?? 3))}</strong></span><span class="story-wallet" aria-label="${variantCopy(language).supplies}">${spriteImage('treasure')}<span>${variantCopy(language).supplies}<strong>${new Intl.NumberFormat(language).format(state.camp.supplies)}</strong></span></span></div></div></footer>`
+  return `<footer class="story-dock"><div class="story-dock-inner">${run ? `<div class="story-modes" role="group" aria-label="${message(language, 'story.explore')}"><button data-story-action="explore" aria-pressed="${!state.flagMode}">${icon('pointer')}${message(language, 'story.explore')}</button><button data-story-action="flag" aria-pressed="${state.flagMode}">${icon('flag')}${message(language, 'story.flag')}</button></div>${run.phase === 'fallen' ? `<button class="story-primary" data-story-action="retry">${message(language, 'story.retry')}</button>` : ''}` : ''}${campaignEntries(state)}<button data-story-action="map" class="${state.progress.mapOwned ? '' : 'is-unavailable'}">${icon('globe')}${message(language, 'story.map')}${state.progress.mapOwned ? '' : ' · —'}</button><div class="story-resources"><span class="story-vitals"><span>${message(language, 'story.health')}</span><strong class="story-hearts" role="img" aria-label="${message(language, 'story.health')}: ${run?.health ?? state.progress.trail?.health ?? 3} / 3">${'♥'.repeat(run?.health ?? state.progress.trail?.health ?? 3)}${'♡'.repeat(3 - (run?.health ?? state.progress.trail?.health ?? 3))}</strong></span><span class="story-wallet" aria-label="${variantCopy(language).supplies}">${coinImage()}<span>${variantCopy(language).supplies}<strong>${new Intl.NumberFormat(language).format(state.camp.supplies)}</strong></span></span></div></div></footer>`
 }
 
 /** Explain only what follows from the number and the player's own flags. */

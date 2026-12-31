@@ -191,13 +191,11 @@ export interface MessageCatalog {
   readonly 'field.growClues': string
   readonly 'field.chefClues': string
   readonly 'field.sunHint': string
+  readonly 'field.found': string
+  readonly 'field.sealed': string
   readonly 'field.sunNote': string
-  readonly 'field.sunFork': string
   readonly 'field.sunGift': string
-  readonly 'field.sunSupply': string
-  readonly 'field.sunWild': string
   readonly 'field.sunTurn': string
-  readonly 'field.sunSpot': string
   readonly 'field.onePlate': string
   readonly 'field.enjoyed': string
   readonly 'field.wildTitle': string
@@ -262,7 +260,6 @@ export interface MessageCatalog {
   readonly 'field.mineHint': string
   readonly 'field.ferryHint': string
   readonly 'field.prize': string
-  readonly 'field.finished': string
   readonly 'field.help': string
   readonly 'field.markers': string
   readonly 'field.on': string

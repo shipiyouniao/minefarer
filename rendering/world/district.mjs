@@ -1,3 +1,4 @@
+import { placeActor } from '../cast.mjs'
 import { lanternTree, greatWheel } from './monuments.mjs'
 import * as T from 'three'
 import { block, cube, timber, leaf, diamond, glass } from '../valley.mjs'
@@ -291,65 +292,19 @@ export function district(batch, t, open) {
       box(trim, 0, 0.515, 0.6, length, 0.055, 0.045)
       box(apron, 0, 0.39, 0.625, 0.54, 0.5, 0.049)
       piece(diamond, gold, 0, 0.43, 0.66, 0.22, 0.28, 0.055)
-      piece(leaf, apron, 0, 0.57, -0.107, 0.69, 0.99, 0.69)
-      piece(ball, cream, 0, 0.76, 0.031, 0.52, 0.43, 0.33)
-      for (const k of [-1, 1]) {
-        piece(ball, apron, k * 0.285, 0.68, 0.055, 0.22, 0.33, 0.22)
-        piece(ball, '#ffca91', k * 0.25, 0.77, 0.24, 0.213, 0.166, 0.23)
-      }
-      const hair =
-        desk.trade === 'fisher'
-          ? '#e4ded1'
-          : temple
-            ? '#faf4de'
-            : forge
-              ? '#432d21'
-              : guild
-                ? '#753b27'
-                : reed
-                  ? '#1e384b'
-                  : '#663d28'
-      piece(ball, forge ? '#d28a5a' : '#ffd3a2', 0, 1.11, 0, 0.685, 0.692, 0.671)
-      piece(ball, hair, 0, 1.27, -0.031, 0.74, 0.47, 0.73)
-      for (const k of [-1, 1]) {
-        piece(ball, ink, k * 0.124, 1.104, 0.316, 0.069, 0.109, 0.053)
-        piece(ball, hair, k * 0.307, 1.202, -0.002, 0.136, temple ? 0.69 : 0.31, 0.39)
-      }
-      if (desk.trade === 'fisher') {
-        piece(ball, hair, 0, 1.52, -0.19, 0.38, 0.39, 0.36)
-        piece(bevel, apron, 0, 1.38, 0, 0.69, 0.07, 0.7)
-        for (const k of [-1, 1]) piece(circle, oak, 0.127 * k, 1.091, 0.346, 0.236, 0.217, 0.19)
-        box(wood, 0, 1.107, 0.353, 0.068, 0.024, 0.015)
-      } else if (desk.trade === 'boatshop') {
-        piece(bevel, '#c34b27', 0, 1.417, 0, 0.773, 0.182, 0.762)
-        piece(bevel, gold, 0, 1.349, 0, 0.793, 0.04, 0.792)
-        for (const k of [-1, 1])
-          piece(
-            diamond,
-            '#cf6339',
-            0.371,
-            1.29 + k * 0.101,
-            -0.097,
-            0.13,
-            0.34,
-            0.14,
-            0,
-            0,
-            k * 0.68,
-          )
-      } else if (temple) {
-        piece(leaf, cream, 0, 1.56, 0, 0.76, 0.876, 0.706)
-        piece(diamond, gold, 0, 1.49, 0.239, 0.196, 0.3, 0.082)
-      } else if (forge) {
-        piece(ball, hair, 0, 0.885, 0.225, 0.52, 0.45, 0.24)
-        piece(bevel, '#d65c36', 0, 1.316, 0, 0.793, 0.115, 0.783)
-        for (const k of [-1, 1]) piece(ball, '#79b5d0', k * 0.16, 1.37, 0.35, 0.218, 0.181, 0.113)
-      } else if (inn || (market && a === 1)) piece(ball, hair, 0, 1.52, -0.15, 0.421, 0.416, 0.401)
-      else {
-        piece(bevel, apron, 0, 1.442, 0, 0.827, 0.233, 0.827)
-        piece(bevel, gold, 0, 1.349, 0, 0.845, 0.048, 0.845)
-        if (guild) piece(diamond, cream, 0.19, 1.65, 0.139, 0.153, 0.555, 0.13, 0, 0, -0.42)
-      }
+      const role = market
+        ? ['forge', 'clockshop', 'professions', 'post'][shop.counters.indexOf(desk)]
+        : desk.trade
+      placeActor(
+        add,
+        role,
+        x - 0.22 * forward,
+        y + upper + 0.06,
+        z - 0.22 * right,
+        angle,
+        apron,
+        'counter',
+      )
       if (shop.trade === 'clockshop') {
         piece(circle, gold, 0.86, 1.21, 0.53, 1.03, 1.03, 0.8)
         box(gold, 0.86, 1.37, 0.52, 0.045, 0.34, 0.04)
