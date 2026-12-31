@@ -205,7 +205,11 @@ export function fightWild(
       field.fighting({
         ...terrain,
         player: b.player,
-        world: { ...terrain.world!, changed: [...b.ground, b.enemy].map((i) => terrain.tiles[i]!) },
+        world: {
+          ...terrain.world!,
+          animals: world.present(),
+          changed: [...b.ground, b.enemy].map((i) => terrain.tiles[i]!),
+        },
       })
     }
     dlg.close()
@@ -407,8 +411,8 @@ export function fightWild(
         void act(i, alt || flags)
       })
     } else dlg.showModal()
+    if (c.opening || c.route.length > 1) session.settleFight(b)
     if (c.opening) {
-      session.settleFight(b)
       sounds.play(b.hp ? 'confirm' : 'win')
     }
     display()

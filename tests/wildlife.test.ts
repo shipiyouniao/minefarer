@@ -163,7 +163,9 @@ test('interception, line preview, strikes and movement use real map indices', ()
   )
   assert.equal(b.enemy, d.position + 1)
   assert.equal(b.player, d.position + 2)
-  assert.equal(b.plan(d.position), 'approach')
+  assert.equal(b.population.at(d.position), undefined)
+  assert.equal(b.population.at(b.enemy)?.id, d.id)
+  assert.ok(b.free(d.position))
   assert.ok(b.act(b.enemy))
   assert.equal(b.plan(b.enemy), 'spent')
   assert.ok(!b.ground.has(d.position - width))
@@ -348,6 +350,33 @@ test('taking time on the first board still leaves the guide a way past the fox',
     () => false,
   )
   assert.ok(fox.rest < 2)
+})
+test('a pursuing fox keeps the landing tile through escape and reload then walks home', () => {
+  const trail = new Trail(land)
+  const fox = animalAt(55, index(90, 120))
+  trail.position = index(90, 122)
+  const source = flock(fox)
+  const c = pursue(fox, trail.position, 4, (n) => trail.safe(n))!
+  const end = c.route.at(-1)!
+  assert.notEqual(end, fox.position)
+  const fight = new Skirmish(c, character({ completed: [] }), trail, () => true, source)
+  const escape = fight.retreat().at(-1)!
+  assert.ok(fight.act(escape) && fight.escaped)
+  assert.equal(source.at(end)?.id, 55)
+  const pop = new Ecology(land, source.save())
+  const animal = pop.at(end)!
+  assert.equal(animal.id, 55)
+  assert.ok(!pop.range(fox.area).has(end))
+  for (let i = 0; i < 6 && !pop.range(fox.area).has(animal.position); i++) {
+    const old = animal.position
+    pop.tick(
+      fight.player,
+      (n) => trail.safe(n),
+      () => true,
+    )
+    assert.ok(i < 2 ? animal.position === end : steps(old).includes(animal.position))
+  }
+  assert.ok(pop.range(fox.area).has(animal.position))
 })
 test('a distant escape click saves exactly the last animated square within budget', () => {
   const trail = new Trail(land)

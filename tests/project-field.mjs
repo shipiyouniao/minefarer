@@ -132,3 +132,17 @@ progress.world = {
 const unlocked = compare('haul track opened from another tab')
 assert.ok(unlocked.world.chartRevision > locked.world.chartRevision)
 console.log(passes + ' terrain projections matched fresh world geometry, markers and discovery')
+
+// The fox is already on the trail before the player has discovered it. Clouds hide its marker.
+const first = new WorldField()
+const run = createStoryRun(0)
+const opening = { ...state, progress: EMPTY_STORY, run, player: run.player, board: run.board }
+const start = first.project(opening, root)
+assert.ok(first.wildlife.members.some((a) => a.area === 'trail' && a.hp))
+assert.ok(start.world.animals.every((a) => start.world.visible[a.position]))
+assert.ok(
+  first.wildlife.members.some(
+    (a) =>
+      a.hp && !start.world.visible[a.position] && !start.world.animals.some((d) => d.id === a.id),
+  ),
+)

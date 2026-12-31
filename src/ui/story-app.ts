@@ -739,7 +739,6 @@ export class StoryApp implements MountedGame {
       this.recollection ||
       this.performance.busy ||
       this.root.querySelector('dialog[open]') ||
-      this.world.terrain.world?.region === 'awakening' ||
       !this.world.terrain.world ||
       !this.world.wildlife.members.length
     )
@@ -752,6 +751,7 @@ export class StoryApp implements MountedGame {
     // Checkpoint idle roaming less often to avoid re-decoding a full campaign on every step.
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())
     this.refreshTracks()
+    if (this.session.run?.floor === 0 && !this.session.run.practicedReveal) return
     const contact = this.world.hunt(0)
     if (contact) this.beginFight(contact)
   }
@@ -791,9 +791,7 @@ export class StoryApp implements MountedGame {
   private refreshTracks(): void {
     const stage = this.root.querySelector<HTMLElement>('.story-stage')
     if (!stage) return
-    const animals = this.world.terrain.world!.animals.filter(
-      (a) => a.area === this.world.terrain.world!.region,
-    )
+    const animals = this.world.terrain.world!.animals
     for (const old of stage.querySelectorAll<HTMLElement>('.wild-track'))
       if (!animals.some((a) => String(a.id) === old.dataset['animal'])) old.remove()
     for (const a of animals) {

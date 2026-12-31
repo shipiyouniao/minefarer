@@ -287,7 +287,11 @@ export class WorldField {
     const f = this.frame!
     const world = f.world!
     const pop = this.wildlife
-    pop.tick(f.player, (n) => this.available(n), inView)
+    pop.tick(
+      f.player,
+      (n) => !this.gates.has(n) && span(f.player, n) <= 32 && this.trail.safe(n),
+      inView,
+    )
     this.trail.wildlife = pop.save()
     const animals = this.present()
     this.frame = { ...f, world: { ...world, animals, changed: [] } }
@@ -313,10 +317,9 @@ export class WorldField {
   }
 
   /** Exclude unseen individuals and show an immutable snapshot to the view. */
-  private present(): Animal[] {
-    if (this.active.id === 'awakening') return []
+  present(): Animal[] {
     return this.wildlife.members
-      .filter((a) => a.hp && this.seen.has(a.area) && this.available(a.position))
+      .filter((a) => a.hp && this.available(a.position))
       .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
   }
   /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
@@ -708,9 +711,12 @@ export class WorldField {
         goal: i,
       })
     }
-    this.population ??= new Ecology(this.land, trail.wildlife)
-    if (scene.id !== 'awakening')
-      this.population.enter(this.seen, trail.position ?? this.base, (i) => this.available(i))
+    this.population ??= new Ecology(this.land, trail.wildlife, trail.revealed)
+    // Populate nearby habitats before the fog lifts. Rendering and combat still require visibility.
+    const footing = trail.position ?? this.base
+    const nearby = new Set<PlaceId>()
+    for (const [area, center] of this.centers) if (span(center, footing) <= 48) nearby.add(area)
+    this.population.enter(nearby, footing, (i) => !this.gates.has(i))
     trail.wildlife = this.population.save()
     const animals = this.present()
     const targets = bearings(state, this.land, this.open)
