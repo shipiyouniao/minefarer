@@ -219,7 +219,16 @@ export class Residents {
       }
       const now = s.reduced ? 0 : this.time * 1000
       const beat = (now * length) / 6
-      a.pose(beat, walk ? Math.sin(beat * 0.021) : 0, walk, 0.26, s.reduced)
+      const cue = speaking && s.dramaticCue
+      a.pose(
+        cue ? clock : beat,
+        walk ? Math.sin(beat * 0.021) : 0,
+        walk,
+        0.26,
+        s.reduced,
+        false,
+        cue ? { ...cue, cast: activity } : null,
+      )
       a.item.visible = activity === 'mail' || (!walk && f === 1)
       const hand = a.limbs[1].arm
       if (activity === 'watch' && !speaking) {
@@ -242,11 +251,12 @@ export class Residents {
           a.head.rotation.x += thrust * 0.15
         }
       }
-      if (!walk && activity === 'chat') hand.rotation.x = -0.93 + 0.28 * Math.sin(now * 0.003)
-      if (!walk && activity === 'meal') {
+      if (!speaking && !walk && activity === 'chat')
+        hand.rotation.x = -0.93 + 0.28 * Math.sin(now * 0.003)
+      if (!speaking && !walk && activity === 'meal') {
         hand.rotation.x = -0.69 - 0.29 * Math.sin(now * 0.0029)
         a.head.rotation.x = -0.12 + 0.095 * Math.sin(now * 0.0029)
-      } else if (!walk && activity === 'fish') {
+      } else if (!speaking && !walk && activity === 'fish') {
         hand.rotation.x = -0.47 + 0.08 * Math.sin(now * 0.0027)
       }
       a.item.quaternion.copy(hand.quaternion).invert()

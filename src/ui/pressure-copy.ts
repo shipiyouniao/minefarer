@@ -20,5 +20,10 @@ export function pressureLines(language: Language, scene: CampaignSceneId): reado
         : scene === 'pressure-boat'
           ? [message(language, 'pressure.boat-1'), message(language, 'pressure.boat-2')]
           : [message(language, 'pressure.end-1'), message(language, 'pressure.end-2')]
-  return lines.map((text, index) => ({ speaker: index === 0 ? 'nia' : 'player', text }))
+  return lines.map((text, index) => ({
+    speaker: index === 0 ? 'nia' : 'player',
+    text,
+    gesture:
+      scene === 'pressure-basin' ? (index ? 'raise' : 'startle') : index ? 'inspect' : 'point',
+  }))
 }

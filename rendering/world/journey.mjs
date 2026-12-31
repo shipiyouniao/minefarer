@@ -66,10 +66,11 @@ export class Journey extends WorldView {
     if (
       !this.motion &&
       (this.first ||
-        Math.hypot(this.hero.position.x - player.x, this.hero.position.z - player.z) > 4)
+        (this.autoFollow &&
+          Math.hypot(this.hero.position.x - player.x, this.hero.position.z - player.z) > 4))
     ) {
       this.focus.set(player.x, player.rise ?? 0, player.z)
-      this.follow = true
+      this.follow = this.autoFollow ?? true
     }
     if (this.first && (world.region === 'camp' || world.region === 'reed-camp')) {
       this.offset = world.interior !== null ? 0.42 : 0.69
@@ -202,7 +203,7 @@ export class Journey extends WorldView {
       elapsed: 0,
       duration: arrival.at(-1),
     }
-    this.follow = true
+    this.follow = this.autoFollow ?? true
     this.dirty = true
   }
 }

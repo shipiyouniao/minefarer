@@ -78,6 +78,27 @@ export const jaMessages: MessageCatalog = {
   'field.mouse': '左ドラッグ',
   'field.pan': '移動',
   'field.rotate': '回転',
+  'story.sixLegs': '三回数えたけど六本だよ。',
+  'story.lamp': '灯りに透かしてみて、裏にあと二本あるよ。',
+  'story.island': '目玉焼き島を描いたのは君なの？',
+  'story.invite': '南の灯りの下に来て、切り抜きを見せるから。',
+  'story.askHome': 'その人たちなら帰り道を知ってるかな？',
+  'story.lookFor': 'ニアが異郷の人の記録を調べに見張り塔へ行ったきり帰ってこないの。',
+  'story.knife': 'ルミ、地図を押さえてた小刀を返すよ。',
+  'story.sawOne': 'でも草の上に「１」って書いてあるよ。',
+  'story.seeIt': '見えるの？',
+  'story.fox': '森の中の助けを呼ぶ声は音盗り狐のまねだよ。',
+  'story.address': 'でもニアの家は船だから一日に三回も桟橋が変わるよ。',
+  'story.twice': '無事なら二回光らせる約束なのに。',
+  'story.ink': 'しまった、野営地に戻る道がにじんでる。',
+  'story.giftMap': 'この地図を持っていって。',
+  'finale.savings': 'はい、二人で葦辺まで行けるよ。',
+  'finale.shoes': '二年も店先で眺めてたあの長靴を買ってよ。',
+  'finale.stay': '最後のけが人が橋を渡るまで私は残るよ。',
+  'convoy.net': '網で拾える浮き機雷は一度に一つだけだよ。',
+  'convoy.wind': 'じゃあ外回りで船弩の弦を巻くよ。',
+  'convoy.fire': '金色の水面を通れば当たるよ！',
+  'field.cameraFollow': '移動中にカメラを追従させる',
   'field.north': '北を上に固定',
   'field.heading': '視点に追従',
   'field.mini': 'ミニマップ',
@@ -189,8 +210,7 @@ export const jaMessages: MessageCatalog = {
   'field.beastHeron': '葦の間の白い棒は、誰かが忘れた釣り竿かと思った。その棒がまばたきをした。',
   'field.patternHeron': '狙った相手の二マス先までくちばしを突き出す。外すと隙ができる。',
   'field.paring': 'ルミの小刀',
-  'field.bladeGift':
-    'この小刀もあげる。さやはベルトに通してね。初めて町を出た日に荷馬車に忘れて、ずいぶん追いかけたんだ。',
+  'field.bladeGift': 'あげるよ、鍵でキツネと戦う気？',
   'field.unarmed': '武器を持っていない',
   'field.retreatLine': 'ルミ「こっち、走って！」',
   'field.entryBonus': '初登録で経験値 +{n} · 4 種ごとに防御 +1',
@@ -354,9 +374,9 @@ export const jaMessages: MessageCatalog = {
   'field.music': 'BGM',
   'field.effects': '効果音',
   'field.top': '真上から見る',
-  'field.follow': '追従',
+  'field.follow': '主人公を中央に',
   'field.resume': '探索に戻る',
-  'field.hint': 'ホイールでズーム、WASD でカメラ移動。F で追従、V で俯瞰に切り替えます。',
+  'field.hint': 'ホイールでズーム、WASD でカメラ移動。F で主人公を中央に、V で俯瞰に切り替えます。',
   'field.touch':
     '一本指で回転、二本指で移動やズーム。マスを長押しすると旗を立てたり、周囲をまとめて開いたりできます。',
   'field.unavailable': '3D 表示を利用できないため、平面の盤面に切り替えました。',
@@ -859,7 +879,7 @@ export const jaMessages: MessageCatalog = {
   'story.lesson-open-touch': '光る「1」を長押しして、旗のない隣接マスを開こう。',
   'story.lesson-travel': '前方の道を開き、右の出口を押して進もう。',
   'story.haul-load': '先に無傷の軸を台車へ載せよう。',
-  'story.go-together': 'じゃあ、迎えに行こう。懸賞金がもらえたら、山分けね。',
+  'story.go-together': '迎えに行くよ、懸賞金は山分けだね。',
   'story.lift-answer': '一回、二回。ニアだ！　こっちに気づいたんだね。つかまって、行くよ！',
   'story.brake': '荷積みブレーキ',
   'story.winch': '運搬巻き上げ機',
@@ -938,15 +958,13 @@ export const jaMessages: MessageCatalog = {
   'story.world-road': '灯りの森 · 下見',
   'story.road-task': '望楼への旧道',
   'story.road-detail': '望楼の昇降台へ行き、止まった原因を調べる。報酬：金貨20。',
-  'story.north-start-1':
-    'ニアが灯りを試すときは、いつも二回光るの。昨夜はずっとこっちから合図してたのに、返事は一回きり。',
-  'story.north-start-2': '灯り、持つよ。見張り塔へは、あの昇降台で行くの？',
+  'story.north-start-1': '昨夜は見張り塔に二回合図したのにニアの返事は一度きり。',
+  'story.north-start-2': '急ごう。',
   'story.north-found-1': '待って、下に何かある。軸が真っ二つだ。折れたところ、まだぴかぴかだよ。',
   'story.north-found-2':
     'これじゃ下りられないよね。採石場の機械も同じ軸を使ってたよ。ほら、荷車の跡。',
-  'story.north-report-1': '折れた軸、持ってきたよ。ほら、合わせたらぴったりだ。',
-  'story.north-report-2':
-    'ちょっと、地図で包んできたの？　私、布を探してくる。工房で足りないものを見ておいで。',
+  'story.north-report-1': 'この軸で合ってる？',
+  'story.north-report-2': '私の地図で包んだの？',
   'story.atlas-watchtower': '古い見張り塔',
   'story.atlas-uncharted': 'この地域はまだ測量されていない。',
   'story.atlas-zoom': '地図の倍率',
@@ -997,8 +1015,7 @@ export const jaMessages: MessageCatalog = {
   'story.quarry-lead': '轍をたどれば採石場だよ。あそこは庭みたいなもの。足元の数字はお願いね。',
   'story.spindle-found': 'うっ、思ったより重い。そっち持って。いっせーの……って、まだだってば！',
   'story.lift-fixed': 'ここ支えて……よし！　しっ、上で鈴が鳴ってない？',
-  'story.tower-arrival':
-    '「住所未登録の者は塔を出てはならない」って……困ったな。ニアの家は船だよ。前なんて「桟橋の左から二隻目」って書いてたもん。',
+  'story.tower-arrival': '住所の登録がないと塔を出られないって。',
   'campaign.lesson-move': '先に光る開放済みマスへ移動し、それからスキルを使おう。',
   'campaign.lesson-title': 'ステージ練習・{step}/4',
   'campaign.lesson-enter':
@@ -1030,46 +1047,35 @@ export const jaMessages: MessageCatalog = {
   'story.open-eyes': '目を開ける',
   'story.dialogue-next': '続ける',
   'story.dialogue-read': '全文を表示',
-  'story.where-am-i':
-    '今、船長って呼んだ？　鍵につけてた金の歯が、粉々だ。草むらに「1」が光ってる……。',
-  'story.other-world':
-    'さっきまで麺屋の裏にいたんだ。姉ちゃんが中で帳簿をつけてて、雨も降ってなかったのに……ここは？',
+  'story.where-am-i': '今、船長って呼んだのは誰？',
+  'story.other-world': 'うちの麺屋の裏にいつから森があるの？',
   'story.found-bag':
     '留め金に「ニア」って彫ってある。包帯は乾いてるけど……この目覚まし、ぜんまいがないよ。',
   'story.keep-bag':
     'あの子、寝るときもそれを枕元に置いてるのに。行嚢まで忘れるなんて、よほど急いでたんだね。持ってってくれる？',
-  'story.home-question':
-    '裏の麺の値段までうちのだ。ルミ、騎士団が懸賞金まで出して絵の主を捜してるんだろ？　帰り道も知ってるかな。',
-  'story.thanks':
-    '裏側だよ。灯りに透かして……あれ？　これ、目玉焼き島だ！　子供の頃に描いた地図が、どうしてここに？',
+  'story.home-question': '姉ちゃんが二度も値段を書き直した跡まである。',
+  'story.thanks': '八本、描いたときに数えたから。',
   'story.prologue': '序章 · 霧の中の灯',
   'story.camp': '灯の宿営地',
   'story.guide': 'ルミ',
   'story.awakening': '見知らぬ木立',
   'story.trail': '古い小道',
   'story.approach': '木々の向こうの灯',
-  'story.wake-line':
-    '金の粉？　竜の歯かな……動かないで！　足元に魔結があるよ。踏むと爆発する。その「1」、指さしてみて。',
+  'story.wake-line': '動かないで、足元に魔結があるよ。',
   'story.read-task': '光る数字を選んで、周囲8マスを調べよう。',
-  'story.flag-line':
-    '探り針も一度鳴った。「1」は周りの八マスに魔結が一つ。まだ見えないのは一マスだけだね。そこに旗を立てよう。',
+  'story.flag-line': 'その「１」は周りの八マスに魔結が一つってこと？',
   'story.flag-task': 'そのマスに旗を。右クリック・長押し、または下の「旗」を選んでタップ。',
-  'story.open-line': '旗の左の「1」を見て。魔結はもう見つけたね。残りはまとめて開けられるよ。',
+  'story.open-line': '左の「１」もさっき旗を立てた魔結のことだね。',
   'story.open-task': '「探索」を選び、光る安全なマスを開こう。',
-  'story.travel-line':
-    '私、案内人のルミ。足元が見える所を歩いてね。森で何かに追われたら、私について走って！',
+  'story.travel-line': '私はルミ、私の足跡をたどって。',
   'story.travel-task': '開いたマスを選ぶと歩く。灯のもとに着いたら先へ進もう。',
-  'story.trail-line':
-    '灯宿りの森だよ。ずぶ濡れじゃない。野営地で火に当たろう。前の空き地を開いてみて。何もない所は一気に見渡せるよ。',
+  'story.trail-line': 'ここは灯宿りの森、うちの爺ちゃんよりずっと昔からあるよ。',
   'story.trail-task': '空き地を開いて灯へ進もう。落とし物の鞄は寄り道で回収できる。',
-  'story.approach-line':
-    '灯り、見えた？　あそこが野営地。ニアが先に戻ってたら、また火のそばの丸椅子を取られちゃうな。',
+  'story.approach-line': '野営地の灯りが見える？',
   'story.approach-task': '安全な道を探して野営地の灯へ。旗は目印。魔結は消えない。',
-  'story.arrival-line':
-    'はい、熱いスープ。子供たちが器の下の地図を見たいって。カニの足が二本足りないんだってさ。食べたら南の灯りに来てね。',
+  'story.arrival-line': '地図のカニの脚、何本に見える？',
   'story.camp-task': '南の灯へ歩き、ルミと話そう。',
-  'story.guide-line':
-    'どうだろう。ニアが見張り塔に異郷の人の記録を調べに行ったの。日暮れには帰るって、もうスープを温めるのも三度目。はい、こっちは私が描いた地図。',
+  'story.guide-line': '騎士団がこの絵の作者に懸賞金をかけてるんだ。',
   'story.camp-ready': '工房で準備を整えたら、ルミと北の道へ。',
   'story.road-line': 'あっ、そっちじゃないよ。先に南の灯りまで来て。地図はまだ私が持ってるから。',
   'story.continue': '先へ進む',
@@ -2406,10 +2412,8 @@ export const jaMessages: MessageCatalog = {
     'あの子に「船長」って呼ばれたんでしょ。じゃあ、目玉焼き島に描いてあるこの小屋、あんたの家？',
   'finale.chapter-camp-3':
     'うん、海賊の船長の家。……ルミ、ごめん。子どもの頃、あの子を喜ばせたくて。島ごと作り話なんだ。',
-  'finale.chapter-camp-4':
-    '……八つの頃から旅費を貯めてたんだよ。二年前に聞いてたら、あのブーツ買ったのに。ほら、二人で葦辺までの馬車代にして。私はけが人が橋を渡るまで待つよ。',
-  'finale.chapter-camp-5':
-    'じゃあ、今度ブーツ買うよ。……しっ。時計台はもう鳴り終わったよね。今、北の山でもう一つ聞こえなかった？',
+  'finale.chapter-camp-4': '八つの頃からあの島に行くお金を貯めてたのに。',
+  'finale.chapter-camp-5': 'ルミ、お金は必ず返すよ。',
   'rail.title': '寄り道 · 旧坑道のノック',
   'rail.task': '旧坑道の救出',
   'rail.task-detail':

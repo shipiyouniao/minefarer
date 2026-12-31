@@ -77,6 +77,15 @@ try {
     await page.locator('[data-story-speaker="lumi"]').getAttribute('data-active'),
     'true',
   )
+  for (const [cast, gesture] of [
+    ['player', 'inspect'],
+    ['lumi', 'startle'],
+  ]) {
+    await next.click()
+    await complete(page)
+    assert.equal(await dialogue.getAttribute('data-cast'), cast)
+    assert.equal(await dialogue.getAttribute('data-gesture'), gesture)
+  }
   await next.click()
   await dialogue.waitFor({ state: 'detached' })
   assert.deepEqual((await save(page)).story.quests.accepted, ['reach-camp'])

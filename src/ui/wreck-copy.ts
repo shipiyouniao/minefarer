@@ -26,8 +26,9 @@ export function wreckLines(language: Language, scene: CampaignSceneId): readonly
                   ? [
                       message(language, 'keelcrab.scene'),
                       message(language, 'keelcrab.entry'),
-                      message(language, 'keelcrab.known'),
-                      message(language, 'keelcrab.charge-guide'),
+                      message(language, 'convoy.net'),
+                      message(language, 'convoy.wind'),
+                      message(language, 'convoy.fire'),
                     ]
                   : [
                       message(language, 'keelcrab.end-1'),
@@ -35,5 +36,18 @@ export function wreckLines(language: Language, scene: CampaignSceneId): readonly
                       message(language, 'convoy.ending'),
                       message(language, 'field.boatNews'),
                     ]
-  return lines.map((text, i) => ({ speaker: i === 1 ? 'player' : 'nia', text }))
+  return lines.map((text, i) => ({
+    speaker: i === 1 || (scene === 'wreck-crab' && i === 3) ? 'player' : 'nia',
+    text,
+    gesture:
+      scene === 'wreck-rumor'
+        ? 'listen'
+        : scene === 'wreck-crab'
+          ? i === 0
+            ? 'startle'
+            : 'brace'
+          : i === 1
+            ? 'inspect'
+            : 'point',
+  }))
 }

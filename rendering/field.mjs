@@ -112,6 +112,7 @@ export function createField(hooks, initial) {
   let cue = null
   const cues = new MutationObserver(() => {
     const line = element.closest('#app')?.querySelector('dialog.dialogue-bar[open]')
+    if (!cue && !line) return
     if (
       line === cue &&
       line &&
@@ -151,6 +152,7 @@ export function createField(hooks, initial) {
   }
   const points = new Map()
   const events = new AbortController()
+  let firstDraw = true
   let settings,
     drag,
     pinch,
@@ -441,6 +443,10 @@ export function createField(hooks, initial) {
       return scene.follow
     },
     configure(options) {
+      if (scene.autoFollow !== options.cameraFollow) {
+        scene.autoFollow = options.cameraFollow
+        scene.follow = scene.autoFollow && (!scene.top || !!scene.view?.world)
+      }
       settings = options
       scene.fps = options.fps
       scene.textScale = options.fontSize / 100
@@ -454,6 +460,7 @@ export function createField(hooks, initial) {
         cue = null
         scene.dramaticCue = null
       }
+      const newLesson = scene.view?.lesson !== frame.lesson
       const same = scene.view?.id === frame.id
       if (!same || !frame.tiles[keyboard]) keyboard = null
       area = []
@@ -468,7 +475,14 @@ export function createField(hooks, initial) {
       scene.resize()
       if (!frame.hint && !frame.world?.hunt) currentHint = null
       scene.draw(frame, same)
-      if (!moving && same && scene.follow && frame.lesson !== null && scene.w < 700)
+      // Center a new teaching target once on phones, even with movement tracking disabled.
+      if (
+        !moving &&
+        (newLesson || scene.follow || !same || firstDraw) &&
+        frame.lesson != null &&
+        scene.w < 700 &&
+        !frame.convoy
+      )
         scene.focus.copy(scene.followCenter())
       if (!same && !frame.world) {
         scene.pitch = 55
@@ -481,6 +495,7 @@ export function createField(hooks, initial) {
           scene.overview()
         }
       }
+      firstDraw = false
       hover(null)
     },
     stopWalk() {
@@ -545,8 +560,10 @@ export function createField(hooks, initial) {
       scene.combat?.show(state)
     },
     face(action) {
-      if (action === 'follow') scene.track()
-      else if (action === 'top') scene.overview()
+      if (action === 'follow') {
+        if (scene.view.world) scene.lookAtPlayer()
+        else scene.track()
+      } else if (action === 'top') scene.overview()
       else scene.zoom(action === 'in' ? -0.18 : 0.18)
     },
     pan(key, held) {

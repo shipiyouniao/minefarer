@@ -24,68 +24,75 @@ export function finaleLines(language: Language, scene: FinaleSceneId): readonly 
   switch (scene) {
     case 'control-entry':
       return [
-        { speaker: 'nia', text: message(language, 'finale.control-entry-1') },
+        { speaker: 'nia', text: message(language, 'finale.control-entry-1'), gesture: 'point' },
         { speaker: 'player', text: message(language, 'finale.control-entry-2') },
         { speaker: 'guardian', text: message(language, 'finale.control-entry-3') },
-        { speaker: 'nia', text: message(language, 'finale.control-entry-4') },
+        { speaker: 'nia', text: message(language, 'finale.control-entry-4'), gesture: 'brace' },
       ]
     case 'control-line':
       return [
-        { speaker: 'player', text: message(language, 'finale.control-line-1') },
+        { speaker: 'player', text: message(language, 'finale.control-line-1'), gesture: 'inspect' },
         { speaker: 'nia', text: message(language, 'finale.control-line-2') },
         { speaker: 'player', text: message(language, 'finale.control-line-3') },
       ]
     case 'control-heart':
       return [
-        { speaker: 'nia', text: message(language, 'finale.control-heart-1') },
+        { speaker: 'nia', text: message(language, 'finale.control-heart-1'), gesture: 'inspect' },
         { speaker: 'guardian', text: message(language, 'finale.control-heart-2') },
         { speaker: 'player', text: message(language, 'finale.control-heart-3') },
       ]
     case 'control-restored':
       return [
-        { speaker: 'nia', text: message(language, 'finale.control-restored-1') },
+        { speaker: 'nia', text: message(language, 'finale.control-restored-1'), gesture: 'listen' },
         { speaker: 'guardian', text: message(language, 'finale.control-restored-2') },
         { speaker: 'player', text: message(language, 'finale.control-restored-3') },
-        { speaker: 'nia', text: message(language, 'finale.control-restored-4') },
+        {
+          speaker: 'nia',
+          text: message(language, 'finale.control-restored-4'),
+          gesture: 'startle',
+        },
       ]
     case 'pass-entry':
       return [
-        { speaker: 'nia', text: message(language, 'finale.pass-entry-1') },
+        { speaker: 'nia', text: message(language, 'finale.pass-entry-1'), gesture: 'point' },
         { speaker: 'player', text: message(language, 'finale.pass-entry-2') },
       ]
     case 'pass-warning':
       return [
         { speaker: 'guardian', text: message(language, 'finale.pass-warning-1') },
-        { speaker: 'player', text: message(language, 'finale.pass-warning-2') },
+        { speaker: 'player', text: message(language, 'finale.pass-warning-2'), gesture: 'startle' },
         { speaker: 'nia', text: message(language, 'finale.pass-warning-3') },
       ]
     case 'pass-guardian':
       return [
         { speaker: 'guardian', text: message(language, 'finale.pass-guardian-1') },
-        { speaker: 'player', text: message(language, 'finale.pass-guardian-2') },
+        { speaker: 'player', text: message(language, 'finale.pass-guardian-2'), gesture: 'brace' },
         { speaker: 'guardian', text: message(language, 'finale.pass-guardian-3') },
-        { speaker: 'nia', text: message(language, 'finale.pass-guardian-4') },
+        { speaker: 'nia', text: message(language, 'finale.pass-guardian-4'), gesture: 'point' },
       ]
     case 'pass-open':
       return [
-        { speaker: 'nia', text: message(language, 'finale.pass-open-1') },
+        { speaker: 'nia', text: message(language, 'finale.pass-open-1'), gesture: 'steady' },
         { speaker: 'guardian', text: message(language, 'finale.pass-open-2') },
-        { speaker: 'player', text: message(language, 'finale.pass-open-3') },
+        { speaker: 'player', text: message(language, 'finale.pass-open-3'), gesture: 'inspect' },
         { speaker: 'guardian', text: message(language, 'finale.pass-open-4') },
-        { speaker: 'nia', text: message(language, 'finale.pass-open-5') },
+        { speaker: 'nia', text: message(language, 'finale.pass-open-5'), gesture: 'startle' },
         { speaker: 'guardian', text: message(language, 'finale.pass-open-6') },
-        { speaker: 'player', text: message(language, 'finale.pass-open-7') },
+        { speaker: 'player', text: message(language, 'finale.pass-open-7'), gesture: 'raise' },
         { speaker: 'guardian', text: message(language, 'finale.pass-open-8') },
-        { speaker: 'player', text: message(language, 'finale.pass-open-9') },
-        { speaker: 'nia', text: message(language, 'finale.pass-open-10') },
+        { speaker: 'player', text: message(language, 'finale.pass-open-9'), gesture: 'sigh' },
+        { speaker: 'nia', text: message(language, 'finale.pass-open-10'), gesture: 'offer' },
       ]
     case 'chapter-camp':
       return [
-        { speaker: 'lumi', text: message(language, 'finale.chapter-camp-1') },
-        { speaker: 'nia', text: message(language, 'finale.chapter-camp-2') },
-        { speaker: 'player', text: message(language, 'finale.chapter-camp-3') },
-        { speaker: 'lumi', text: message(language, 'finale.chapter-camp-4') },
-        { speaker: 'player', text: message(language, 'finale.chapter-camp-5') },
+        { speaker: 'lumi', text: message(language, 'finale.chapter-camp-1'), gesture: 'inspect' },
+        { speaker: 'nia', text: message(language, 'finale.chapter-camp-2'), gesture: 'point' },
+        { speaker: 'player', text: message(language, 'finale.chapter-camp-3'), gesture: 'decline' },
+        { speaker: 'lumi', text: message(language, 'finale.chapter-camp-4'), gesture: 'sigh' },
+        { speaker: 'lumi', text: message(language, 'finale.savings'), gesture: 'offer' },
+        { speaker: 'player', text: message(language, 'finale.chapter-camp-5'), gesture: 'startle' },
+        { speaker: 'lumi', text: message(language, 'finale.shoes'), gesture: 'point' },
+        { speaker: 'lumi', text: message(language, 'finale.stay'), gesture: 'steady' },
       ]
   }
 }

@@ -627,7 +627,7 @@ export class Valley {
     this.hero.rotation.y = -0.08
     this.yaw = -0.5
     this.pitch = 52
-    this.follow = true
+    this.follow = this.autoFollow ?? true
     this.top = false
     this.overheadZoom = 0
     this.offset = 0
@@ -686,7 +686,7 @@ export class Valley {
       this.offset = 0
       this.overheadZoom = 0
       this.top = false
-      this.follow = true
+      this.follow = this.autoFollow ?? true
       this.hero.rotation.y = -0.08
       this.yaw = -0.5
       this.pitch = 52
@@ -1158,7 +1158,8 @@ export class Valley {
   track() {
     this.panKeys.clear()
     this.top = false
-    this.follow = true
+    this.follow = this.autoFollow ?? true
+    this.focus.copy(this.followCenter())
     this.dirty = true
   }
   overview() {

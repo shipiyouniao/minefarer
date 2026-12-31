@@ -8,10 +8,25 @@ import type { Camp } from './variants.js'
 import type { Language } from './localization.js'
 
 /** Dialogue beats are presentation only; actions still belong to the playable scene. */
+export type DialogueGesture =
+  | 'wake'
+  | 'point'
+  | 'nod'
+  | 'greet'
+  | 'offer'
+  | 'steady'
+  | 'listen'
+  | 'startle'
+  | 'inspect'
+  | 'brace'
+  | 'sigh'
+  | 'raise'
+  | 'decline'
 export interface StoryDialogueBeat {
   readonly speaker: 'player' | 'lumi'
   readonly line: string
-  readonly gesture: 'wake' | 'point' | 'nod' | 'greet' | 'offer' | 'steady'
+  readonly gesture: DialogueGesture
+  readonly prop?: 'satchel' | 'map' | 'knife'
 }
 
 /** Board reactions play after the corresponding accepted interaction. */

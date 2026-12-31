@@ -36,5 +36,9 @@ export function ferryLines(language: Language, scene: CampaignSceneId): readonly
               message(language, 'ferry.end-2'),
               message(language, 'ferry.end-3'),
             ]
-  return lines.map((text, index) => ({ speaker: index === 1 ? 'player' : 'nia', text }))
+  return lines.map((text, index) => ({
+    speaker: index === 1 ? 'player' : 'nia',
+    text,
+    gesture: scene === 'ferry-gate' && index !== 1 ? 'listen' : index === 1 ? 'inspect' : 'point',
+  }))
 }

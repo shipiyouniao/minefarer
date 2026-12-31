@@ -16,8 +16,9 @@ export function bossScript(kind: EncounterKind, language: Language): PrologueScr
       beats: [
         { speaker: 'scene', focus: 'boss', line: message(language, 'keelcrab.scene') },
         { speaker: 'player', focus: 'player', line: message(language, 'keelcrab.entry') },
-        { speaker: 'scene', focus: 'field', line: message(language, 'keelcrab.known') },
-        { speaker: 'scene', focus: 'objective', line: message(language, 'keelcrab.charge-guide') },
+        { speaker: 'scene', focus: 'field', line: message(language, 'convoy.net') },
+        { speaker: 'player', focus: 'objective', line: message(language, 'convoy.wind') },
+        { speaker: 'scene', focus: 'objective', line: message(language, 'convoy.fire') },
       ],
     }
   if (kind === 'tide')

@@ -1142,6 +1142,7 @@ export class StoryApp implements MountedGame {
       this.feedback = 'none'
       this.conversation = null
       this.render()
+      this.field.recenter()
     }, initial)
   }
 
@@ -1418,6 +1419,14 @@ export class StoryApp implements MountedGame {
           {
             speaker: person.job === 'fish' ? 'fisher' : person.job === 'mail' ? 'post' : 'loft',
             text: person.line,
+            gesture:
+              person.job === 'watch'
+                ? 'point'
+                : person.job === 'fish'
+                  ? 'raise'
+                  : person.job === 'mail'
+                    ? 'offer'
+                    : 'greet',
           },
         ],
         this.session.camp.loadout.profession,

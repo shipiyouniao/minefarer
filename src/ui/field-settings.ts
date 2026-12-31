@@ -24,6 +24,7 @@ export function readFieldSettings(): FieldSettings {
     markers: true,
     north: true,
     leftPan: true,
+    cameraFollow: false,
     effects: 70,
     music: 28,
     fps: 0,
@@ -34,7 +35,7 @@ export function readFieldSettings(): FieldSettings {
     const saved = JSON.parse(localStorage.getItem(settingsKey()) ?? 'null')
     for (const name of ['fps', 'fontSize', 'uiSize'] as const)
       if (choices[name].includes(saved?.[name])) base[name] = saved[name]
-    for (const name of ['markers', 'north', 'leftPan'] as const)
+    for (const name of ['markers', 'north', 'leftPan', 'cameraFollow'] as const)
       if (typeof saved?.[name] === 'boolean') base[name] = saved[name]
     for (const name of ['effects', 'music'] as const)
       if (Number.isInteger(saved?.[name]) && saved[name] >= 0 && saved[name] <= 100)
@@ -129,7 +130,7 @@ export class FieldPreferences {
       .join('')
     /** Use native selections so the switcher is also accessible on small touch screens. */
     const select = (
-      name: 'leftPan' | 'north' | 'markers',
+      name: 'leftPan' | 'north' | 'markers' | 'cameraFollow',
       label: string,
       yes: string,
       no: string,
@@ -145,6 +146,7 @@ export class FieldPreferences {
     const camera =
       world || this.host.classList.contains('in-dungeon')
         ? `<h3>${message(l, 'field.controls')}</h3>
+    ${select('cameraFollow', message(l, 'field.cameraFollow'), message(l, 'field.on'), message(l, 'field.off'))}
     ${select('leftPan', message(l, 'field.mouse'), message(l, 'field.pan'), message(l, 'field.rotate'))}
     ${
       world
@@ -206,6 +208,7 @@ ${this.sounds.enabled ? '' : `<button type="button" data-unmute>${t.soundOff} ·
         if (choices[control.name].includes(n)) this.save({ ...this.settings, [control.name]: n })
       } else if (
         control.name === 'leftPan' ||
+        control.name === 'cameraFollow' ||
         control.name === 'north' ||
         control.name === 'markers'
       ) {

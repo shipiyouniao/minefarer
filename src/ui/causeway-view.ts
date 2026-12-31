@@ -174,5 +174,18 @@ export function causewayLines(language: Language, scene: CampaignSceneId): reado
         : scene === 'causeway-crossing'
           ? [message(language, 'causeway.third-1'), message(language, 'causeway.third-2')]
           : [message(language, 'causeway.end-1'), message(language, 'causeway.end-2')]
-  return lines.map((text, i) => ({ speaker: i === 0 ? 'nia' : 'player', text }))
+  return lines.map((text, i) => ({
+    speaker: i === 0 ? 'nia' : 'player',
+    text,
+    gesture:
+      scene === 'causeway-lengths'
+        ? 'brace'
+        : scene === 'causeway-end'
+          ? i
+            ? 'startle'
+            : 'point'
+          : i
+            ? 'nod'
+            : 'inspect',
+  }))
 }

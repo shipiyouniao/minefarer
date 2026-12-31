@@ -15,6 +15,7 @@ export type SignalSpeaker =
 /** A compact localized exchange uses the existing chibi and voiced typewriter language. */
 export interface SignalLine {
   readonly speaker: SignalSpeaker
+  readonly gesture?: import('./story.js').DialogueGesture
   readonly text: string
 }
 

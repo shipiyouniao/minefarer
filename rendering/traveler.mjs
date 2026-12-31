@@ -350,7 +350,25 @@ export function traveler(role = 'player', color = '#3355d9') {
       const lift = Math.sin(phase * Math.PI)
       const speak = cue.cast === role
       const gesture = speak ? cue.gesture : 'listen'
+      const hold = Math.sin((Math.min(1, phase * 2.4, (1 - phase) * 3.2) * Math.PI) / 2)
       head.rotation.y += lift * (speak ? 0.27 : -0.42)
+      if (gesture === 'inspect') {
+        head.rotation.x += hold * 0.52
+        body.position.y -= hold * 0.081
+      } else if (gesture === 'startle') {
+        const jolt = Math.sin(Math.min(1, phase * 2.7) * Math.PI)
+        head.rotation.x -= jolt * 0.34
+        body.position.y += jolt * 0.081
+      } else if (gesture === 'listen') {
+        head.rotation.z += hold * 0.16
+      } else if (gesture === 'sigh') {
+        body.position.y -= lift * 0.08
+        head.rotation.x += lift * 0.28
+      } else if (gesture === 'raise') {
+        head.rotation.x -= hold * 0.42
+      } else if (gesture === 'decline') {
+        head.rotation.y += lift * Math.sin(phase * 16) * 0.48
+      }
       head.rotation.x +=
         gesture === 'wake'
           ? 0.78 * (1 - phase)
@@ -358,7 +376,12 @@ export function traveler(role = 'player', color = '#3355d9') {
       body.rotation.z += lift * (gesture === 'steady' ? -0.13 : 0.065)
       body.position.y -= gesture === 'wake' ? 0.234 * (1 - phase) : 0
       for (const { arm, s } of limbs) {
-        if (gesture === 'offer') arm.rotation.x -= lift * 1.52
+        if (gesture === 'brace') arm.rotation.x -= hold * (s === 1 ? 1.8 : 1.36)
+        else if (gesture === 'inspect') arm.rotation.x -= hold * (s === 1 ? 1.12 : 0.92)
+        else if (gesture === 'raise') arm.rotation.x -= hold * 2.34
+        else if (gesture === 'startle') arm.rotation.x -= lift * 0.82
+        else if (gesture === 'decline' && s === 1) arm.rotation.x -= hold * 1.61
+        else if (gesture === 'offer') arm.rotation.x -= hold * 1.52
         else if (s === 1 && gesture === 'point') arm.rotation.x -= lift * 1.95
         else if (s === 1 && gesture === 'greet')
           arm.rotation.x -= lift * (2.45 + 0.41 * Math.sin(phase * 19))

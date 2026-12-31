@@ -43,7 +43,7 @@ export class WorldView extends Valley {
   }
   lookAtPlayer() {
     this.panKeys.clear()
-    this.follow = true
+    this.follow = this.autoFollow ?? true
     this.focus.copy(this.followCenter())
     this.dirty = true
   }

@@ -1,3 +1,4 @@
+import { portraitMotion, handover } from './dialogue-motion.js'
 import { playerDialogueCue } from '../audio/dialogue-voices.js'
 import { message } from '../i18n.js'
 import type { SoundEffects } from '../types/audio.js'
@@ -85,6 +86,7 @@ export class StoryPerformance {
       const now = this.beats[this.beat]
       if (now) {
         this.paragraph.closest('dialog')?.setAttribute('data-gesture', now.gesture)
+        this.paragraph.closest('dialog')?.setAttribute('data-line', String(this.beat))
         this.paragraph.closest('dialog')?.setAttribute('data-cast', now.speaker)
       }
       this.updateNext()
@@ -263,8 +265,10 @@ export class StoryPerformance {
     const beat = this.beats[this.beat]
     if (!state || !storyDialogueEvent(state) || !beat || !this.paragraph?.isConnected) return
 
+    this.root.querySelector('.story-handover')?.remove()
     this.updateSpeaker()
     this.paragraph.closest('dialog')?.setAttribute('data-gesture', beat.gesture)
+    this.paragraph.closest('dialog')?.setAttribute('data-line', String(this.beat))
     this.paragraph.closest('dialog')?.setAttribute('data-cast', beat.speaker)
     this.paragraph.textContent = beat.line
     if (this.awakening) return
@@ -288,40 +292,28 @@ export class StoryPerformance {
         `[data-story-speaker="${beat.speaker}"]`,
       )
       if (portrait) {
-        const angle = beat.gesture === 'point' || beat.gesture === 'greet' ? -8 : 3
-        this.animate(
-          portrait,
-          [
-            { transform: 'translateY(5px) rotate(0)' },
-            { transform: `translateY(-3px) rotate(${angle}deg)` },
-            { transform: 'translateY(0) rotate(0)' },
-          ],
-          440,
-        )
+        this.animate(portrait, portraitMotion(beat.gesture, beat.speaker === 'player'), 630)
       }
-
-      if (beat.gesture === 'offer') this.offerBag()
+      if (beat.prop) this.offerProp(beat.speaker, beat.prop)
     }
   }
 
-  /** Pass the recovered bag between the two portraits when the arrival exchange acknowledges it. */
-  private offerBag(): void {
-    const player = this.root.querySelector<HTMLElement>('[data-story-speaker="player"]')
-    const partner = this.root.querySelector<HTMLElement>('[data-story-speaker="lumi"]')
-    if (!player || !partner) return
-
-    const origin = player.getBoundingClientRect()
-    const destination = partner.getBoundingClientRect()
+  /** Send a single item between portraits without touching inventory or the board. */
+  private offerProp(
+    from: StoryDialogueBeat['speaker'],
+    prop: NonNullable<StoryDialogueBeat['prop']>,
+  ): void {
+    const giver = this.root.querySelector<HTMLElement>(`[data-story-speaker="${from}"]`)
+    const receiver = this.root.querySelector<HTMLElement>(
+      `[data-story-speaker="${from === 'player' ? 'lumi' : 'player'}"]`,
+    )
+    if (!giver || !receiver) return
+    const origin = giver.getBoundingClientRect()
+    const destination = receiver.getBoundingClientRect()
     const x = destination.x + destination.width / 2 - origin.x - origin.width / 2
     const y = destination.y + destination.height / 2 - origin.y - origin.height / 2
-
-    const bag = document.createElement('span')
-
-    bag.className = 'story-handover'
-    bag.setAttribute('aria-hidden', 'true')
-    bag.innerHTML = spriteImage('treasure')
-    player.append(bag)
-
+    const bag = handover(prop)
+    giver.append(bag)
     const animation = this.animate(
       bag,
       [

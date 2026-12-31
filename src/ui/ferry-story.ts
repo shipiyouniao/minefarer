@@ -68,7 +68,7 @@ export function dockLines(
   }
   if (captain)
     return [
-      { speaker: visitor, text: message(l, 'field.askKey') },
+      { speaker: visitor, text: message(l, 'field.askKey'), gesture: 'offer' },
       {
         speaker: 'player',
         text: ledger ? message(l, 'field.askFare') : message(l, 'field.earlyFare'),
@@ -77,10 +77,10 @@ export function dockLines(
       { speaker: visitor, text: message(l, 'field.askFerry') },
     ]
   return [
-    { speaker: visitor, text: message(l, 'field.askKeel') },
-    { speaker: 'player', text: message(l, 'field.askBunks') },
-    { speaker: visitor, text: message(l, 'field.askSchool') },
-    { speaker: visitor, text: message(l, 'field.askNail') },
+    { speaker: visitor, text: message(l, 'field.askKeel'), gesture: 'brace' },
+    { speaker: 'player', text: message(l, 'field.askBunks'), gesture: 'inspect' },
+    { speaker: visitor, text: message(l, 'field.askSchool'), gesture: 'sigh' },
+    { speaker: visitor, text: message(l, 'field.askNail'), gesture: 'point' },
   ]
 }
 
