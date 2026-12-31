@@ -146,3 +146,19 @@ assert.ok(
       a.hp && !start.world.visible[a.position] && !start.world.animals.some((d) => d.id === a.id),
   ),
 )
+
+// The north rim of the approach lies outside the authored grid. Its east bank can be reached
+// without removing the flagged mine between the two halves of the top row.
+const approach = createStoryRun(2)
+const bank = new WorldField()
+const standing = new Trail(bank.land)
+standing.position = index(108, 144)
+const shore = {
+  ...opening,
+  run: approach,
+  board: approach.board,
+  player: approach.player,
+  progress: { ...EMPTY_STORY, trail: standing.checkpoint() },
+}
+bank.project(shore, root)
+assert.deepEqual(bank.entry(shore, 14), [standing.position, bank.global(14)])

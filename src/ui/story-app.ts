@@ -1532,7 +1532,8 @@ export class StoryApp implements MountedGame {
       }
     }
     const cameFromTrail = this.world.exploration.position !== null
-    if (cameFromTrail) {
+    const detour = this.field.active && state.run && !storyPath(state.board, state.player, index)
+    if (cameFromTrail || detour) {
       const path = this.world.entry(state, index)
       const edge = path ? this.world.land.cells[path.at(-1)!]?.local : undefined
       if (!path || edge === undefined) {
@@ -1548,7 +1549,7 @@ export class StoryApp implements MountedGame {
       await this.field.walk(path)
       if (token !== this.generation) return
       this.moving = false
-      if (!this.session.standOnGround(edge)) return
+      if (!this.session.standOnGround(edge, path)) return
       this.world.exploration.position = null
       this.render()
       if (this.root.querySelector('dialog[open]')) return

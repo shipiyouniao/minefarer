@@ -222,7 +222,7 @@ export class WorldField {
   get paths(): readonly Passage[] {
     return this.open
   }
-  /** Only cross ground that can actually be reached from this side of the puzzle. */
+  /** Collect walkable cells, including disconnected banks. The hike starts at the actual footstep. */
   private crossing(state: StoryViewState): Set<number> {
     const residents = state.run
       ? []
@@ -230,27 +230,36 @@ export class WorldField {
           state.progress,
           !!state.campaign?.stages.some((s) => s.id === 'tower-relay' && s.cleared),
         )
-    const ground = new Set([this.global(state.player)])
-    for (const i of ground)
-      for (const n of steps(i)) {
-        const c = this.land.cells[n],
-          k = c?.local
-        if (
-          c?.place === this.active.id &&
-          k !== undefined &&
-          !residents.includes(k) &&
-          !state.board.walls.includes(k) &&
-          state.board.game.cells[k]?.visibility === 'revealed'
-        )
-          ground.add(n)
-      }
+    const ground = new Set<number>()
+    // Keep a closed story gate authoritative even if its far side touches the verge.
+    const sealed = state.board.scene.mechanisms?.some((m) => state.board.walls.includes(m.gate))
+    const floor = sealed ? new Set([state.player]) : null
+    if (floor)
+      for (const k of floor)
+        for (const n of steps(this.global(k))) {
+          const tile = this.land.cells[n]
+          if (
+            tile?.place === this.active.id &&
+            tile.local !== undefined &&
+            !state.board.walls.includes(tile.local)
+          )
+            floor.add(tile.local)
+        }
+    state.board.game.cells.forEach((cell, k) => {
+      if (
+        cell.visibility === 'revealed' &&
+        (!floor || floor.has(k)) &&
+        !residents.includes(k) &&
+        !state.board.walls.includes(k)
+      )
+        ground.add(this.global(k))
+    })
     return ground
   }
 
   /** Enter on the near side and let the local board handle the rest of the interaction. */
   entry(state: StoryViewState, target: number): readonly number[] | null {
-    const pos = this.trail.position
-    if (pos === null) return null
+    const pos = this.trail.position ?? this.base
     const ground = this.crossing(state)
     const goal = this.global(target)
     const candidates = ground.has(goal) ? [goal] : steps(goal).filter((i) => ground.has(i))
@@ -261,7 +270,9 @@ export class WorldField {
       })
       .sort((a, b) => a.length - b.length)[0]
     if (!path) return null
-    return path.slice(0, path.findIndex((n) => ground.has(n)) + 1)
+    // The route may cross one island and then leave it again. Resume local logic on the last bank.
+    const lastOutside = path.findLastIndex((n) => !ground.has(n))
+    return lastOutside < 0 ? null : path.slice(0, lastOutside + 2)
   }
   /** A road's actual cell is authoritative, including the one-way return track. */
   gate(i: number): Passage | undefined {

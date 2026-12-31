@@ -220,6 +220,27 @@ export class Countryside {
       this.cells[i + width] = this.ground(i + width)
       this.protected.add(i + width)
     }
+    // Keep both ends of every stair lane walkable before scattering obstacles and hazards.
+    for (const [i, face] of stairs) {
+      for (const direction of [face, -face]) {
+        if (stairs.has(i + direction)) continue
+        for (const depth of [1, 2]) {
+          const n = i + direction * depth
+          if (
+            this.authored.has(n) ||
+            this.lots.has(n) ||
+            chasm.has(n) ||
+            this.water.has(n) ||
+            !connected(n, n - direction)
+          )
+            break
+          if (!this.cells[n]) {
+            this.cells[n] = this.ground(n)
+            this.protected.add(n)
+          }
+        }
+      }
+    }
     for (const site of this.sites) this.prepare(site)
     for (const s of waymarks) {
       for (const dx of s.kind === 'viaduct' ? [-8, -4, 0, 4, 8] : [0]) {

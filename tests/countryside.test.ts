@@ -17,7 +17,7 @@ import {
 import { decodeTrail } from '../src/persistence/trail-decoder.js'
 import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import type { StoryProgress } from '../src/types/story.js'
-import { index } from '../src/game/wild-country.js'
+import { index, width } from '../src/game/wild-country.js'
 
 const land = new Countryside()
 const start: StoryProgress = {
@@ -168,6 +168,16 @@ test('on-foot travel checks the lesson, keeps flags across reloads and records d
   assert.equal(restored.run?.board.game.cells[12]?.visibility, 'flagged')
   assert.ok(restored.standOnGround(road.end))
   assert.equal(restored.camp.story.trail?.position, null)
+
+  // Walk around the flagged top row of the trail, then quick-open from its east bank.
+  const east = globalCell(restored.run!.board.scene, 13)
+  const outside = east - width
+  restored.saveTrail({ ...restored.camp.story.trail!, position: outside })
+  assert.ok(restored.standOnGround(13, [outside, east]))
+  assert.ok(restored.dispatch({ type: 'chord', index: 13 }))
+  assert.equal(restored.run!.board.game.cells[22]?.visibility, 'revealed')
+  assert.equal(restored.run!.board.game.cells[12]?.visibility, 'flagged')
+  assert.equal(restored.run!.health, 3)
 
   const north = land.passages.find((r) => r.from === 'camp' && r.to === 'north-road')!
   const lift = land.passages.find((r) => r.from === 'north-road' && r.to === 'tower-landing')!
