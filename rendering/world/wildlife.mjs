@@ -248,7 +248,12 @@ export class Wildlife {
         continue
       }
       const end = new T.Vector3(t.x, terrainHeight(t), t.z)
-      if (!m.root.visible || m.root.position.distanceTo(end) > 1.55 || this.scene.reduced) {
+      if (
+        d.id === active ||
+        !m.root.visible ||
+        m.root.position.distanceTo(end) > 1.55 ||
+        this.scene.reduced
+      ) {
         m.travel = null
         m.root.position.copy(end)
       } else if (m.cell !== d.position) {

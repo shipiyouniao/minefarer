@@ -16,7 +16,7 @@ import type { Camp, Equipment, Profession, Upgrade } from '../types/variants.js'
 import { campLabel, campPageName, shopCategoryName } from './camp-copy.js'
 import { shopCategory, shopItems, shopSprite } from './camp-navigation.js'
 import { combatSprite } from './combat-build-copy.js'
-import { spriteImage } from './dungeon-sprites.js'
+import { spriteImage, coinImage } from './dungeon-sprites.js'
 import { milestonesTemplate, milestoneReadyCount } from './milestone-template.js'
 import { escapeHtml } from './presentation.js'
 import { professionSprite } from './profession-presentation.js'
@@ -144,7 +144,7 @@ export function campTemplate(
   }
 
   return `<section class="camp-panel ${sharedStyles['camp-panel']}" data-camp-page="${screen.page}">
-    <header class="camp-header ${campStyles['camp-header']}"><div><h1 tabindex="-1">${campPageName(language, screen.page)}</h1></div><div class="camp-wallet ${campStyles['camp-wallet']}">${spriteImage('treasure')}<div><span>${t.supplies}</span><strong>${number.format(camp.supplies)}</strong></div></div></header>
+    <header class="camp-header ${campStyles['camp-header']}"><div><h1 tabindex="-1">${campPageName(language, screen.page)}</h1></div><div class="camp-wallet ${campStyles['camp-wallet']}">${coinImage()}<div><span>${t.supplies}</span><strong>${number.format(camp.supplies)}</strong></div></div></header>
     ${screen.page === 'missions' || screen.page === 'achievements' ? `<p class="milestone-summary" role="status">${message(language, 'milestone-template.ready-to-claim')} · ${milestoneReadyCount(camp, screen.page)}</p>` : ''}
     <div class="camp-content">${content}</div>
   </section>`

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
+export { oval, padded, material, joint, shape, cord, rim }
 const tau = Math.PI * 2
 const ball = new T.SphereGeometry(1, 32, 22)
 function place(parent, obj, x = 0, y = 0, z = 0) {
@@ -34,16 +35,17 @@ function material(color, roughness = 0.77, metalness = 0) {
 }
 
 // Loft through cloth cross sections. Shared vertices at the seam keep the lighting continuous.
-function cloth(parent, sections, crossSection, closed) {
-  const n = 64,
-    rows = (sections.length - 1) * 4
+function cloth(parent, sections, crossSection, closed, dye) {
+  const n = dye ? 36 : 64,
+    density = dye ? 2 : 4,
+    rows = (sections.length - 1) * density
   const count = closed ? n : n + 1
   const positions = [],
     colors = [],
     indices = []
   for (let row = 0; row <= rows; row++) {
-    const k = Math.min(Math.floor(row / 4), sections.length - 2),
-      u = row / 4 - k
+    const k = Math.min(Math.floor(row / density), sections.length - 2),
+      u = row / density - k
     const a = sections[Math.max(0, k - 1)],
       b = sections[k],
       c = sections[k + 1],
@@ -55,6 +57,12 @@ function cloth(parent, sections, crossSection, closed) {
       return v + u * 0.5 * (q - p + u * (2 * p - 5 * v + 4 * q - r + u * (3 * (v - q) + r - p)))
     })
     const base = new T.Color(b[0]).lerp(new T.Color(c[0]), u)
+    // Preserve the lightness of the folds and the deep lining when dyeing another coat.
+    if (dye) {
+      const value = base.b
+      base.copy(dye).multiplyScalar(value / 0.68)
+      base.lerp(new T.Color(0.94, 1, 0.97), Math.max(0, value - 0.67) * 0.42)
+    }
     for (let i = 0; i < count; i++) {
       const [x, y, z, light] = crossSection(i / n, ...profile)
       positions.push(x, y, z)
@@ -93,7 +101,7 @@ function shadeFromAbove(mesh, amount) {
   mesh.material.vertexColors = true
 }
 
-function hood(head) {
+function hood(head, dye) {
   // Lining, rolled lip and crown are a single surface. The peak leans back to the left.
   cloth(
     head,
@@ -130,6 +138,7 @@ function hood(head) {
       ]
     },
     true,
+    dye,
   )
 }
 
@@ -166,7 +175,7 @@ function face(head) {
   })
 }
 
-function mantle(body) {
+function mantle(body, dye) {
   const drape = joint(body, 0, 0.693, 0.043)
   // The slit opens progressively, with a folded hem and darker cloth inside.
   cloth(
@@ -196,6 +205,7 @@ function mantle(body) {
       ]
     },
     false,
+    dye,
   )
   return drape
 }
@@ -241,23 +251,26 @@ function backpack(body, hide, edge, brass) {
 }
 
 // Same articulated figure for the board and the close-up, with +Z as forward.
-export function traveler() {
+export function traveler(role = 'player', color = '#3355d9') {
+  const player = role === 'player'
+  const dye = player ? null : new T.Color(color)
+  const packed = player || role === 'lumi' || role === 'nia'
   const hero = new T.Group(),
     body = joint(hero, 0, 0, 0)
   const cream = material('#ffe9c4'),
-    blue = material('#3355d9'),
-    shadow = material('#1b348e')
+    fabric = material(color),
+    shadow = material(dye ? dye.clone().multiplyScalar(0.36) : '#1b348e')
   const brass = material('#ffbd4b', 0.32, 0.28),
     bronze = material('#a35a1e', 0.42, 0.32)
   const hide = material('#8f461f', 0.56),
     edge = material('#542716', 0.65),
     boot = material('#994b22', 0.43)
   const head = joint(body, 0, 1.079, 0)
-  hood(head)
+  if (packed || role === 'professions') hood(head, dye)
   const eyes = face(head)
   shadeFromAbove(oval(body, cream, 0, 0.415, 0.044, 0.247, 0.268, 0.217), 0.9)
-  const cape = mantle(body)
-  const pack = backpack(body, hide, edge, brass)
+  const cape = mantle(body, dye)
+  const pack = packed ? backpack(body, hide, edge, brass) : null
   const limbs = [-1, 1].map((s) => {
     const leg = joint(body, s * 0.125, 0.309, 0)
     leg.rotation.z = s * 0.12
@@ -272,27 +285,29 @@ export function traveler() {
     // The outer shoulder folds over the top of the arm. Leave the mitten free to swing.
     const sleeve = joint(body, s * 0.268, 0.589, 0.16)
     sleeve.rotation.z = s * 0.48
-    shadeFromAbove(oval(sleeve, blue, 0, 0, 0, 0.132, 0.134, 0.149), 0.76)
-    const strap = [
-      [s * 0.198, 0.696, -0.238],
-      [s * 0.22, 0.725, 0.044],
-      [s * 0.199, 0.641, 0.29],
-      [s * 0.204, 0.546, 0.317],
-      [s * 0.232, 0.44, 0.243],
-      [s * 0.293, 0.394, 0.034],
-      [s * 0.235, 0.41, -0.189],
-    ]
-    cord(body, edge, 0.04, strap)
-    cord(
-      body,
-      hide,
-      0.035,
-      strap.map(([x, y, z]) => [x, y + 0.004, z + 0.011]),
-    )
-    const buckle = joint(body, s * 0.201, 0.578, 0.37)
-    buckle.rotation.set(-0.26, s * 0.35, -s * 0.19)
-    padded(buckle, brass, 0, 0, 0, 0.106, 0.075, 0.032, 0.013)
-    padded(buckle, hide, 0, 0, 0.014, 0.068, 0.04, 0.018, 0.008)
+    shadeFromAbove(oval(sleeve, fabric, 0, 0, 0, 0.132, 0.134, 0.149), 0.76)
+    if (packed) {
+      const strap = [
+        [s * 0.198, 0.696, -0.238],
+        [s * 0.22, 0.725, 0.044],
+        [s * 0.199, 0.641, 0.29],
+        [s * 0.204, 0.546, 0.317],
+        [s * 0.232, 0.44, 0.243],
+        [s * 0.293, 0.394, 0.034],
+        [s * 0.235, 0.41, -0.189],
+      ]
+      cord(body, edge, 0.04, strap)
+      cord(
+        body,
+        hide,
+        0.035,
+        strap.map(([x, y, z]) => [x, y + 0.004, z + 0.011]),
+      )
+      const buckle = joint(body, s * 0.201, 0.578, 0.37)
+      buckle.rotation.set(-0.26, s * 0.35, -s * 0.19)
+      padded(buckle, brass, 0, 0, 0, 0.106, 0.075, 0.032, 0.013)
+      padded(buckle, hide, 0, 0, 0.014, 0.068, 0.04, 0.018, 0.008)
+    }
     oval(arm, cream, s * 0.004, -0.17, 0.246, 0.11, 0.101, 0.109)
     oval(arm, cream, -s * 0.059, -0.153, 0.288, 0.047, 0.044, 0.052)
     const collar = [
@@ -304,7 +319,7 @@ export function traveler() {
     cord(body, shadow, 0.047, collar)
     cord(
       body,
-      blue,
+      fabric,
       0.043,
       collar.map(([x, y, z]) => [x, y + 0.014, z + 0.012]),
     )
@@ -323,7 +338,7 @@ export function traveler() {
     const blink = reduced ? 1 : Math.min(1, Math.abs((t % 4.6) - 3.6) * 12 + 0.06)
     for (const eye of eyes) eye.scale.y = blink
     cape.rotation.x = moving ? 0.135 + 0.07 * Math.abs(speed) : 0.014 + 0.016 * Math.sin(t * 2.8)
-    pack.rotation.x = moving ? 0.09 * Math.abs(speed) : 0
+    if (pack) pack.rotation.x = moving ? 0.09 * Math.abs(speed) : 0
     for (const { leg, arm, s } of limbs) {
       leg.rotation.x = -s * 0.58 * speed
       leg.position.y = 0.309 + Math.max(0, s * speed) * 0.029
@@ -333,7 +348,7 @@ export function traveler() {
     if (cue && !reduced && !moving) {
       const phase = Math.min(1, Math.max(0, (now - cue.start) / 970))
       const lift = Math.sin(phase * Math.PI)
-      const speak = cue.cast === 'player'
+      const speak = cue.cast === role
       const gesture = speak ? cue.gesture : 'listen'
       head.rotation.y += lift * (speak ? 0.27 : -0.42)
       head.rotation.x +=
@@ -351,6 +366,7 @@ export function traveler() {
       }
     }
   }
+  if (!player) return { hero, body, head, eyes, limbs, cape, pack, pose }
   // A sheathed blade and shoulder guards move with the traveler. Their meshes are built once.
   const blade = joint(body, -0.343, 0.484, -0.115)
   blade.rotation.set(-0.57, 0, 0.38)

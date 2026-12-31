@@ -69,7 +69,7 @@ export function transportTile(
           : turn
             ? 'switch'
             : station?.kind === 'passenger' && !station.visited
-              ? 'resident'
+              ? 'toma'
               : station
                 ? 'plate'
                 : undefined

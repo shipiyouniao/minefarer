@@ -6,8 +6,6 @@ import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
 import type { Contact } from '../types/wildlife.js'
-import { sunlight, windShrines } from '../game/prism.js'
-import { sunGuide } from './sunlight.js'
 import { waters, hookAt } from '../game/pastimes.js'
 import { label as tradeLabel } from './trade-copy.js'
 import { workshopHere, workshop } from './workshop.js'
@@ -23,7 +21,7 @@ import { counterName, townDirectory, residence, conversation, memento } from './
 import { counterAt, buildings } from '../game/towns.js'
 import type { Counter } from '../types/town.js'
 import { isRegionalCamp } from '../game/regional-camps.js'
-import { WorldField, siteName } from './world-field.js'
+import { WorldField } from './world-field.js'
 import { travelNote } from './travel-overlay.js'
 import { roadReason } from './world-objectives.js'
 import { worldSceneName } from './world-copy.js'
@@ -64,7 +62,7 @@ import { message } from '../i18n.js'
 import { storyTaskName, storyTaskScene, valleyNotice } from './story-quests.js'
 import { CampSession } from '../application/camp-session.js'
 import { StorySession } from '../application/story-session.js'
-import { actStory, buildStoryBoard, storyPath } from '../game/story.js'
+import { buildStoryBoard, storyChord, storyPath } from '../game/story.js'
 import type { VariantRepository } from '../persistence/variant-repository.js'
 import type { SoundEffects } from '../types/audio.js'
 import type { CampScreen } from '../types/camp-navigation.js'
@@ -739,7 +737,6 @@ export class StoryApp implements MountedGame {
       this.recollection ||
       this.performance.busy ||
       this.root.querySelector('dialog[open]') ||
-      this.world.terrain.world?.region === 'awakening' ||
       !this.world.terrain.world ||
       !this.world.wildlife.members.length
     )
@@ -752,6 +749,7 @@ export class StoryApp implements MountedGame {
     // Checkpoint idle roaming less often to avoid re-decoding a full campaign on every step.
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())
     this.refreshTracks()
+    if (this.session.run?.floor === 0 && !this.session.run.practicedReveal) return
     const contact = this.world.hunt(0)
     if (contact) this.beginFight(contact)
   }
@@ -791,9 +789,7 @@ export class StoryApp implements MountedGame {
   private refreshTracks(): void {
     const stage = this.root.querySelector<HTMLElement>('.story-stage')
     if (!stage) return
-    const animals = this.world.terrain.world!.animals.filter(
-      (a) => a.area === this.world.terrain.world!.region,
-    )
+    const animals = this.world.terrain.world!.animals
     for (const old of stage.querySelectorAll<HTMLElement>('.wild-track'))
       if (!animals.some((a) => String(a.id) === old.dataset['animal'])) old.remove()
     for (const a of animals) {
@@ -974,51 +970,6 @@ export class StoryApp implements MountedGame {
       }
       stage.append(actions)
     }
-
-    if (this.world.land.cells[i]?.plot?.shop) return
-    const j = windShrines.findIndex(
-      (p) =>
-        Math.hypot(
-          (p.source % worldWidth) - (i % worldWidth),
-          Math.floor(p.source / worldWidth) - Math.floor(i / worldWidth),
-        ) < 11,
-    )
-    const dial = windShrines[j]
-    if (dial && this.world.tile(dial.source)) {
-      const button = document.createElement('button')
-      button.className = 'trail-help'
-      const done = sunlight(dial, trail.mirrors[j]!).solved
-      button.textContent =
-        message(this.language, 'field.sunSpot').split('|')[j] + ' · ' + (done ? '✓' : '?')
-      button.onclick = () => sunGuide(this.root, this.language, true)
-      stage.append(button)
-      return
-    }
-    const site = this.world.land.sites.find(
-      (s) =>
-        Math.hypot(
-          (i % worldWidth) - (s.center % worldWidth),
-          Math.floor(i / worldWidth) - Math.floor(s.center / worldWidth),
-        ) < 10,
-    )
-    if (!site) return
-    const b = document.createElement('button')
-    b.className = 'trail-help'
-    const l = this.language
-    b.textContent =
-      siteName(l, site) + ' · ' + (trail.solved(site) ? message(l, 'field.finished') : '?')
-    b.onclick = () =>
-      travelNote(
-        this.root,
-        l,
-        siteName(l, site),
-        site.id === 'lights'
-          ? message(l, 'field.lightHint')
-          : site.id === 'quarry'
-            ? message(l, 'field.mineHint')
-            : message(l, 'field.ferryHint'),
-      )
-    stage.append(b)
   }
 
   /** Announce only physical entries, after dialogue, without stealing focus or pausing movement. */
@@ -1403,7 +1354,12 @@ export class StoryApp implements MountedGame {
     const a = animal ? this.world.approach(state, animal) : this.world.plan(state, i, secondary)
     if (!a) {
       this.sounds.play('blocked')
-      this.feedback = 'route'
+      const trail = this.world.exploration
+      this.feedback =
+        secondary && trail.safe(i)
+          ? (trail.quickOpenIssue(i, this.world.border(i).length, this.world.borderFlags(i)) ??
+            'route')
+          : 'route'
       this.render()
       return
     }
@@ -1483,6 +1439,11 @@ export class StoryApp implements MountedGame {
           message(this.language, 'field.receive', { count: earned }),
           memento(this.language, shop.trade),
         )
+      else if (tile.site || tile.icon === 'reflector')
+        this.questReveal(
+          message(this.language, 'field.found'),
+          message(this.language, 'field.help'),
+        )
       else this.questReveal(prize, message(this.language, 'field.help'))
     }
   }
@@ -1512,16 +1473,31 @@ export class StoryApp implements MountedGame {
     // Flags are stationary, including when marking a puzzle from the surrounding trail.
     if (state.run && flag && state.board.game.cells[index]?.visibility !== 'revealed') {
       const changed = this.session.dispatch({ type: 'flag', index })
+      if (changed) this.feedback = 'none'
       this.sounds.play(changed ? 'flag' : 'blocked')
       this.render()
       return
     }
+    // Check the clue before walking onto the board from a neighboring trail.
+    const chord = !!state.run && flag
+    if (chord && !state.board.walls.includes(index)) {
+      const { issue } = storyChord(state.board, index)
+      if (issue) {
+        this.feedback = issue
+        this.sounds.play('blocked')
+        this.render()
+        return
+      }
+    }
     const cameFromTrail = this.world.exploration.position !== null
-    if (cameFromTrail) {
+    const detour = this.field.active && state.run && !storyPath(state.board, state.player, index)
+    if (cameFromTrail || detour) {
       const path = this.world.entry(state, index)
       const edge = path ? this.world.land.cells[path.at(-1)!]?.local : undefined
       if (!path || edge === undefined) {
         this.sounds.play('blocked')
+        this.feedback = 'route'
+        this.render()
         return
       }
       const threat = this.world.intercept(path)
@@ -1531,7 +1507,7 @@ export class StoryApp implements MountedGame {
       await this.field.walk(path)
       if (token !== this.generation) return
       this.moving = false
-      if (!this.session.standOnGround(edge)) return
+      if (!this.session.standOnGround(edge, path)) return
       this.world.exploration.position = null
       this.render()
       if (this.root.querySelector('dialog[open]')) return
@@ -1564,11 +1540,6 @@ export class StoryApp implements MountedGame {
 
     this.feedback = 'none'
 
-    const chord = !!state.run && flag && cell.visibility === 'revealed'
-    if (chord && state.run && actStory(state.run, { type: 'chord', index }) === state.run) {
-      this.sounds.play('blocked')
-      return
-    }
     const control = !flag
       ? state.run?.board.scene.mechanisms?.find(
           (entry) => entry.index === index && !state.run?.operated.includes(index),

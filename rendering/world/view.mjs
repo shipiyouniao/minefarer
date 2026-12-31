@@ -1,3 +1,4 @@
+import { Seals } from './seals.mjs'
 import { nextFrameTime } from '../frame-time.mjs'
 import { Valley, terrainHeight } from '../valley.mjs'
 import { clamp } from '../geometry.mjs'
@@ -12,6 +13,7 @@ export class WorldView extends Valley {
     this.renderBudget = 2800000
     this.labelHits = []
     this.changed = new Map()
+    this.seals = new Seals(this.scene)
     this.stream = new Stream(this.terrain, land)
     this.water.scale.setScalar(4)
     this.water.position.x = width / 2
@@ -358,6 +360,7 @@ export class WorldView extends Valley {
       this.combat?.sync(this.view.world.animals)
       this.residents?.tick(0)
       this.visibleTiles = [...this.stream.visible].flatMap((k) => this.stream.cache.get(k).tiles)
+      this.seals.sync(this.visibleTiles, this.view, now, this.reduced)
       this.labelsInView = this.visibleTiles.filter((t) => t.title && t.station == null)
       this.renderer.shadowMap.needsUpdate = true
     }
@@ -366,6 +369,7 @@ export class WorldView extends Valley {
       this.sun.position.copy(this.focus).add(new T.Vector3(-10, 19, 9))
       this.renderer.shadowMap.needsUpdate = true
     }
+    this.seals.animate(now, this.reduced)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
     this.renderer.render(this.scene, this.camera)
     if (this.motion || this.dirty || pending || this.changed.size) {
@@ -379,6 +383,7 @@ export class WorldView extends Valley {
     )
   }
   dispose() {
+    this.seals.dispose()
     this.combat?.dispose()
     this.stream.dispose()
     super.dispose()

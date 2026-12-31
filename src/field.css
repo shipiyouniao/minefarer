@@ -590,8 +590,7 @@
   > .signal-stage-links {
   display: none;
 }
-.world-mini,
-.trail-help {
+.world-mini {
   display: none;
 }
 .in-field .world-mini {
@@ -614,16 +613,39 @@
   border-radius: 50%;
   display: block;
 }
-.in-field .trail-help {
-  display: block;
+.field-surface .puzzle-whisper {
   position: absolute;
-  left: var(--ispace);
-  bottom: 100px;
-  padding: 10px 15px;
-  border-radius: 12px;
-  color: var(--field-ink);
-  border: var(--iborder);
-  background: var(--ipanel);
+  transform: translate(-50%, -100%);
+  max-width: min(16rem, 68%);
+  padding: 8px 13px;
+  border: 1px solid #d8b572;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px #182a4140;
+  color: #253347;
+  background: #fff9e9;
+  font-size: clamp(12px, 1.1vw, 16px);
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+}
+.puzzle-whisper::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--tip);
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #fff9e9;
+  border-right: 1px solid #d8b572;
+  border-bottom: 1px solid #d8b572;
+}
+.puzzle-whisper.below {
+  transform: translate(-50%, 0);
+}
+.puzzle-whisper.below::after {
+  top: 0;
+  transform: translate(-50%, -50%) rotate(225deg);
 }
 .world-sheet {
   --pad: clamp(10px, 1.7vw, 22px);

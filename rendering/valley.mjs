@@ -438,6 +438,20 @@ function tileGeometry(b, t, y) {
       add(block, '#d39147', x + 0.14 * i, y + 0.074, z, 0.133, 0.104, 0.57)
     add(cube, '#705329', x, y + 0.134, z, 0.44, 0.024, 0.079)
   }
+  if (t.icon === 'sealed-chest') {
+    add(block, '#322443', x, y + 0.198, z, 0.69, 0.38, 0.49)
+    add(block, '#635591', x, y + 0.438, z, 0.7, 0.18, 0.5)
+    for (const side of [-1, 1]) {
+      add(block, '#d9a858', x + side * 0.237, y + 0.28, z, 0.071, 0.53, 0.518)
+      add(block, '#9f80cf', x, y + 0.27, z + side * 0.252, 0.345, 0.3, 0.026, 0, 0, 0.785)
+      add(block, '#312448', x, y + 0.27, z + side * 0.272, 0.26, 0.26, 0.032, 0, 0, 0.785)
+      add(diamond, '#ffdf89', x, y + 0.29, z + side * 0.299, 0.159, 0.24, 0.056, 0, 0, 0, glass)
+    }
+    add(block, '#ba753d', x, y + 0.365, z, 0.721, 0.036, 0.542)
+    add(block, '#ffe7aa', x, y + 0.541, z, 0.135, 0.015, 0.493, 0.23)
+    for (const k of [-1, 0, 1])
+      add(diamond, '#bc443a', x + 0.028 * k, y + 0.552, z + 0.115 * k, 0.08, 0.014, 0.096)
+  }
   if (t.icon === 'treasure') {
     add(block, '#8f5025', x, y + 0.197, z, 0.626, 0.356, 0.442)
     add(block, '#d3883e', x, y + 0.391, z, 0.638, 0.183, 0.436)

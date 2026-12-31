@@ -84,7 +84,7 @@ export function dungeonField(
     if (flags.contains('mobility-anchor')) label = '⚓'
     if (flags.contains('mobility-rift')) label = '◉'
     if (flags.contains('mobility-landing')) label = '◇'
-    if (flags.contains('signal-rescue')) icon = 'resident'
+    if (flags.contains('signal-rescue')) icon = 'nia'
     const tag = node.title.trim() || title
     const tint = flags.contains('current-moving')
       ? open
@@ -115,6 +115,7 @@ export function dungeonField(
       node,
     )
   }
+  let hint: FieldFrame['hint']
   if (run.phase === 'exploring' && run.prism) {
     projectLight(
       tiles,
@@ -123,6 +124,14 @@ export function dungeonField(
       starlight(run, run.prism),
       l,
     )
+    const mirror = run.prism.mirrors.find((i) => tiles[i]?.icon === 'reflector')
+    if (
+      !run.aligned &&
+      (run.mirrorMask ?? run.prism.initial) === run.prism.initial &&
+      mirror !== undefined &&
+      lesson === null
+    )
+      hint = { key: 'mirror-floor', tile: mirror, text: message(l, 'field.sunNote') }
     // Keyboard players inspect the same public mirrors, including when WebGL is unavailable.
     for (const tile of tiles) {
       if (!tile || tile.kind !== 'open' || tile.rays === undefined) continue
@@ -158,6 +167,7 @@ export function dungeonField(
     }
   }
   return {
+    ...(hint ? { hint } : {}),
     ...routesForField(run, board, plans, selected),
     dungeon: true,
     region: atlasRegionForFloor(run),

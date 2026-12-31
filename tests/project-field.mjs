@@ -76,7 +76,8 @@ const safe = [...terrain.covered].filter((i) => !terrain.mines.has(i))
 const [a, b] = [...terrain.covered]
 const [lamps, sluice, quarry] = terrain.sites
 trail.position = pier.door
-compare('arrival')
+const arrival = compare('arrival')
+for (const s of terrain.sites) assert.equal(arrival.tiles[s.reward].icon, 'sealed-chest')
 trail.position = pier.counters[0].service
 const walk = compare('walk')
 assert.equal(walk.world.changed.length, 0)
@@ -132,3 +133,35 @@ progress.world = {
 const unlocked = compare('haul track opened from another tab')
 assert.ok(unlocked.world.chartRevision > locked.world.chartRevision)
 console.log(passes + ' terrain projections matched fresh world geometry, markers and discovery')
+
+// The fox is already on the trail before the player has discovered it. Clouds hide its marker.
+const first = new WorldField()
+const run = createStoryRun(0)
+const opening = { ...state, progress: EMPTY_STORY, run, player: run.player, board: run.board }
+const start = first.project(opening, root)
+assert.ok(first.wildlife.members.some((a) => a.area === 'trail' && a.hp))
+assert.ok(start.world.animals.every((a) => start.world.visible[a.position]))
+assert.ok(
+  first.wildlife.members.some(
+    (a) =>
+      a.hp && !start.world.visible[a.position] && !start.world.animals.some((d) => d.id === a.id),
+  ),
+)
+
+// The north rim of the approach lies outside the authored grid. Its east bank can be reached
+// without removing the flagged mine between the two halves of the top row.
+const approach = createStoryRun(2)
+const bank = new WorldField()
+const standing = new Trail(bank.land)
+standing.position = index(108, 144)
+const shore = {
+  ...opening,
+  run: approach,
+  board: approach.board,
+  player: approach.player,
+  progress: { ...EMPTY_STORY, trail: standing.checkpoint() },
+}
+bank.project(shore, root)
+assert.deepEqual(bank.entry(shore, 14), [standing.position, bank.global(14)])
+// The actual approach stays on the visible side of the fog.
+assert.ok(bank.entry(shore, 14).every((n) => bank.terrain.world.visible[n]))

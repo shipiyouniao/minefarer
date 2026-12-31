@@ -71,7 +71,7 @@ export const enMessages: MessageCatalog = {
   'field.radishes': 'Radishes × {n}',
   'field.furnish': 'Furnish',
   'field.carpenter': 'Carpenter',
-  'field.addRoom': 'Extend the cottage · {n} supplies',
+  'field.addRoom': 'Extend the cottage · {n} gold',
   'field.addRoomDone': 'I opened the back room and cleared a couple of spaces by the window.',
   'field.hire': 'I can take down those boards by the window. Want a bit more room?',
   'field.cabinet': 'Bookcase',
@@ -84,7 +84,7 @@ export const enMessages: MessageCatalog = {
   'field.rightSide': 'East wall',
   'field.upgradeHint': 'Visit the carpenter at the sail loft to expand.',
   'field.eatRadish': 'Eat one · Heal 1 heart',
-  'field.receive': '+{count} supplies',
+  'field.receive': '+{count} gold',
   'field.keepsakes': 'Keepsakes',
   'field.chest': 'Open chest',
   'field.newGame': 'New game',
@@ -236,13 +236,11 @@ export const enMessages: MessageCatalog = {
   'field.chefClues':
     'Visit Reedbank, then take a delivery at the woodland kitchen.|Ask an innkeeper about the untouched dinner.|Harvest your first radishes and call on the captain at the ferry hut.|Quiet the wreck, then meet the missing crew at the boatyard.|Repair the stove rack at a forge.|Taste the soup at the hillside kitchen to learn it.|Taste the captain’s dish at the ferry hut or buy recipes at the kitchen.',
   'field.sunHint': 'Sun mirrors',
-  'field.sunNote': 'Click a mirror to walk over and turn it. Light every amber at once.',
-  'field.sunFork': 'A prism splits a beam to the left and right.',
+  'field.found': 'Gold collected',
+  'field.sealed': 'The chest is sealed.',
+  'field.sunNote': 'Try turning this mirror.',
   'field.sunGift': 'Amber lit',
-  'field.sunSupply': 'Once per floor · Recover 5 HP, one shield and one probe up to their limits.',
-  'field.sunWild': 'Light all the amber for 85 supplies.',
   'field.sunTurn': 'Turn mirror',
-  'field.sunSpot': 'Light at the eyrie|Embers of the twin kilns|Kite tails',
   'field.onePlate': 'One serving per floor.',
   'field.enjoyed': 'Already eaten on this floor',
   'field.wildTitle': 'Field notes',
@@ -332,13 +330,10 @@ export const enMessages: MessageCatalog = {
   'field.ferry': 'Broken Cable Ferry',
   'field.lights': 'Firefly Grove',
   'field.quarry': 'Miners’ Marks',
-  'field.lightHint': 'Each lamp also toggles its two neighbors. Light all five together.',
-  'field.mineHint':
-    'Flag all five mines inside the brass studs to unlock the chest on the east side.',
-  'field.ferryHint':
-    'Find safe footing by both winches and tighten both cables. Cross on the wooden bridge to the east.',
-  'field.prize': 'Supplies found +{count}',
-  'field.finished': 'Solved',
+  'field.lightHint': 'Try touching the lamp.',
+  'field.mineHint': 'What’s inside those brass studs?',
+  'field.ferryHint': 'Try the winch.',
+  'field.prize': 'Gold found +{count}',
   'field.help': 'Trail discoveries',
   'field.markers': 'Quest markers in the world',
   'field.on': 'On',
@@ -404,7 +399,7 @@ export const enMessages: MessageCatalog = {
   'field.remove': 'Remove',
   'field.empty': 'Empty',
   'field.owned': 'Forged',
-  'field.short': 'Need {n} more supplies',
+  'field.short': 'Need {n} more gold',
   'field.forgehint':
     'New gear replaces the piece in that slot. Change it any time in the traveler menu.',
   'field.gearhint':
@@ -957,7 +952,7 @@ export const enMessages: MessageCatalog = {
   'story.lift': 'Watchtower Lift',
   'story.world-road': 'Lanternwood · Scouting',
   'story.road-task': 'The Watchtower Road',
-  'story.road-detail': 'Reach the watchtower lift and inspect the damage. Reward: 20 supplies.',
+  'story.road-detail': 'Reach the watchtower lift and inspect the damage. Reward: 20 gold.',
   'story.north-start-1':
     'Nia always flashes twice when she tests the lamp. I stood out here half the night with mine. All I got was one flash.',
   'story.north-start-2': 'Here, let me carry that. Is that the lift up to the watchtower?',
@@ -1107,13 +1102,19 @@ export const enMessages: MessageCatalog = {
   'story.explore': 'Explore',
   'story.flag': 'Flag',
   'story.route': 'Reach this cell through revealed ground first.',
+  'story.chord-unsure':
+    'Unmarked squares left: {hidden}. Flags still needed: {remaining}. This clue alone can’t tell which are safe.',
+  'story.chord-mark': 'All remaining unmarked squares ({hidden}) need flags. Mark them first.',
+  'story.chord-check':
+    'Clue: {clue}. Flags: {flags}. Unmarked squares left: {hidden}. Check your flags.',
+  'story.chord-empty': 'No more squares to open around here.',
   'story.lesson': 'Try the marked interaction before leaving.',
   'story.hurt': 'A knot pulsed! One heart lost; its warning stays.',
   'story.fallen': 'Lumi pulls you back to shelter. Rest, then try this stretch again.',
   'story.restart': 'Restart prologue',
   'story.retry': 'Try this stretch again',
   'story.satchel': 'Lost satchel',
-  'story.satchel-found': 'Satchel recovered. Bring it to camp for 30 supplies.',
+  'story.satchel-found': 'Satchel recovered. Bring it to camp for 30 gold.',
   'story.all-tasks': 'View all quests',
   'story.tasks': 'Story tasks',
   'story.main-title': 'Main · {title}',
@@ -1535,7 +1536,7 @@ export const enMessages: MessageCatalog = {
   'camp-copy.loadout': 'Loadout',
   'camp-copy.loadout-points': 'Loadout points',
   'camp-copy.missions': 'Missions',
-  'camp-copy.need-count-more-supplies': 'Need {count} more supplies',
+  'camp-copy.need-count-more-supplies': 'Need {count} more gold',
   'camp-copy.no-equipment-selected': 'No equipment selected',
   'camp-copy.purchase': 'Purchase',
   'camp-copy.ready-for-departure': 'Ready for departure',
@@ -2178,7 +2179,7 @@ export const enMessages: MessageCatalog = {
     'Arrows / Home / End: move focus. Enter / Space: reveal. F, right-click or touch-and-hold: flag. You can also choose Flag before tapping a cell.',
   'variant-copy.at-each-coordinate-at-most-one-board':
     'At each coordinate, at most one board has a mine. A mine you deduce on A guarantees safety on B, but two safe cells are also possible. Flags never prove safety. Clear every safe cell on both boards; hitting a mine on either ends the pair. The first reveal opens a safe neighborhood on both.',
-  'variant-copy.banked-supplies': 'Banked supplies',
+  'variant-copy.banked-supplies': 'Banked gold',
   'variant-copy.base-camp': 'Base camp',
   'variant-copy.base-settlement': 'Base settlement',
   'variant-copy.begin-expedition': 'Begin expedition',
@@ -2191,7 +2192,7 @@ export const enMessages: MessageCatalog = {
   'variant-copy.choose-the-first-opening-on-either-board':
     'Choose the first opening on either board.',
   'variant-copy.choose-your-difficulty-and-expedition-length-build':
-    'Choose your difficulty and expedition length. Build a relic collection along the way. Bank all loot on extraction, half on defeat, and a completion bonus on victory. Unlock careers and a three-point equipment loadout with supplies. Growth opens choices; mines remain dangerous.',
+    'Choose your difficulty and expedition length. Build a relic collection along the way. Bank all loot on extraction, half on defeat, and a completion bonus on victory. Unlock careers and a three-point equipment loadout with gold. Growth opens choices; mines remain dangerous.',
   'variant-copy.classic': 'Classic',
   'variant-copy.click-revealed-floor-to-walk-there-along':
     'Click revealed floor to walk there along the shortest known safe route. Click a highlighted frontier cell to approach and reveal it. Visit treasure chests to collect them. Click the stairs to walk to the next floor entrance; reaching them opens the relic choice. All safe floor is connected; unreachable pockets become walls. Movement uses four directions, while clues count eight neighbors. Blue flags are guesses. Gold flags are confirmed mines and cannot be removed. Each floor chooses an interior entrance, with a small irregular opening and useful clues.',
@@ -2234,12 +2235,12 @@ export const enMessages: MessageCatalog = {
   'variant-copy.floor': 'Floor',
   'variant-copy.floor-cleared': 'Floor cleared',
   'variant-copy.future-treasures-give-9-supplies-instead-of':
-    'Future treasures give 9 supplies instead of 6.',
+    'Future treasures give 9 gold instead of 6.',
   'variant-copy.gain-1-shield-up-to-2-absorbs':
     'Gain 1 shield, up to 2. Absorbs up to 5 damage; a mine hit leaves a locked red mine marker.',
   'variant-copy.game-mode': 'Game mode',
   'variant-copy.game-updated-your-expedition-returned-to-camp':
-    'Game updated. Your expedition returned to camp with {p0} supplies. Camp progress is preserved.',
+    'Game updated. Your expedition returned to camp with {p0} gold. Camp progress is preserved.',
   'variant-copy.guard': 'Guard',
   'variant-copy.health': 'Health',
   'variant-copy.hunter-seal': 'Hunter seal',
@@ -2291,7 +2292,7 @@ export const enMessages: MessageCatalog = {
   'variant-copy.stairs-reachable-click-them-when-ready-to':
     'Stairs reachable · click them when ready to leave.',
   'variant-copy.standard': 'Standard',
-  'variant-copy.supplies': 'Supplies',
+  'variant-copy.supplies': 'Gold',
   'variant-copy.survey-lens': 'Survey lens',
   'variant-copy.survey-token': 'Survey token',
   'variant-copy.surveyor': 'Surveyor',
@@ -2582,7 +2583,7 @@ export const enMessages: MessageCatalog = {
   'rail.camp-2': 'Sounds good. The shipyard with the two meals a day?',
   'rail.camp-3':
     'Yeah. Could you mail it for me? Don’t let Ma see. One call to supper and I’ll change my mind again.',
-  'rail.reward': '120 supplies · Rescuer available at camp',
+  'rail.reward': '120 gold · Rescuer available at camp',
   'rescuer.name': 'Rescuer',
   'rescuer.note': 'Starts with 1 probe and moves quickly along cleared corridors.',
   'rescuer.skill': 'Lifeline',

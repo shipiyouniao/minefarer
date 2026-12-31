@@ -7,11 +7,17 @@ import { MemoryStorage } from './helpers.js'
 import { VariantRepository } from '../src/persistence/variant-repository.js'
 import { Trail, directions, canCross } from '../src/game/trail.js'
 import { STORY_ATLAS_SCENES } from '../src/game/story-atlas.js'
-import { createStoryRun, revealBorder, actStory, buildStoryBoard } from '../src/game/story.js'
+import {
+  createStoryRun,
+  revealBorder,
+  actStory,
+  buildStoryBoard,
+  storyChord,
+} from '../src/game/story.js'
 import { decodeTrail } from '../src/persistence/trail-decoder.js'
 import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import type { StoryProgress } from '../src/types/story.js'
-import { index } from '../src/game/wild-country.js'
+import { index, width } from '../src/game/wild-country.js'
 
 const land = new Countryside()
 const start: StoryProgress = {
@@ -163,6 +169,16 @@ test('on-foot travel checks the lesson, keeps flags across reloads and records d
   assert.ok(restored.standOnGround(road.end))
   assert.equal(restored.camp.story.trail?.position, null)
 
+  // Walk around the flagged top row of the trail, then quick-open from its east bank.
+  const east = globalCell(restored.run!.board.scene, 13)
+  const outside = east - width
+  restored.saveTrail({ ...restored.camp.story.trail!, position: outside })
+  assert.ok(restored.standOnGround(13, [outside, east]))
+  assert.ok(restored.dispatch({ type: 'chord', index: 13 }))
+  assert.equal(restored.run!.board.game.cells[22]?.visibility, 'revealed')
+  assert.equal(restored.run!.board.game.cells[12]?.visibility, 'flagged')
+  assert.equal(restored.run!.health, 3)
+
   const north = land.passages.find((r) => r.from === 'camp' && r.to === 'north-road')!
   const lift = land.passages.find((r) => r.from === 'north-road' && r.to === 'tower-landing')!
   const campSession = new CampSession(new VariantRepository(new MemoryStorage()))
@@ -226,6 +242,29 @@ test('a zero clue in an authored district supports the same shortcut as an outdo
   assert.equal(opened.health, 3)
 })
 
+test('a one with two unmarked neighbors explains the blocked action without revealing a mine', () => {
+  const run = createStoryRun()
+  assert.deepEqual(storyChord(run.board, 21).issue, { clue: 1, flags: 0, hidden: 2 })
+  assert.equal(actStory(run, { type: 'chord', index: 21 }), run)
+  for (const index of [22, 31]) {
+    const marked = actStory(run, { type: 'flag', index })
+    assert.equal(storyChord(marked.board, 21).issue, null)
+    const opened = actStory(marked, { type: 'chord', index: 21 })
+    assert.equal(opened.health, index === 22 ? 3 : 2)
+  }
+  const trail = new Trail(land)
+  const tile = land.cells.find(
+    (t) =>
+      t &&
+      trail.safe(t.i) &&
+      land.nearby.get(t.i) === 1 &&
+      land.around(t.i).filter((i) => land.covered.has(i)).length === 2,
+  )!
+  assert.deepEqual(trail.quickOpenIssue(tile.i), { clue: 1, flags: 0, hidden: 2 })
+  assert.equal(trail.plan(tile.i, tile.i, true), null)
+  assert.equal(trail.position, null)
+})
+
 test('a numbered verge counts the local flags and an incorrect one can still hurt', () => {
   const trail = new Trail(land)
   const outside = land.cells.find(
@@ -238,8 +277,10 @@ test('a numbered verge counts the local flags and an incorrect one can still hur
   )
   assert.ok(outside)
   const n = outside.i
-  assert.equal(trail.plan(n, n, true, undefined, undefined, true, 0), null)
-  const chord = trail.plan(n, n, true, undefined, undefined, true, 1)
+  const unmarked = land.around(n).filter((i) => land.covered.has(i)).length
+  assert.equal(trail.quickOpenIssue(n, 2, 0)?.hidden, unmarked + 2)
+  assert.equal(trail.plan(n, n, true, undefined, undefined, 1, 0), null)
+  const chord = trail.plan(n, n, true, undefined, undefined, 1, 1)
   assert.equal(chord?.action, 'chord')
   const run = createStoryRun(0)
   const mine = run.board.game.cells.findIndex((t) => t.mine && t.visibility === 'hidden')

@@ -28,6 +28,87 @@ export function createField(hooks, initial) {
   const scene = initial.world
     ? new Journey(canvas, labels, initial, redraw)
     : new Valley(canvas, labels, redraw)
+  const bubble = document.createElement('div')
+  bubble.className = 'puzzle-whisper'
+  bubble.setAttribute('role', 'status')
+  bubble.hidden = true
+  element.append(bubble)
+  const seenHints = new Set()
+  let currentHint,
+    expires = 0
+
+  /** A first glance near a puzzle, anchored to the real object without moving the camera. */
+  function whisper() {
+    const hint = scene.view.hint
+    const tile = hint && scene.view.tiles[hint.tile]
+    if (
+      !tile ||
+      scene.dramaticCue ||
+      scene.combat?.current ||
+      scene.portrait ||
+      element.closest('#app')?.querySelector('dialog[open]')
+    ) {
+      bubble.hidden = true
+      return
+    }
+    if (currentHint !== hint.key && seenHints.has(hint.key)) {
+      bubble.hidden = true
+      return
+    }
+    if (currentHint === hint.key && performance.now() >= expires) {
+      bubble.hidden = true
+      return
+    }
+    const p = scene.screen(
+      tile.x,
+      terrainHeight(tile) + (tile.station != null ? 1.4 : 0.87),
+      tile.z,
+    )
+    if (!p.visible || p.x < 14 || p.x > scene.w - 14 || p.y < 0 || p.y > scene.h - 22) {
+      bubble.hidden = true
+      return
+    }
+    if (bubble.textContent !== hint.text) bubble.textContent = hint.text
+    bubble.hidden = false
+    const w = bubble.offsetWidth,
+      h = bubble.offsetHeight
+    const x = clamp(p.x, w / 2 + 9, scene.w - w / 2 - 9)
+    const hero = scene.screen(
+      scene.hero.position.x,
+      scene.hero.position.y + 1.12,
+      scene.hero.position.z,
+    )
+    const radius = (scene.h / scene.distance()) * 0.85
+    const overHero =
+      Math.abs(hero.x - x) < w / 2 + radius && Math.abs(p.y - 10 - h / 2 - hero.y) < h / 2 + radius
+    const below = p.y < h + 65 || (overHero && p.y > hero.y)
+    const y = below
+      ? p.y + (scene.h / scene.distance()) * 1.55 + 10
+      : overHero
+        ? Math.min(hero.y - radius - 10, p.y - 10)
+        : p.y - 10
+    if (
+      (!below && y < h + 7) ||
+      (below && y + h > scene.h - 12) ||
+      (scene.view.world && x - w / 2 < 172 && y < 208)
+    ) {
+      bubble.hidden = true
+      return
+    }
+    bubble.classList.toggle('below', below)
+    bubble.style.left = x + 'px'
+    bubble.style.top = y + 'px'
+    bubble.style.setProperty('--tip', clamp(p.x - x + w / 2, 12, w - 12) + 'px')
+    if (currentHint !== hint.key) {
+      currentHint = hint.key
+      seenHints.add(hint.key)
+      expires = performance.now() + 4800
+      setTimeout(() => {
+        if (currentHint === hint.key) bubble.hidden = true
+      }, 4800)
+    }
+  }
+
   let cue = null
   const cues = new MutationObserver(() => {
     const line = element.closest('#app')?.querySelector('dialog.dialogue-bar[open]')
@@ -82,6 +163,7 @@ export function createField(hooks, initial) {
     area = [],
     route = []
   function redraw() {
+    whisper()
     if (scene.combat?.current) return hooks.changed()
     const t = scene.view.tiles[scene.view.lesson]
     if (t) {
@@ -135,9 +217,12 @@ export function createField(hooks, initial) {
             ? tile.plot.shop.landing
               ? 4.22
               : 2.45
-            : tile.icon === 'waypost'
-              ? 0.71
-              : 1.41),
+            : ['guide', 'nia', 'toma', 'watch'].includes(tile.icon) ||
+                tile.plot?.shop?.counters.some((d) => d.merchant === tile.i)
+              ? 1.94
+              : tile.icon === 'waypost'
+                ? 0.71
+                : 1.41),
         tile.z,
       )
       const w = ctx.measureText(tile.title).width + 18,
@@ -367,6 +452,7 @@ export function createField(hooks, initial) {
         scene.motion = null
       }
       scene.resize()
+      if (!frame.hint && !frame.world?.hunt) currentHint = null
       scene.draw(frame, same)
       if (!moving && same && scene.follow && frame.lesson !== null && scene.w < 700)
         scene.focus.copy(scene.followCenter())

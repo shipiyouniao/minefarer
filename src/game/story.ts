@@ -1,8 +1,10 @@
 import { neighbors } from './engine.js'
+import { chordIssue } from './quick-open.js'
 import { clueIsolated } from './clue-isolation.js'
 import { adjacentSteps } from './variant-board.js'
 import { PROLOGUE_SCENES, STORY_SCENES } from './story-content.js'
 import type {
+  ChordIssue,
   StoryAction,
   StoryBoard,
   StoryLessonStep,
@@ -218,6 +220,18 @@ export function revealBorder(run: StoryRun, locals: readonly number[]): StoryRun
   }
 }
 
+/** Resolve clues against the same non-wall neighbors that the action will reveal. */
+export function storyChord(
+  board: StoryBoard,
+  i: number,
+): { issue: ChordIssue | null; around: number[] } {
+  const { cells, config } = board.game
+  const around = neighbors(config, i).filter((n) => !board.walls.includes(n))
+  const flags = around.filter((n) => cells[n]!.visibility === 'flagged').length
+  const hidden = around.filter((n) => cells[n]!.visibility === 'hidden').length
+  return { issue: chordIssue(cells[i]!.adjacent, flags, hidden), around }
+}
+
 /** Apply physical exploration, recoverable damage, teaching and explicit scene transitions. */
 export function actStory(run: StoryRun, action: StoryAction): StoryRun {
   if (action.type === 'return') {
@@ -278,17 +292,9 @@ export function actStory(run: StoryRun, action: StoryAction): StoryRun {
   }
 
   if (action.type === 'chord') {
-    const around = neighbors(run.board.game.config, action.index).filter(
-      (index) => !run.board.walls.includes(index),
-    )
-    if (
-      cell.visibility !== 'revealed' ||
-      around.filter((index) => run.board.game.cells[index]!.visibility === 'flagged').length !==
-        cell.adjacent ||
-      !around.some((index) => run.board.game.cells[index]!.visibility === 'hidden') ||
-      !storyPath(run.board, run.player, action.index)
-    )
-      return run
+    if (cell.visibility !== 'revealed') return run
+    const { issue, around } = storyChord(run.board, action.index)
+    if (issue || !storyPath(run.board, run.player, action.index)) return run
     // Approach the clue, then open its neighbors without walking onto pickups or exits.
 
     return revealBorder({ ...run, player: action.index }, around)

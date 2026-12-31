@@ -6,6 +6,7 @@ import { pastime } from '../game/pastimes.js'
 import { monsterXP } from '../game/adventurer.js'
 import type { Skirmish } from '../game/wildlife.js'
 import type { Passage } from '../types/countryside.js'
+import { globalCell, steps } from '../game/countryside.js'
 import { canCross } from '../game/trail.js'
 import { NORTHWEST_PORTALS } from '../game/northwest-world.js'
 import { STARTER } from '../game/adventurer.js'
@@ -387,9 +388,9 @@ export class StorySession {
   }
 
   /** Transfer a footstep onto a surveyed cell without resolving a portal, pickup or NPC. */
-  standOnGround(index: number): boolean {
+  standOnGround(index: number, approach?: readonly number[]): boolean {
     const p = this.camp.story
-    if (p.trail?.position == null) return false
+    if (p.trail?.position == null && !approach) return false
     const run = this.current
     const board = run?.board ?? buildStoryBoard(regionalCamp(p.campId).scene)
     if (
@@ -398,17 +399,27 @@ export class StorySession {
       (!run && campResidents(p, this.camp.signalRescue.cleared).includes(index))
     )
       return false
-    const trail = { ...p.trail, position: null }
+    if (approach) {
+      const start = p.trail?.position ?? globalCell(board.scene, run?.player ?? p.campPosition)
+      if (
+        approach[0] !== start ||
+        approach.at(-1) !== globalCell(board.scene, index) ||
+        approach.some((n, k) => k > 0 && !steps(approach[k - 1]!).includes(n))
+      )
+        return false
+    }
+    const landed = p.trail ? { ...p, trail: { ...p.trail, position: null } } : p
     if (run) {
-      if (run.phase !== 'exploring' || !storyPath(board, run.player, index)) return false
+      if (run.phase !== 'exploring' || (!approach && !storyPath(board, run.player, index)))
+        return false
       this.current = {
         ...run,
         player: index,
         collected: run.collected || index === run.board.treasure,
       }
       // Landing directly on the lift still counts as finding it, even without another local step.
-      this.persist({ ...p, trail })
-    } else this.camp.saveStory({ ...p, campPosition: index, trail })
+      this.persist(landed)
+    } else this.camp.saveStory({ ...landed, campPosition: index })
     return true
   }
 

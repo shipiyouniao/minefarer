@@ -208,9 +208,25 @@ export interface CampSite {
     'workshop' | 'treasure' | 'player' | 'archive' | 'survey-notes' | 'exit' | 'guardian-crests'
 }
 
+/** A clue can explain a rejected quick-open using visible counts alone. */
+export interface ChordIssue {
+  readonly clue: number
+  readonly flags: number
+  readonly hidden: number
+}
+
 /** A rejected action can explain its cause without revealing covered hazards. */
 export type StoryFeedback =
-  'none' | 'route' | 'lesson' | 'hurt' | 'flag' | 'reveal' | 'arrive' | 'saved' | 'cargo'
+  | ChordIssue
+  | 'none'
+  | 'route'
+  | 'lesson'
+  | 'hurt'
+  | 'flag'
+  | 'reveal'
+  | 'arrive'
+  | 'saved'
+  | 'cargo'
 
 /** One presentation snapshot contains only the selected scene and shared camp services. */
 export interface StoryViewState {

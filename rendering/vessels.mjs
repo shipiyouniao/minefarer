@@ -1,10 +1,11 @@
+import { rideCart } from './cast.mjs'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { clamp } from './geometry.mjs'
 
 const cube = new RoundedBoxGeometry(1, 1, 1, 2, 0.12)
 const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 16)
-const head = new T.SphereGeometry(0.5, 14, 10)
+const stud = new T.SphereGeometry(0.5, 14, 10)
 const palette = new Map()
 function model(v) {
   const root = new T.Group()
@@ -35,12 +36,7 @@ function model(v) {
       add(cube, dark, 0.292 * s, 0.595, 0, 0.099, 0.063, 0.739)
       for (const k of [-1, 1]) add(cube, gold, 0.324 * s, 0.43, k * 0.298, 0.054, 0.364, 0.075)
     }
-    if (v.rider) {
-      add(head, '#ffd6aa', 0, 0.752, 0, 0.45, 0.414, 0.45)
-      add(head, '#ffae3c', 0, 0.88, 0, 0.526, 0.317, 0.526)
-      add(wheel, gold, 0, 0.855, 0, 0.64, 0.054, 0.64)
-      for (const s of [-1, 1]) add(head, dark, 0.095 * s, 0.768, 0.193, 0.044, 0.073, 0.04)
-    }
+    if (v.rider) rideCart(root)
   } else {
     add(cube, brown, 0, 0.091, 0, 0.56, 0.165, 0.776)
     for (let i = -2; i <= 2; i++)
@@ -51,7 +47,7 @@ function model(v) {
       for (const k of [-1, 1]) {
         add(cube, v.color, 0.147 * s, 0.207, k * 0.397, 0.346, 0.237, 0.107).rotation.y =
           0.409 * k * s
-        add(head, gold, 0.24 * s, 0.29, k * 0.33, 0.099, 0.1, 0.1)
+        add(stud, gold, 0.24 * s, 0.29, k * 0.33, 0.099, 0.1, 0.1)
       }
     }
     add(cube, gold, 0, 0.296, 0.478, 0.084, 0.27, 0.088)

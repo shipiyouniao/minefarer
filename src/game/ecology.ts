@@ -37,14 +37,28 @@ export class Ecology {
   private readonly flowers = new Set<number>()
   clock = 0
   /** Resolve the stored individuals against immutable terrain once per visit. */
-  constructor(land: Countryside, memory?: PopulationMemory) {
+  constructor(
+    land: Countryside,
+    memory?: PopulationMemory,
+    revealed: ReadonlySet<number> = new Set(),
+  ) {
     this.land = land
     this.roads = new Set(land.passages.flatMap((r) => r.path))
     this.clock = memory?.clock ?? 0
     for (const [id, position, hp, rest, heading] of memory?.members ?? []) {
       const family = species.find((d) => d.id === id)
       if (!family || this.members.some((a) => a.id === id)) continue
-      if (hp && (!this.range(family.area).has(position) || this.at(position))) continue
+      if (
+        hp &&
+        (this.at(position) ||
+          (!this.range(family.area).has(position) &&
+            this.returnStep(
+              family.area,
+              position,
+              (n) => !land.covered.has(n) || revealed.has(n),
+            ) === undefined))
+      )
+        continue
       this.members.push({
         ...family,
         position: hp ? position : -1,
@@ -55,6 +69,33 @@ export class Ecology {
         activity: rest ? 'feed' : 'wander',
       })
     }
+  }
+  /** A pursuit can end on a road or a cleared minefield. Return one safe step per tick. */
+  private returnStep(
+    area: PlaceId,
+    start: number,
+    allowed: (n: number) => boolean,
+  ): number | undefined {
+    const habitat = this.range(area)
+    const queue = new Map([[start, start]])
+    for (const [i, first] of queue) {
+      const tile = this.land.cells[i]
+      if (
+        !tile ||
+        tile.place ||
+        tile.plot ||
+        tile.bridge ||
+        tile.site ||
+        this.land.caches.has(i) ||
+        !allowed(i)
+      )
+        continue
+      if (habitat.has(i)) return first
+      for (const n of steps(i)) {
+        if (!queue.has(n) && span(start, n) <= 12) queue.set(n, i === start ? n : first)
+      }
+    }
+    return undefined
   }
   /** Favor connected habitat along the public paths, preserving the walkable road itself. */
   range(area: PlaceId): ReadonlySet<number> {
@@ -146,11 +187,11 @@ export class Ecology {
       }
     }
   }
-  /** Discover populations by walking into the district. Offscreen replacements come from the margins. */
-  enter(known: ReadonlySet<PlaceId>, player: number, allowed: (i: number) => boolean): void {
+  /** Populate nearby habitats independently of discovery. Replacements enter from offscreen. */
+  enter(nearby: ReadonlySet<PlaceId>, player: number, allowed: (i: number) => boolean): void {
     this.releaseDistant(player)
     for (const s of species) {
-      if (!known.has(s.area) || this.members.some((a) => a.id === s.id)) continue
+      if (!nearby.has(s.area) || this.members.some((a) => a.id === s.id)) continue
       const a: Animal = {
         ...s,
         position: -1,
@@ -248,6 +289,18 @@ export class Ecology {
         continue
       const habitat = this.range(a.area)
       const from = a.position
+      if (!habitat.has(from)) {
+        if (a.rest) a.rest--
+        else {
+          const next = this.returnStep(
+            a.area,
+            from,
+            (n) => n === from || (n !== player && allowed(n) && !this.at(n)),
+          )
+          if (next !== undefined) a.position = next
+        }
+        continue
+      }
       /** Look for food or danger only within a short reachable distance. */
       const nearby = creatures
         .filter(

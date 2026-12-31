@@ -135,7 +135,9 @@ export class Skirmish {
         this.ground.add(n)
       }
     this.ground.add(this.anchor)
-    this.engage(first, this.anchor)
+    // Commit the pursuit endpoint once. Only the renderer still needs the approach path.
+    first.position = this.anchor
+    this.engage(first)
     if (first.beast === 'moth') {
       const safe = new Set([this.player])
       for (const i of safe) for (const n of steps(i)) if (this.free(n) && trail.safe(n)) safe.add(n)
@@ -183,15 +185,21 @@ export class Skirmish {
   }
   /** Neither an active animal nor a passing forager is traversable. */
   free(i: number): boolean {
-    return this.ground.has(i) && !this.population.at(i) && !this.alive.some((f) => f.square === i)
+    return this.ground.has(i) && !this.population.at(i)
   }
   /** Only reward the traveler's own finishing blows. Consume every reward exactly once. */
   claim(): Animal[] {
     return this.credit.splice(0)
   }
   /** A participant advertises a full attack before its first action. */
-  private engage(animal: Animal, square: number): void {
-    const foe: Opponent = { animal, square, exposed: false, forecast: [], aim: this.player }
+  private engage(animal: Animal): void {
+    const foe: Opponent = {
+      animal,
+      square: animal.position,
+      exposed: false,
+      forecast: [],
+      aim: this.player,
+    }
     this.foes.push(foe)
     animal.activity = 'fight'
     this.forecast(foe)
@@ -212,7 +220,7 @@ export class Skirmish {
       if (!hike(a.position, this.player, (n) => this.free(n) && this.trail.safe(n))) continue
       if (this.alive.some((f) => f.square === a.position)) continue
       const previous = this.targets
-      this.engage(a, a.position)
+      this.engage(a)
       const newest = this.foes.at(-1)!
       const danger = new Set([...previous, ...newest.forecast])
       if (
@@ -294,9 +302,7 @@ export class Skirmish {
   }
   /** Aggro belongs to each living opponent, including late arrivals. */
   outsideReach(i: number): boolean {
-    return this.alive.every(
-      (f) => this.distanceFrom(f.square, i) >= 4 && this.distanceFrom(f.animal.position, i) >= 4,
-    )
+    return this.alive.every((f) => this.distanceFrom(f.square, i) >= 4)
   }
   /** Distance to the outside of the four-ring pursuit area, independent of camera rotation. */
   private distanceFrom(a: number, b: number): number {
@@ -355,7 +361,7 @@ export class Skirmish {
     const occupied = new Set(this.alive.map((f) => f.square))
     this.population.tick(
       this.player,
-      (n) => this.visible(n) && !occupied.has(n) && n !== this.lamp,
+      (n) => this.visible(n) && this.trail.safe(n) && !occupied.has(n) && n !== this.lamp,
       () => true,
       new Set(this.alive.map((f) => f.animal.id)),
       true,
@@ -394,11 +400,7 @@ export class Skirmish {
       const path = hike(
         this.player,
         i,
-        (n) =>
-          this.visible(n) &&
-          trail.safe(n) &&
-          !this.population.at(n) &&
-          !this.alive.some((f) => f.square === n),
+        (n) => this.visible(n) && trail.safe(n) && !this.population.at(n),
       )
       if (path) {
         const goal = this.escapeStep(path)

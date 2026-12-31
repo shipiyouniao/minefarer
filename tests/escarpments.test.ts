@@ -64,3 +64,15 @@ test('the ridge route really takes the high bridge and the gully cannot be short
   assert.ok(cross.every((i) => highBridge.has(i)))
   assert.ok(land.passages.some((r) => r.path.filter((i) => highBridge.has(i)).length >= 17))
 })
+
+test('all three lanes of each flight have clear entry and exit landings', () => {
+  for (const [i, face] of stairs)
+    for (const step of [face, -face]) {
+      if (stairs.has(i + step)) continue
+      const path = [i, i + step, i + step * 2]
+      for (const n of path) assert.ok(land.cells[n] && !land.cells[n]!.plot?.blocked)
+      if (i % width !== 102) continue
+      assert.deepEqual(t.plan(i, path[2]!, false)?.path, path)
+      assert.deepEqual(t.plan(path[2]!, i, false)?.path, path.reverse())
+    }
+})

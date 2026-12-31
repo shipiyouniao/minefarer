@@ -222,7 +222,7 @@ export class WorldField {
   get paths(): readonly Passage[] {
     return this.open
   }
-  /** Only cross ground that can actually be reached from this side of the puzzle. */
+  /** Collect walkable cells, including disconnected banks. The hike starts at the actual footstep. */
   private crossing(state: StoryViewState): Set<number> {
     const residents = state.run
       ? []
@@ -230,27 +230,36 @@ export class WorldField {
           state.progress,
           !!state.campaign?.stages.some((s) => s.id === 'tower-relay' && s.cleared),
         )
-    const ground = new Set([this.global(state.player)])
-    for (const i of ground)
-      for (const n of steps(i)) {
-        const c = this.land.cells[n],
-          k = c?.local
-        if (
-          c?.place === this.active.id &&
-          k !== undefined &&
-          !residents.includes(k) &&
-          !state.board.walls.includes(k) &&
-          state.board.game.cells[k]?.visibility === 'revealed'
-        )
-          ground.add(n)
-      }
+    const ground = new Set<number>()
+    // Keep a closed story gate authoritative even if its far side touches the verge.
+    const sealed = state.board.scene.mechanisms?.some((m) => state.board.walls.includes(m.gate))
+    const floor = sealed ? new Set([state.player]) : null
+    if (floor)
+      for (const k of floor)
+        for (const n of steps(this.global(k))) {
+          const tile = this.land.cells[n]
+          if (
+            tile?.place === this.active.id &&
+            tile.local !== undefined &&
+            !state.board.walls.includes(tile.local)
+          )
+            floor.add(tile.local)
+        }
+    state.board.game.cells.forEach((cell, k) => {
+      if (
+        cell.visibility === 'revealed' &&
+        (!floor || floor.has(k)) &&
+        !residents.includes(k) &&
+        !state.board.walls.includes(k)
+      )
+        ground.add(this.global(k))
+    })
     return ground
   }
 
   /** Enter on the near side and let the local board handle the rest of the interaction. */
   entry(state: StoryViewState, target: number): readonly number[] | null {
-    const pos = this.trail.position
-    if (pos === null) return null
+    const pos = this.trail.position ?? this.base
     const ground = this.crossing(state)
     const goal = this.global(target)
     const candidates = ground.has(goal) ? [goal] : steps(goal).filter((i) => ground.has(i))
@@ -261,7 +270,9 @@ export class WorldField {
       })
       .sort((a, b) => a.length - b.length)[0]
     if (!path) return null
-    return path.slice(0, path.findIndex((n) => ground.has(n)) + 1)
+    // The route may cross one island and then leave it again. Resume local logic on the last bank.
+    const lastOutside = path.findLastIndex((n) => !ground.has(n))
+    return lastOutside < 0 ? null : path.slice(0, lastOutside + 2)
   }
   /** A road's actual cell is authoritative, including the one-way return track. */
   gate(i: number): Passage | undefined {
@@ -287,7 +298,11 @@ export class WorldField {
     const f = this.frame!
     const world = f.world!
     const pop = this.wildlife
-    pop.tick(f.player, (n) => this.available(n), inView)
+    pop.tick(
+      f.player,
+      (n) => !this.gates.has(n) && span(f.player, n) <= 32 && this.trail.safe(n),
+      inView,
+    )
     this.trail.wildlife = pop.save()
     const animals = this.present()
     this.frame = { ...f, world: { ...world, animals, changed: [] } }
@@ -313,10 +328,9 @@ export class WorldField {
   }
 
   /** Exclude unseen individuals and show an immutable snapshot to the view. */
-  private present(): Animal[] {
-    if (this.active.id === 'awakening') return []
+  present(): Animal[] {
     return this.wildlife.members
-      .filter((a) => a.hp && this.seen.has(a.area) && this.available(a.position))
+      .filter((a) => a.hp && this.available(a.position))
       .map((a) => ({ ...a, name: beastLabel(this.language, a) }))
   }
   /** Both footsteps and patrols can start pursuit. Stay on surveyed, passable ground. */
@@ -408,7 +422,7 @@ export class WorldField {
       secondary,
       (n) => this.outsideAt(n),
       (n) => ground.has(n),
-      secondary && this.border(i).length > 0,
+      secondary ? this.border(i).length : 0,
       secondary ? this.borderFlags(i) : 0,
     )
   }
@@ -489,7 +503,7 @@ export class WorldField {
       const bridge = c.bridge || trail.deck(i)
       const kind = bridge ? 'bridge' : trail.flags.has(i) ? 'flag' : closed ? 'closed' : 'open'
       const lamp = site?.id === 'lights' ? trail.lights : trail.winches
-      const reward = site && lit.get(site.id) && site.reward === i && !trail.opened.has(i)
+      const reward = site?.reward === i && !trail.opened.has(i)
       const cache = !trail.opened.has(i) ? this.land.caches.get(i) : undefined
       const block = this.gates.get(i)
       const guard =
@@ -519,9 +533,11 @@ export class WorldField {
         ...(site && c.station !== undefined
           ? { lit: !!(lamp & (1 << c.station)), title: siteName(l, site) }
           : {}),
-        ...(cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
-          ? { icon: 'treasure' }
-          : {}),
+        ...(reward && !lit.get(site.id)
+          ? { icon: 'sealed-chest', tip: message(l, 'field.sealed') }
+          : cache || reward || (indoors && shop.chest === i && !trail.opened.has(i))
+            ? { icon: 'treasure' }
+            : {}),
         ...(block ? { icon: guard ? 'watch' : 'debris', title: worldSceneName(l, block.to) } : {}),
       }
       if (trail.deck(i))
@@ -531,6 +547,38 @@ export class WorldField {
     this.outdoorKey = key
     this.outdoor = tiles
     return tiles.slice()
+  }
+
+  /** A single nearby, visible object can invite experimentation. Never expose a covered solution. */
+  private curiosity(tiles: readonly FieldTile[], player: number): FieldFrame['hint'] {
+    const { trail, language: l } = this
+    if (tiles[player]?.plot?.shop) return
+    for (const [j, p] of windShrines.entries()) {
+      if (trail.mirrors[j] !== p.initial) continue
+      const tile = p.mirrors
+        .filter((n) => tiles[n]?.icon === 'reflector' && span(n, player) <= 5)
+        .sort((a, b) => span(a, player) - span(b, player))[0]
+      if (tile !== undefined) return { tile, key: 'sun-' + j, text: message(l, 'field.sunNote') }
+    }
+    for (const s of this.land.sites) {
+      if (trail.opened.has(s.reward) || trail.solved(s)) continue
+      if (s.id === 'quarry') {
+        const cells = [...s.claims]
+        if (cells.some((n) => trail.flags.has(n) || trail.revealed.has(n))) continue
+        const tile = cells.find((n) => tiles[n]?.kind === 'closed' && span(n, player) <= 4)
+        if (tile !== undefined) return { tile, key: s.id, text: message(l, 'field.mineHint') }
+      } else {
+        if (s.id === 'lights' ? trail.lights !== 25 : trail.winches !== 0) continue
+        const tile = s.stations.find((n) => tiles[n]?.kind === 'open' && span(n, player) <= 4)
+        if (tile !== undefined)
+          return {
+            tile,
+            key: s.id,
+            text: s.id === 'lights' ? message(l, 'field.lightHint') : message(l, 'field.ferryHint'),
+          }
+      }
+    }
+    return
   }
 
   /** Overlay every remembered board and only the public side of each face-down stone. */
@@ -708,9 +756,12 @@ export class WorldField {
         goal: i,
       })
     }
-    this.population ??= new Ecology(this.land, trail.wildlife)
-    if (scene.id !== 'awakening')
-      this.population.enter(this.seen, trail.position ?? this.base, (i) => this.available(i))
+    this.population ??= new Ecology(this.land, trail.wildlife, trail.revealed)
+    // Populate nearby habitats before the fog lifts. Rendering and combat still require visibility.
+    const footing = trail.position ?? this.base
+    const nearby = new Set<PlaceId>()
+    for (const [area, center] of this.centers) if (span(center, footing) <= 48) nearby.add(area)
+    this.population.enter(nearby, footing, (i) => !this.gates.has(i))
     trail.wildlife = this.population.save()
     const animals = this.present()
     const targets = bearings(state, this.land, this.open)
@@ -769,7 +820,9 @@ export class WorldField {
     const player = trail.position !== null && tiles[trail.position] ? trail.position : this.base
     const lesson =
       local.lesson === null || trail.position !== null ? null : this.global(local.lesson)
+    const hint = lesson === null ? this.curiosity(tiles, player) : undefined
     this.frame = {
+      ...(hint ? { hint } : {}),
       id: 'world',
       region: atlasRegionForScene(scene.id),
       width,

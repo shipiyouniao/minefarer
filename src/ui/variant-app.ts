@@ -1,6 +1,5 @@
 import { frameRoom } from './room-hud.js'
 import { mealButton } from './provisions.js'
-import { sunGuide } from './sunlight.js'
 import { guardianWindow, TurnWindow } from '../game/guardian-tempo.js'
 import { AdventureField } from './adventure-field.js'
 import { dungeonField } from './dungeon-field.js'
@@ -220,21 +219,11 @@ export class VariantApp implements VariantInputActions {
           !!this.root.querySelector('dialog[open]'),
       )
     }
-    if (run.phase === 'exploring' && run.prism) {
-      const p = run.prism
-      const found = [p.source, ...p.mirrors, ...p.sockets].some(
-        (i) => run.game.cells[i]?.visibility === 'revealed',
-      )
-      if (found) {
-        const b = document.createElement('button')
-        b.className = 'sun-guide'
-        b.textContent = run.aligned
-          ? message(this.language, 'field.sunGift')
-          : message(this.language, 'field.sunHint')
-        b.type = 'button'
-        b.onclick = () => sunGuide(this.root, this.language)
-        stage.append(b)
-      }
+    if (run.phase === 'exploring' && run.prism && run.aligned) {
+      const stamp = document.createElement('span')
+      stamp.className = 'sun-guide'
+      stamp.textContent = message(this.language, 'field.sunGift')
+      stage.append(stamp)
     }
     if (run.encounter && run.phase === 'boss' && !shot) {
       const headsUp = document.createElement('div')

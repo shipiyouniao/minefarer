@@ -65,7 +65,10 @@ try {
     if (touch) await page.locator('[data-story-cell="12"]').tap()
     else await page.locator('[data-story-cell="12"]').click()
     await finish()
+    await secondary(21)
+    assert.match(await page.locator('.story-notice').textContent(), /2 格.*1 面旗/)
     await secondary(22)
+    assert.equal(await page.locator('.story-notice').filter({ hasText: '面旗' }).count(), 0)
     await finish()
     assert.match(
       await page.locator('[data-story-chord-guidance]').textContent(),

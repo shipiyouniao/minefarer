@@ -161,7 +161,7 @@ export class VariantView {
       this.expeditionDialog.open ||
       Boolean(
         this.root.querySelector(
-          'dialog.sun-sheet[open],dialog.meal-box[open],dialog.encounter-stage[open], dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
+          'dialog.meal-box[open],dialog.encounter-stage[open], dialog[data-prologue][open], dialog.signal-dialogue[open], dialog.rescue-reward[open]',
         ),
       )
     )
