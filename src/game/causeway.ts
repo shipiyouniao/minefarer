@@ -1,4 +1,4 @@
-import { walkingPath } from './dungeon-path.js'
+import { walkingPath, walkingRoutes } from './dungeon-path.js'
 import { recordTravel } from './exploration-relics.js'
 import type { Expedition } from '../types/variants.js'
 import type { CausewayPosition, CausewaySpan } from '../types/causeway.js'
@@ -33,10 +33,12 @@ export function causewaySpans(run: Expedition): CausewaySpan[] {
     ),
   )
   const spans: CausewaySpan[] = []
+  const lakes = new Set(floor.water)
+  const rocks = new Set(floor.rocks)
+  const route = walkingRoutes(run)
   for (let from = 0; from < run.game.cells.length; from++) {
-    if (floor.water.includes(from) || run.game.cells[from]?.visibility !== 'revealed') continue
-    const approach = walkingPath(run, from)
-    if (!approach) continue
+    if (lakes.has(from) || run.game.cells[from]?.visibility !== 'revealed') continue
+    let approach: number[] | null | undefined
     for (const [dx, dy] of [
       [0, -1],
       [1, 0],
@@ -47,18 +49,12 @@ export function causewaySpans(run: Expedition): CausewaySpan[] {
       const y: number = Math.floor(from / width) + dy * (plank.length + 1)
       if (x < 0 || y < 0 || x >= width || y >= height) continue
       const to = y * width + x
-      if (
-        floor.water.includes(to) ||
-        floor.rocks.includes(to) ||
-        run.game.cells[to]?.visibility === 'flagged'
-      )
-        continue
+      if (lakes.has(to) || rocks.has(to) || run.game.cells[to]?.visibility === 'flagged') continue
       const water = causewayWater(from, to, width)
-      if (
-        water.length !== plank.length ||
-        water.some((i) => !floor.water.includes(i) || covered.has(i))
-      )
+      if (water.length !== plank.length || water.some((i) => !lakes.has(i) || covered.has(i)))
         continue
+      if (approach === undefined) approach = route(from)
+      if (!approach) break
       spans.push({ from, to, water, approach })
     }
   }

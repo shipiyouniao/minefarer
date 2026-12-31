@@ -34,7 +34,7 @@ function surface(m) {
   }
   if (!g.attributes.color && g.type === 'SphereGeometry' && Math.max(...m.scale.toArray()) < 0.16)
     return detailBall
-  if (g.type === 'TorusGeometry' && g.parameters.tubularSegments === 40) {
+  if (g.type === 'TorusGeometry' && g.parameters.tubularSegments > 22) {
     const { radius, tube } = g.parameters
     const key = radius + ':' + tube
     if (!rings.has(key)) rings.set(key, new T.TorusGeometry(radius, tube, 6, 22))

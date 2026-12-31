@@ -64,6 +64,7 @@ class ChunkSlot {
     parent.add(this.group)
     this.batches = new Map()
     this.tiles = []
+    this.fog = new Uint8Array(size * size)
     this.pickAs = (i) => {
       this.owner = i
     }
@@ -101,6 +102,7 @@ class ChunkSlot {
   }
   fill(land, cx, cz) {
     this.owner = null
+    this.origin = index(cx * size, cz * size)
     this.bounds = new T.Box3(
       new T.Vector3(cx * size - 2, -1, cz * size - 2),
       new T.Vector3((cx + 1) * size + 1.5, 8, (cz + 1) * size + 1.5),
@@ -111,6 +113,7 @@ class ChunkSlot {
       for (let x = cx * size; x < (cx + 1) * size; x++) {
         const i = index(x, z),
           t = land.tiles[i]
+        if (land.world) this.fog[(z % size) * size + (x % size)] = land.world.visible[i]
         if (land.world && !land.world.visible[i]) {
           const offset = hash(x, z, 7)
           const ridge = Math.sin(x * 0.54 + z * 0.72) * 0.22 + Math.cos(z * 0.39 - x * 0.31) * 0.18
@@ -644,11 +647,34 @@ export class Stream {
     this.direction = new T.Vector3()
     this.previous = new T.Matrix4()
   }
+  // The world mutates a shared reveal mask. Compare against each slot's last upload,
+  // including off-camera slots that might be reused after the player pans back.
+  invalidateFog(mask) {
+    for (const slot of this.cache.values()) {
+      if (slot.stale) continue
+      for (let j = 0; j < slot.fog.length; j++) {
+        if (mask[slot.origin + Math.floor(j / size) * width + (j % size)] === slot.fog[j]) continue
+        slot.stale = true
+        this.dirty = true
+        break
+      }
+    }
+  }
   invalidate(cells) {
+    if (!cells.length) return
     this.dirty = true
-    for (const t of cells) {
-      const slot = this.cache.get(chunk(t.x, t.z))
+    for (const { x, z } of cells) {
+      // Shoreline decoration samples the cardinal neighbors across chunk seams.
+      const slot = this.cache.get(chunk(x, z))
       if (slot) slot.stale = true
+      if (x % size === 0 || x % size === size - 1) {
+        const side = this.cache.get(chunk(x + (x % size ? 1 : -1), z))
+        if (side) side.stale = true
+      }
+      if (z % size === 0 || z % size === size - 1) {
+        const side = this.cache.get(chunk(x, z + (z % size ? 1 : -1)))
+        if (side) side.stale = true
+      }
     }
   }
   update(camera, focus) {

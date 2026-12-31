@@ -140,6 +140,37 @@ export function survey(scene, canvas, mini, north) {
   if (!scene.paper || scene.chartRevision !== view.world.chartRevision) {
     scene.paper = paper(view)
     scene.chartRevision = view.world.chartRevision
+    scene.miniPaint = null
+  }
+  // Idle residents and wildlife move their own labels without moving the map.
+  // A new world snapshot also invalidates markers, even when the terrain did not change.
+  if (mini) {
+    const prev = scene.miniPaint
+    const yaw = north ? 0 : scene.yaw
+    if (
+      prev &&
+      prev.view === view &&
+      prev.canvas === canvas &&
+      prev.w === w &&
+      prev.h === h &&
+      prev.yaw === yaw &&
+      prev.fx === focus.x &&
+      prev.fz === focus.z &&
+      prev.x === hero.position.x &&
+      prev.z === hero.position.z
+    )
+      return
+    scene.miniPaint = {
+      view,
+      canvas,
+      w,
+      h,
+      yaw,
+      fx: focus.x,
+      fz: focus.z,
+      x: hero.position.x,
+      z: hero.position.z,
+    }
   }
   const ctx = canvas.getContext('2d')
   const k = mini ? w / 30 : w / width

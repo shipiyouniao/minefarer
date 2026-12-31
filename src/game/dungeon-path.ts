@@ -32,6 +32,14 @@ export function walkingPath(run: Expedition, destination: number): number[] | nu
   const target = run.game.cells[destination]
   if (!target || target.visibility !== 'revealed' || target.mine) return null
 
+  return walkingRoutes(run, destination)(destination)
+}
+
+/** One search serves all bridgeheads or approach squares. Stop early for a single walk. */
+export function walkingRoutes(
+  run: Expedition,
+  stop?: number,
+): (destination: number) => number[] | null {
   const parent = new Map<number, number>([[run.player, run.player]])
   const queue = [run.player]
 
@@ -39,7 +47,7 @@ export function walkingPath(run: Expedition, destination: number): number[] | nu
     const index = queue[cursor]
     if (index === undefined) continue
 
-    if (index === destination) break
+    if (index === stop) break
 
     for (const neighbor of walkingNeighbors(run, index)) {
       const cell = run.game.cells[neighbor]
@@ -55,19 +63,27 @@ export function walkingPath(run: Expedition, destination: number): number[] | nu
     }
   }
 
-  if (!parent.has(destination)) return null
+  return (destination) => {
+    if (!parent.has(destination)) return null
+    const cell = run.game.cells[destination]
+    if (
+      destination === run.player &&
+      (occupied(run, destination) || cell?.visibility !== 'revealed' || cell.mine)
+    )
+      return null
 
-  const path = [destination]
-  let cursor = destination
-  while (cursor !== run.player) {
-    const previous = parent.get(cursor)
-    if (previous === undefined) return null
+    const path = [destination]
+    let cursor = destination
+    while (cursor !== run.player) {
+      const previous = parent.get(cursor)
+      if (previous === undefined) return null
 
-    path.push(previous)
-    cursor = previous
+      path.push(previous)
+      cursor = previous
+    }
+
+    return path.reverse()
   }
-
-  return path.reverse()
 }
 
 /** Plan a direct walk or the shortest approach to a covered frontier cell. */
@@ -82,8 +98,9 @@ export function approachPath(run: Expedition, destination: number): number[] | n
 
   let best: number[] | null = null
 
+  const route = walkingRoutes(run)
   for (const neighbor of adjacentSteps(run.game, destination)) {
-    const path = walkingPath(run, neighbor)
+    const path = route(neighbor)
     if (path && (!best || path.length < best.length)) best = path
   }
 

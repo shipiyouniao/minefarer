@@ -3,7 +3,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 export { oval, padded, material, joint, shape, cord, rim }
 const tau = Math.PI * 2
+// Reserve the dense sphere for the face. Small smooth fittings only span a few pixels.
 const ball = new T.SphereGeometry(1, 32, 22)
+const rounded = new T.SphereGeometry(1, 18, 12)
+const button = new T.SphereGeometry(1, 12, 8)
 function place(parent, obj, x = 0, y = 0, z = 0) {
   obj.position.set(x, y, z)
   parent.add(obj)
@@ -16,19 +19,26 @@ function shape(parent, geometry, material, x, y, z) {
   return place(parent, new T.Mesh(geometry, material), x, y, z)
 }
 function oval(parent, mat, x, y, z, sx, sy, sz) {
-  const o = shape(parent, ball, mat, x, y, z)
+  const o = shape(parent, Math.max(sx, sy, sz) <= 0.13 ? button : rounded, mat, x, y, z)
   o.scale.set(sx, sy, sz)
   return o
 }
 function padded(parent, m, x, y, z, w, h, d, r) {
-  return shape(parent, new RoundedBoxGeometry(w, h, d, 4, r), m, x, y, z)
+  return shape(
+    parent,
+    new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) > 0.24 ? 2 : 1, r),
+    m,
+    x,
+    y,
+    z,
+  )
 }
 function cord(parent, m, r, points, segments = 32) {
   const path = new T.CatmullRomCurve3(points.map((x) => new T.Vector3(...x)))
-  return shape(parent, new T.TubeGeometry(path, segments, r, 10), m)
+  return shape(parent, new T.TubeGeometry(path, Math.ceil(segments * 0.65), r, 7), m)
 }
 function rim(parent, m, x, y, z, size, thickness) {
-  return shape(parent, new T.TorusGeometry(size, thickness, 10, 40), m, x, y, z)
+  return shape(parent, new T.TorusGeometry(size, thickness, 7, 24), m, x, y, z)
 }
 function material(color, roughness = 0.77, metalness = 0) {
   return new T.MeshStandardMaterial({ color, roughness, metalness })
