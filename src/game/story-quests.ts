@@ -35,6 +35,7 @@ export function recordStoryCampaign(
 }
 
 export const STORY_FACTS: readonly StoryFact[] = [
+  'lane-cleared',
   'causeway-cleared',
   'wreck-crew-found',
   'wreck-convoy-home',
@@ -65,6 +66,14 @@ export const STORY_FACTS: readonly StoryFact[] = [
 ]
 
 export const STORY_TASKS: readonly StoryTaskDefinition[] = [
+  {
+    id: 'free-skiffs',
+    category: 'main',
+    supplies: 0,
+    introducedBy: 'causeway-cleared',
+    prerequisite: { kind: 'fact', id: 'causeway-cleared' },
+    objective: { kind: 'fact', id: 'lane-cleared' },
+  },
   {
     id: 'cross-causeway',
     category: 'main',

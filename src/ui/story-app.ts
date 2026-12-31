@@ -437,10 +437,9 @@ export class StoryApp implements MountedGame {
         },
       )
     }
-    const causewayScene = pendingCausewayScene(
-      null,
-      campaignProgress(state.campaign, 'broken-causeway'),
-    )
+    const completedLane = campaignProgress(state.campaign, 'borrowed-lane').cleared
+    const bridgeStage = completedLane ? 'borrowed-lane' : 'broken-causeway'
+    const causewayScene = pendingCausewayScene(null, campaignProgress(state.campaign, bridgeStage))
     if (causewayScene && !this.root.querySelector('dialog[open]')) {
       this.signal.present(
         this.root,
@@ -449,7 +448,7 @@ export class StoryApp implements MountedGame {
         causewayLines(this.language, causewayScene),
         state.loadout.profession,
         () => {
-          this.session.camp.completeStageScene('broken-causeway', causewayScene)
+          this.session.camp.completeStageScene(bridgeStage, causewayScene)
           this.render()
         },
       )

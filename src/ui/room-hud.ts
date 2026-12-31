@@ -1,5 +1,6 @@
 import { message, translations } from '../i18n.js'
 import { routeHref } from './navigation.js'
+import { laneObjective } from './causeway-view.js'
 import { variantCopy } from './variant-copy.js'
 import type { Language } from '../types/localization.js'
 import type { Expedition } from '../types/variants.js'
@@ -54,7 +55,13 @@ export function frameRoom(root: HTMLElement, run: Expedition, l: Language): void
       : '　♥ ' + run.health + '/' + run.maxHealth + (run.shields ? ' +' + run.shields : '')
   extra.innerHTML =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>'
-  extra.append(variantCopy(l).floor + ' ' + run.floor + vitality)
+  extra.append(
+    (run.causeway?.lane
+      ? message(l, 'lane.skiffs', {
+          n: run.causeway.lane.moorings.filter((i) => run.travelled.includes(i)).length,
+        })
+      : variantCopy(l).floor + ' ' + run.floor) + vitality,
+  )
   const close = document.createElement('button')
   close.type = 'button'
   close.className = 'room-close'
@@ -70,12 +77,16 @@ export function frameRoom(root: HTMLElement, run: Expedition, l: Language): void
   pause.onclick = () => heading.querySelector<HTMLButtonElement>('[data-control=pause]')?.click()
   const band = document.createElement('div')
   band.className = 'room-band'
+  if (run.causeway?.lane) band.classList.add('mill-band')
   band.append(extra, pause)
   const objective = panel.querySelector<HTMLElement>(
     '.signal-objective strong,.pressure-objective strong,.tide-playbar strong,.magnetic-playbar strong',
   )
   const tag = document.createElement('span')
-  tag.textContent = objective?.textContent || title || ''
+  tag.textContent =
+    run.causeway?.lane && run.causeway.planks.length > 1
+      ? laneObjective(l, run)
+      : objective?.textContent || title || ''
   band.append(tag)
   const blind = document.createElement('button')
   blind.className = 'room-blind'

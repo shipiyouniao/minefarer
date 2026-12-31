@@ -38,4 +38,4 @@ Sampling across five difficulties checks deterministic reconstruction, geography
 
 ## Scope and pacing
 
-This adds the third of five main exploration stages, not the chapter finale. Later stages can deepen tide and route planning or combine already taught mechanics; they do not each require a new system. The chapter boss, remaining two exploration stages and whole-chapter acceptance stay on Roadmap II. Human pacing and clarity acceptance of this new stage remain pending.
+Broken Causeway is the third of five planned main exploration stages. Finish the closing conversation and follow the road to the Intake Steps for [Borrowed Tide Alley](borrowed-tide-alley.md). The mill interior and the chapter boss remain on Roadmap II.

@@ -894,3 +894,35 @@
     max-width: 88px;
   }
 }
+
+@media (max-width: 990px) {
+  .in-dungeon .variant-content:has(.room-details) .action-dock .causeway-card {
+    display: flex;
+    align-items: center;
+    padding: 3px 5px;
+  }
+  .in-dungeon .variant-content:has(.room-details) .action-dock .causeway-card > button {
+    width: auto;
+    min-height: 34px;
+    margin: 0;
+  }
+  .in-dungeon .action-dock .causeway-card.is-held > span:last-child {
+    position: static;
+  }
+  .in-dungeon .mill-band .room-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 520px) {
+  .in-dungeon .variant-content:has(.room-details) .action-dock .causeway-card small {
+    display: none;
+  }
+  .in-dungeon .variant-content:has(.room-details) .causeway-inventory {
+    width: 100%;
+    justify-content: center;
+  }
+  .in-dungeon .action-dock .causeway-card strong {
+    overflow-wrap: anywhere;
+  }
+}

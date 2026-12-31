@@ -146,7 +146,8 @@ export class SignalPerformance {
         ? neighbor.name
         : line.speaker === 'toma'
           ? message(language, 'rail.toma')
-          : line.speaker === 'fisher' ||
+          : line.speaker === 'sander' ||
+              line.speaker === 'fisher' ||
               line.speaker === 'boatshop' ||
               line.speaker === 'post' ||
               line.speaker === 'loft'
@@ -161,7 +162,7 @@ export class SignalPerformance {
         })
 
       const cue =
-        line.speaker === 'toma'
+        line.speaker === 'toma' || line.speaker === 'sander'
           ? 'dialogue-toma'
           : line.speaker === 'player'
             ? playerDialogueCue(profession)

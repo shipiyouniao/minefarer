@@ -1,4 +1,5 @@
 import { pressureLayout } from './pressure-layout.js'
+import { borrowedLane } from './borrowed-lane.js'
 import { causewayLayout } from './causeway-layout.js'
 import { keelcrabLayout } from './keelcrab-battle.js'
 import { convoyLayout, WRECK_BOSS_FLOOR } from './convoy-layout.js'
@@ -15,6 +16,8 @@ import type { DungeonLayout } from '../types/dungeon-generation.js'
 /** Resolve authored providers before the shared expedition engine creates an attempt. */
 export function campaignFloor(revision: CampaignRevision, floor: number): DungeonLayout {
   switch (revision) {
+    case 'borrowed-lane-v1':
+      return borrowedLane()
     case 'broken-causeway-v1':
       return causewayLayout(floor)
     case 'wreck-harbor-v3':

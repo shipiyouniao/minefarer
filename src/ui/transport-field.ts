@@ -2,6 +2,7 @@ import type { Expedition } from '../types/variants.js'
 import type { FieldFrame, FieldTile } from '../types/field.js'
 import type { Language } from '../types/localization.js'
 import { message } from '../i18n.js'
+import { causewayWater } from '../game/causeway.js'
 import { planConvoy } from '../game/convoy.js'
 import { riverRoutes } from '../game/pressure.js'
 
@@ -13,26 +14,81 @@ export function transportTile(
   node: HTMLElement,
   l: Language,
   landing: boolean,
-  crossing: boolean,
+  crossing: number | undefined,
 ): FieldTile {
   const i = tile.i,
     flags = node.classList
   if (run.causeway) {
+    const lane = run.causeway.lane
+    if (lane && lane.levels[i]! >= 0) {
+      const tier = lane.levels[i]!
+      const rise = tier * 0.35
+      const mooring = lane.moorings.indexOf(i)
+      const marked = mooring >= 0
+      const name = marked
+        ? mooring
+          ? message(l, 'lane.east')
+          : message(l, 'lane.west')
+        : i === lane.yard
+          ? message(l, 'lane.yard')
+          : i === run.exit
+            ? message(l, 'lane.wheel')
+            : ''
+      const released = marked && run.travelled.includes(i)
+      tile = {
+        ...tile,
+        rise,
+        ...(tile.kind === 'open'
+          ? {
+              tint:
+                tier === 3
+                  ? '#e9b27b'
+                  : tier === 0
+                    ? '#f2d59e'
+                    : tier === 6
+                      ? '#ffe8b6'
+                      : '#d09f77',
+            }
+          : {}),
+        ...(marked ? { icon: released ? 'moored-free' : 'moored' } : {}),
+        ...(name
+          ? { title: name, tip: name + (released ? ' · ' + message(l, 'lane.away') : '') }
+          : {}),
+      }
+    }
+    if (lane && tile.kind === 'rock' && !flags.contains('causeway-water'))
+      return { i, x: tile.x, z: tile.z, kind: 'water', number: 0 }
     const bare = { i, x: tile.x, z: tile.z }
-    if (flags.contains('causeway-bridge'))
+    if (flags.contains('causeway-bridge')) {
+      const span =
+        lane &&
+        run.causeway.planks.find(
+          (p) =>
+            p.position.kind === 'laid' &&
+            causewayWater(p.position.from, p.position.to, run.game.config.width).includes(i),
+        )
+      const rise =
+        lane && span?.position.kind === 'laid' ? lane.levels[span.position.from]! * 0.35 : 0
       return {
+        rise,
         ...bare,
         kind: 'bridge',
         number: tile.number,
         bridge: { vertical: node.dataset['bridgeAxis'] === 'vertical' },
         tip: message(l, 'causeway.bridge'),
       }
+    }
     if (flags.contains('causeway-water'))
       return {
         ...bare,
         kind: 'water',
         number: 0,
-        ...(crossing ? { cue: flags.contains('causeway-preview') ? 'selected' : 'span' } : {}),
+        ...(crossing !== undefined
+          ? {
+              ...(lane ? { rise: lane.levels[crossing]! * 0.35 } : {}),
+              cue: flags.contains('causeway-preview') ? 'selected' : 'span',
+            }
+          : {}),
         tip: message(l, 'causeway.water'),
       }
     const loose = node.querySelector('.causeway-loose')

@@ -7,7 +7,7 @@ const cube = new RoundedBoxGeometry(1, 1, 1, 2, 0.12)
 const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 16)
 const stud = new T.SphereGeometry(0.5, 14, 10)
 const palette = new Map()
-function model(v) {
+export function vesselModel(v) {
   const root = new T.Group()
   function add(shape, color, x, y, z, w, h, l) {
     if (!palette.has(color))
@@ -75,7 +75,7 @@ export class Fleet {
     )
     if (key !== this.key) {
       for (const m of this.models) m.removeFromParent()
-      this.models = ships.map(model)
+      this.models = ships.map(vesselModel)
       for (const m of this.models) this.s.scene.add(m)
       this.key = key
     }

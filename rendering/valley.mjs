@@ -1,5 +1,6 @@
 import { nextFrameTime } from './frame-time.mjs'
 import { Arena, turnDuration } from './arena.mjs'
+import { MillReach } from './mill-reach.mjs'
 import { Fleet } from './vessels.mjs'
 import * as T from 'three'
 import { props } from './landmarks.mjs'
@@ -137,6 +138,12 @@ function landscape(parent, view) {
       const outside = Math.max(-x, -z, x - w + 1, z - h + 1)
       if (outside < (view.dungeon ? 1 : 0)) continue
       if (view.dungeon && outside === 2 && rng() < 0.3) continue
+      if (view.mill && ((x === -1 && z >= 9 && z <= 13) || (z === h && x >= 25 && x <= 30)))
+        continue
+      if (view.mill && outside === 1) {
+        if (rng() < 0.3) add(rock, choice(stone), x, -0.41, z, 0.6, 0.53, 0.66, rng() * 3)
+        continue
+      }
       if (view.dungeon && outside === 1) {
         add(rock, choice(stone), x, -0.49, z, 1.06, 0.95, 1.01, rng() * 4)
         if (rng() < 0.28) tuft(x, -0.15, z, 0.6)
@@ -181,8 +188,28 @@ function landscape(parent, view) {
   for (const t of view.tiles) {
     if (t.kind === 'water' || t.kind === 'bridge' || t.kind === 'rock') continue
     const { x, z } = t
-    add(cube, '#70564a', x, -0.43, z, 1, 0.84, 1)
-    add(cube, '#907053', x, -0.13, z, 1, 0.105, 1)
+    const ledge = t.rise ?? 0
+    add(cube, '#70564a', x, -0.43 + ledge * 0.5, z, 1, 0.84 + ledge, 1)
+    add(cube, '#907053', x, -0.13 + ledge, z, 1, 0.105, 1)
+    if (view.mill && ledge > 0) {
+      for (const d of [-w, -1, 1, w]) {
+        const n = view.tiles[t.i + d]
+        if (!n || n.kind === 'water' || n.kind === 'bridge' || n.rise >= ledge) continue
+        const dx = Math.abs(d) === 1 ? Math.sign(d) : 0,
+          dz = Math.abs(d) === 1 ? 0 : Math.sign(d)
+        for (let j = 0; j < 2; j++)
+          add(
+            block,
+            j ? '#ffcf83' : '#955338',
+            x + dx * (0.49 + j * 0.07),
+            ledge - 0.06 - j * 0.11,
+            z + dz * (0.49 + j * 0.07),
+            dx ? 0.15 : 0.94,
+            0.14,
+            dz ? 0.15 : 0.94,
+          )
+      }
+    }
     for (const [dx, dz] of [
       [1, 0],
       [-1, 0],
@@ -273,6 +300,7 @@ function createWater() {
 }
 
 function terrainHeight(t) {
+  if (t.kind === 'water' && t.cue && t.rise !== undefined) return t.rise + 0.06
   if (t.kind === 'rock' || t.kind === 'water') return -0.315
   if (t.kind === 'bridge') return (t.rise ?? 0) + 0.12
   return (t.rise ?? 0) + (t.kind === 'open' ? 0.06 : 0.345)
@@ -672,6 +700,13 @@ export class Valley {
     this.labelHits = []
     const prev = this.view
     this.view = view
+    if (view.mill) {
+      this.mill ??= new MillReach(this.scene, batch, { cube, block, timber, diamond, glass })
+      this.mill.sync(view, prev, this.reduced)
+    } else if (this.mill) {
+      this.mill.dispose()
+      this.mill = null
+    }
     if (view.dungeon) {
       this.fleet ??= new Fleet(this, terrainHeight)
       this.fleet.draw(view)
@@ -990,7 +1025,7 @@ export class Valley {
           sphere,
           '#ffbc30',
           a.x + (t.x - a.x) * u,
-          0.178,
+          0.178 + (a.rise ?? 0) * (1 - u) + (t.rise ?? 0) * u,
           a.z + (t.z - a.z) * u,
           0.087,
           0.078,
@@ -1026,7 +1061,7 @@ export class Valley {
     const scale = this.distance() / 13
     return this.aim.set(
       x + clamp(midX - x, -(wide ? 1.35 : 0.44) * scale, (wide ? 1.35 : 0.44) * scale),
-      0,
+      this.view.mill ? this.hero.position.y : 0,
       z + clamp(midZ - z, -0.72 * scale, 0.72 * scale),
     )
   }
@@ -1096,6 +1131,7 @@ export class Valley {
       this.scene.background = day
       this.last = performance.now()
     }
+    if (this.mill) this.mill.root.visible = !this.portrait
     for (const layer of [this.ground, this.hints, this.terrain, this.sinking, this.water])
       layer.visible = !this.portrait
     this.base.visible = !!this.portrait
@@ -1205,7 +1241,7 @@ export class Valley {
       d = this.distance()
     camera.position.set(
       this.focus.x + d * Math.cos(angle) * Math.sin(this.yaw),
-      d * Math.sin(angle) + (this.view?.world ? this.focus.y : 0),
+      d * Math.sin(angle) + (this.view?.world || this.view?.mill ? this.focus.y : 0),
       this.focus.z + d * Math.cos(angle) * Math.cos(this.yaw),
     )
     camera.lookAt(this.focus)
@@ -1229,6 +1265,8 @@ export class Valley {
     const hit = this.movingHit(this.ray.intersectObject(this.picker, false)[0])
     const boss = this.arena?.pick(this.ray)
     if (boss && (!hit || boss.distance <= hit.distance)) return boss.index
+    const skiff = this.mill?.pick(this.ray)
+    if (skiff && (!hit || skiff.distance <= hit.distance)) return skiff.index
     const ship = this.fleet?.pick(this.ray)
     if (ship && (!hit || ship.distance <= hit.distance)) return ship.index
     const travelerHit = this.hero.visible ? this.ray.intersectObject(this.hero, true)[0] : undefined
@@ -1563,10 +1601,13 @@ export class Valley {
     this.last = now
     this.animate(now, dt)
     this.fleet?.animate(now)
+    this.mill?.animate(now, this.reduced, this.dramaticCue, this.view, this.hero)
     this.moveCurrent(now)
     this.arena?.animate(now)
     if (this.portrait) this.combat?.poseSpecimen(now)
-    if (!this.arena?.cinematic(now)) this.updateCamera(dt)
+    if (this.mill && this.dramaticCue && !this.portrait)
+      this.mill.shot(this.camera, this.hero, this.dramaticCue.scene)
+    else if (!this.arena?.cinematic(now)) this.updateCamera(dt)
     if (!this.portrait) this.lowerTiles(now)
     this.water.material.uniforms.uTime.value = this.reduced ? 0 : now / 1000
     this.renderer.render(this.scene, this.camera)
@@ -1576,8 +1617,11 @@ export class Valley {
       return
     }
     if (this.dirty || this.changed.size || this.motion) {
-      if (this.view.battle?.shot) this.ctx.clearRect(0, 0, this.w, this.h)
-      else {
+      if (this.view.battle?.shot || (this.view.mill && this.dramaticCue)) {
+        this.ctx.clearRect(0, 0, this.w, this.h)
+        this.labelHits.length = 0
+        if (this.view.mill) this.onChange()
+      } else {
         this.paintClues(now)
         this.fleet?.drawRoutes()
         this.arena?.clues()
@@ -1597,6 +1641,7 @@ export class Valley {
   }
   dispose() {
     this.finishShift()
+    this.mill?.dispose()
     this.arena?.dispose()
     this.fleet?.stop()
     cancelAnimationFrame(this.frameHandle)

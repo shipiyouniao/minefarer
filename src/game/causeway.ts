@@ -49,6 +49,7 @@ export function causewaySpans(run: Expedition): CausewaySpan[] {
       const y: number = Math.floor(from / width) + dy * (plank.length + 1)
       if (x < 0 || y < 0 || x >= width || y >= height) continue
       const to = y * width + x
+      if (floor.lane && floor.lane.levels[from] !== floor.lane.levels[to]) continue
       if (lakes.has(to) || rocks.has(to) || run.game.cells[to]?.visibility === 'flagged') continue
       const water = causewayWater(from, to, width)
       if (water.length !== plank.length || water.some((i) => !lakes.has(i) || covered.has(i)))
@@ -152,7 +153,8 @@ export function resetCausewayPlanks(run: Expedition): Expedition {
     floor.planks.every((plank, i) =>
       i === 0
         ? plank.position.kind === 'held'
-        : plank.position.kind === 'shore' && plank.position.index === run.entrance,
+        : plank.position.kind === 'shore' &&
+          plank.position.index === (floor.lane?.yard ?? run.entrance),
     )
   )
     return run
@@ -165,7 +167,8 @@ export function resetCausewayPlanks(run: Expedition): Expedition {
       ...floor,
       planks: floor.planks.map((plank, i) => ({
         ...plank,
-        position: i === 0 ? { kind: 'held' } : { kind: 'shore', index: run.entrance },
+        position:
+          i === 0 ? { kind: 'held' } : { kind: 'shore', index: floor.lane?.yard ?? run.entrance },
       })),
     },
   }

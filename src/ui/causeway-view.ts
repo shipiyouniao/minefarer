@@ -16,14 +16,16 @@ import type { SignalLine } from '../types/signal-story.js'
 
 /** Chapter titles do not leak into generated Recollection floors. */
 export function causewayObjective(language: Language, run: Expedition): string {
-  const title = run.departure.recollection
-    ? message(language, 'causeway.recollection')
-    : run.floor === 1
-      ? message(language, 'causeway.floor-1')
-      : run.floor === 2
-        ? message(language, 'causeway.floor-2')
-        : message(language, 'causeway.floor-3')
-  return `<section class="pressure-objective causeway-objective"><strong>${title}</strong><span>${message(language, 'causeway.objective')}</span><button class="secondary-button ${sharedStyles['secondary-button']}" data-control="help" aria-haspopup="dialog">${icon('help')}${message(language, 'causeway.help')}</button></section>`
+  const title = run.causeway?.lane
+    ? message(language, 'lane.title')
+    : run.departure.recollection
+      ? message(language, 'causeway.recollection')
+      : run.floor === 1
+        ? message(language, 'causeway.floor-1')
+        : run.floor === 2
+          ? message(language, 'causeway.floor-2')
+          : message(language, 'causeway.floor-3')
+  return `<section class="pressure-objective causeway-objective"><strong>${title}</strong><span>${run.causeway?.lane ? laneObjective(language, run) : message(language, 'causeway.objective')}</span><button class="secondary-button ${sharedStyles['secondary-button']}" data-control="help" aria-haspopup="dialog">${icon('help')}${message(language, 'causeway.help')}</button></section>`
 }
 
 /** A pair of compact cards shows the real carried/placed resources and one explicit placement action. */
@@ -39,8 +41,28 @@ export function renderCauseway(root: HTMLElement, run: Expedition, language: Lan
   const messages = translations[language]
   const grid = root.querySelector<HTMLElement>('[data-side="a"]')
   grid?.classList.add('causeway-board')
+  const cells = grid?.querySelectorAll<HTMLElement>('[data-cell]')
+  if (floor.lane) {
+    for (const [j, i] of [...floor.lane.moorings, floor.lane.yard].entries()) {
+      const el = cells?.[i]
+      if (!el) continue
+      const ready = run.travelled.includes(i)
+      const name =
+        j === 2
+          ? message(language, 'lane.yard')
+          : (j === 0 ? message(language, 'lane.west') : message(language, 'lane.east')) +
+            (ready ? ' · ' + message(language, 'lane.away') : '')
+      el.title = name
+      el.setAttribute('aria-label', el.getAttribute('aria-label') + ', ' + name)
+      if (j < 2 || !floor.planks.some((p) => p.position.kind === 'shore' && p.position.index === i))
+        el.insertAdjacentHTML(
+          'beforeend',
+          `<span class="lane-knot" aria-hidden="true">${j === 2 ? '⚒' : ready ? '✓' : '⚓'}</span>`,
+        )
+    }
+  }
   for (const index of floor.water) {
-    const cell = grid?.querySelector<HTMLElement>(`[data-cell="${index}"]`)
+    const cell = cells?.[index]
     if (!cell) continue
     const plank = floor.planks.find(
       (p) =>
@@ -166,6 +188,51 @@ export function mountCausewayLesson(
 
 /** Shared typed dialogue keeps names/places, voices and reveal-skip behavior consistent with earlier scenes. */
 export function causewayLines(language: Language, scene: CampaignSceneId): readonly SignalLine[] {
+  switch (scene) {
+    case 'lane-entry':
+      return [
+        { speaker: 'nia', gesture: 'greet', text: message(language, 'lane.entry1') },
+        { speaker: 'sander', gesture: 'offer', text: message(language, 'lane.entry2') },
+        { speaker: 'player', gesture: 'inspect', text: message(language, 'lane.entry3') },
+        { speaker: 'sander', gesture: 'raise', text: message(language, 'lane.entry4') },
+        { speaker: 'nia', gesture: 'offer', text: message(language, 'lane.entry5') },
+        { speaker: 'sander', gesture: 'startle', text: message(language, 'lane.entry6') },
+        { speaker: 'player', gesture: 'point', text: message(language, 'lane.entry7') },
+        { speaker: 'sander', gesture: 'brace', text: message(language, 'lane.entry8') },
+        { speaker: 'nia', gesture: 'point', text: message(language, 'lane.entry9') },
+        { speaker: 'player', gesture: 'nod', text: message(language, 'lane.entry10') },
+      ]
+    case 'lane-first':
+      return [
+        { speaker: 'nia', gesture: 'greet', text: message(language, 'lane.first1') },
+        { speaker: 'player', gesture: 'inspect', text: message(language, 'lane.first2') },
+        { speaker: 'nia', gesture: 'startle', text: message(language, 'lane.first3') },
+      ]
+    case 'lane-clear':
+      return [
+        { speaker: 'nia', gesture: 'point', text: message(language, 'lane.clear1') },
+        { speaker: 'player', gesture: 'nod', text: message(language, 'lane.clear2') },
+      ]
+    case 'lane-lend':
+      return [
+        { speaker: 'boatshop', gesture: 'point', text: message(language, 'lane.lend1') },
+        { speaker: 'player', gesture: 'inspect', text: message(language, 'lane.lend2') },
+        { speaker: 'boatshop', gesture: 'steady', text: message(language, 'lane.lend3') },
+        { speaker: 'boatshop', gesture: 'listen', text: message(language, 'lane.lend4') },
+        { speaker: 'player', gesture: 'nod', text: message(language, 'lane.lend5') },
+        { speaker: 'boatshop', gesture: 'steady', text: message(language, 'lane.lend6') },
+        { speaker: 'player', gesture: 'nod', text: message(language, 'lane.lend7') },
+        { speaker: 'boatshop', gesture: 'offer', text: message(language, 'lane.lend8') },
+      ]
+    case 'lane-end':
+      return [
+        { speaker: 'player', gesture: 'inspect', text: message(language, 'lane.end1') },
+        { speaker: 'sander', gesture: 'offer', text: message(language, 'lane.end2') },
+        { speaker: 'player', gesture: 'listen', text: message(language, 'lane.end3') },
+        { speaker: 'sander', gesture: 'point', text: message(language, 'lane.end4') },
+        { speaker: 'nia', gesture: 'brace', text: message(language, 'lane.end5') },
+      ]
+  }
   const lines =
     scene === 'causeway-entry'
       ? [message(language, 'causeway.entry-1'), message(language, 'causeway.entry-2')]
@@ -188,4 +255,23 @@ export function causewayLines(language: Language, scene: CampaignSceneId): reado
             ? 'nod'
             : 'inspect',
   }))
+}
+
+/** Display only unresolved landmarks. Map positions and exact crossings are up to the player. */
+export function laneObjective(l: Language, run: Expedition): string {
+  const f = run.causeway!
+  const lane = f.lane!
+  const remaining = lane.moorings.flatMap((i, j) =>
+    run.travelled.includes(i) ? [] : [j ? message(l, 'lane.east') : message(l, 'lane.west')],
+  )
+  if (remaining.length)
+    return (
+      message(l, 'lane.skiffs', { n: lane.moorings.length - remaining.length }) +
+      ' · ' +
+      remaining.join(' / ')
+    )
+  const long = f.planks[1]?.position
+  return long?.kind === 'shore' && long.index === lane.yard
+    ? message(l, 'lane.fetch')
+    : message(l, 'lane.cross')
 }

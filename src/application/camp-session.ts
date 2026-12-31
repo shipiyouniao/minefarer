@@ -82,6 +82,10 @@ export class CampSession {
   acceptDiscoveredRoutes(): void {
     let story = this.story
     const tasks: readonly StoryTask[] = [
+      ...(story.facts?.includes('causeway-cleared') &&
+      this.stageProgress('broken-causeway').scenes.includes('causeway-end')
+        ? ['free-skiffs' as const]
+        : []),
       ...(story.facts?.includes('pressure-cove-cleared') &&
       this.stageProgress('pressure-cove').scenes.includes('pressure-end')
         ? ['cross-causeway' as const]

@@ -25,7 +25,9 @@ export function dungeonField(
   let lesson: number | null = null
   const tiles: FieldTile[] = []
   const spans = run.causeway ? causewaySpans(run) : []
-  const crossings = new Set(spans.flatMap((s) => s.water))
+  const crossings = new Map<number, number>()
+  for (const span of spans)
+    for (const i of span.water) if (!crossings.get(i)) crossings.set(i, span.from)
   const landings = new Set(spans.map((s) => s.to))
   for (const node of board.querySelectorAll<HTMLElement>('[data-side="a"] [data-cell]')) {
     const i = Number(node.dataset['cell'])
@@ -111,7 +113,7 @@ export function dungeonField(
     }
     tiles[i] = tacticalTile(
       run,
-      transportTile(run, tile, node, l, landings.has(i), crossings.has(i)),
+      transportTile(run, tile, node, l, landings.has(i), crossings.get(i)),
       node,
     )
   }
@@ -169,6 +171,7 @@ export function dungeonField(
   return {
     ...(hint ? { hint } : {}),
     ...routesForField(run, board, plans, selected),
+    ...(run.causeway?.lane ? { mill: true } : {}),
     dungeon: true,
     region: atlasRegionForFloor(run),
     ...(battle ? { battle } : {}),

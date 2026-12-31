@@ -1596,7 +1596,7 @@ export class VariantApp implements VariantInputActions {
     const session = this.session
     const run = session.run
     if (run?.causeway) {
-      if (!this.bridgeLessonDismissed.has(run.floor))
+      if (!run.causeway.lane && !this.bridgeLessonDismissed.has(run.floor))
         this.disposeCampaignLesson = mountCausewayLesson(this.root, run, this.language, () => {
           this.bridgeLessonDismissed.add(run.floor)
           this.render()

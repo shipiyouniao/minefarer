@@ -60,6 +60,12 @@ export function collectSignalRecord(run: Expedition, path: readonly number[]): E
 
 /** Exit rules use mechanism outcomes instead of requiring every optional collectible. */
 export function floorObjectiveComplete(run: Expedition): boolean {
+  if (run.causeway?.lane)
+    return (
+      run.causeway.planks.length > 1 &&
+      run.causeway.lane.moorings.every((i) => run.travelled.includes(i)) &&
+      run.causeway.lane.flume.some((i) => run.travelled.includes(i))
+    )
   if (run.causeway) return true
   if (run.pressure) return true
   if (run.rail) return railObjectiveComplete(run.rail)

@@ -114,6 +114,7 @@ export interface BattleProjection {
   readonly orders?: readonly (readonly [number, number])[]
 }
 export interface FieldFrame {
+  readonly mill?: boolean
   readonly hint?: { readonly key: string; readonly tile: number; readonly text: string }
   readonly region?: import('./atlas.js').AtlasRegionId
   readonly battle?: BattleProjection

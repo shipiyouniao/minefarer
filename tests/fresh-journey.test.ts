@@ -28,6 +28,7 @@ import { solveWaterway } from './waterway-helpers.js'
 import { solveFinale } from './finale-helpers.js'
 import { solveFerry } from './ferry-helpers.js'
 import { solvePressureFloor } from './pressure-helpers.js'
+import { solveLane } from './lane-helpers.js'
 import { solveCauseway } from './causeway-helpers.js'
 import { exploreOldFerry } from './old-ferry-helpers.js'
 import { solveConvoy } from './convoy-helpers.js'
@@ -198,6 +199,10 @@ test('one fresh slot reaches both chapters and the wreck without farming or gran
   stage('broken-causeway', (r) => solveCauseway(r)!.actions, 'causeway-end')
   go()
   assert.equal(s.run?.board.scene.id, 'upstream-steps')
+  visit(24)
+  stage('borrowed-lane', (r) => solveLane(r), 'lane-end')
+  assert.ok(camp.story.completed.includes('free-skiffs'))
+  visit(66)
   go()
   visit(79)
   go()

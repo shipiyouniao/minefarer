@@ -12,6 +12,7 @@ import type { JsonValue } from './json.js'
 
 /** Stable selection keys are separate from replay-sensitive content revisions. */
 export type CampaignStageId =
+  | 'borrowed-lane'
   | 'broken-causeway'
   | 'wreck-harbor'
   | 'pressure-cove'
@@ -24,6 +25,7 @@ export type CampaignStageId =
   | 'quarry-rescue'
   | 'northwest-bastion'
 export type CampaignRevision =
+  | 'borrowed-lane-v1'
   | 'broken-causeway-v1'
   | 'wreck-harbor-v3'
   | 'pressure-cove-v4'
@@ -36,6 +38,11 @@ export type CampaignRevision =
   | 'quarry-rescue-v1'
   | 'northwest-bastion-v1'
 export type CampaignSceneId =
+  | 'lane-entry'
+  | 'lane-first'
+  | 'lane-clear'
+  | 'lane-lend'
+  | 'lane-end'
   | 'causeway-entry'
   | 'causeway-lengths'
   | 'causeway-crossing'
