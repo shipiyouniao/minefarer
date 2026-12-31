@@ -97,6 +97,46 @@ export interface MessageCatalog {
   readonly 'convoy.wind': string
   readonly 'convoy.fire': string
   readonly 'field.cameraFollow': string
+  readonly 'lane.title': string
+  readonly 'lane.task': string
+  readonly 'lane.detail': string
+  readonly 'lane.sander': string
+  readonly 'lane.west': string
+  readonly 'lane.east': string
+  readonly 'lane.yard': string
+  readonly 'lane.wheel': string
+  readonly 'lane.skiffs': string
+  readonly 'lane.fetch': string
+  readonly 'lane.cross': string
+  readonly 'lane.away': string
+  readonly 'lane.entry1': string
+  readonly 'lane.entry2': string
+  readonly 'lane.entry3': string
+  readonly 'lane.entry4': string
+  readonly 'lane.entry5': string
+  readonly 'lane.entry6': string
+  readonly 'lane.entry7': string
+  readonly 'lane.entry8': string
+  readonly 'lane.entry9': string
+  readonly 'lane.entry10': string
+  readonly 'lane.first1': string
+  readonly 'lane.first2': string
+  readonly 'lane.first3': string
+  readonly 'lane.clear1': string
+  readonly 'lane.clear2': string
+  readonly 'lane.lend1': string
+  readonly 'lane.lend2': string
+  readonly 'lane.lend3': string
+  readonly 'lane.lend4': string
+  readonly 'lane.lend5': string
+  readonly 'lane.lend6': string
+  readonly 'lane.lend7': string
+  readonly 'lane.lend8': string
+  readonly 'lane.end1': string
+  readonly 'lane.end2': string
+  readonly 'lane.end3': string
+  readonly 'lane.end4': string
+  readonly 'lane.end5': string
   readonly 'field.north': string
   readonly 'field.heading': string
   readonly 'field.mini': string

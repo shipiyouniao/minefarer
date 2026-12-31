@@ -94,6 +94,7 @@ export type StorySceneMemory = Omit<StoryRun, 'visited'>
 
 /** Permanent story objectives are separate from ordinary expedition milestones. */
 export type StoryTask =
+  | 'free-skiffs'
   | 'cross-causeway'
   | 'silence-wreck'
   | 'investigate-pressure'
@@ -282,6 +283,7 @@ export interface StoryHold {
 
 /** Durable outcomes describe the fiction, independent of board coordinates or wording. */
 export type StoryFact =
+  | 'lane-cleared'
   | 'causeway-cleared'
   | 'wreck-crew-found'
   | 'wreck-convoy-home'
@@ -323,6 +325,7 @@ export interface StoryTaskDefinition {
   readonly id: StoryTask
   readonly category: 'main' | 'side'
   readonly introducedBy:
+    | 'causeway-cleared'
     | 'pressure-cove-cleared'
     | 'wreck-rumor'
     | 'ferry-channel-cleared'

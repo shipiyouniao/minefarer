@@ -39,8 +39,11 @@ test('all catalog keys and named parameters are complete in every locale', () =>
     for (const match of enMessages[key].matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g))
       params[match[1]!] = 7
     for (const language of ['en', 'zh', 'ja'] as const) {
-      assert.ok(message(language, key, params).trim(), `${language}:${key}`)
-      assert.doesNotMatch(message(language, key, params), /\{[a-zA-Z][a-zA-Z0-9_]*\}/)
+      const value = message(language, key, params)
+      assert.ok(value.trim(), `${language}:${key}`)
+      assert.doesNotMatch(value, /\{[a-zA-Z][a-zA-Z0-9_]*\}/)
+      // Keep pipe-separated term lists out of labels and dialogue shown verbatim.
+      assert.equal(value.includes('|'), enMessages[key].includes('|'), `${language}:${key}`)
     }
   }
   assert.deepEqual(Object.keys(translations.en).sort(), Object.keys(translations.zh).sort())

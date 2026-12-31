@@ -57,6 +57,10 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
   const portal = northwestPortals(board.scene.id, state.progress).find(
     (entry) => entry.index === index,
   )
+  const laneGate =
+    board.scene.id === 'upstream-steps' &&
+    index === 24 &&
+    !state.progress.facts?.includes('lane-cleared')
   const causewayGate =
     board.scene.id === 'split-bank' &&
     index === 45 &&
@@ -141,6 +145,10 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
     const restored = state.progress.facts?.includes('wreck-silenced')
     label = restored ? message(language, 'convoy.restored') : campaignName(language, 'wreck-harbor')
     content = restored ? spriteImage('river-dock') : raftImage()
+  } else if (laneGate) {
+    label = campaignName(language, 'borrowed-lane')
+    content = spriteImage('river-dock')
+    fieldIcon = 'stage'
   } else if (causewayGate) {
     label = campaignName(language, 'broken-causeway')
     content = spriteImage('river-dock')

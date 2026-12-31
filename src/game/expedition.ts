@@ -67,6 +67,7 @@ import { generateDungeon } from './dungeon-generator.js'
 import { probeDungeon, scanDungeon, scoutExit } from './dungeon-discovery.js'
 import { act } from './engine.js'
 import { revealDungeon } from './dungeon-reveal.js'
+import { releaseSkiffs } from './borrowed-lane.js'
 import { chordExpedition } from './dungeon-chord.js'
 import { adjacentSteps, shuffled } from './variant-board.js'
 import { approachPath, walkingPath } from './dungeon-path.js'
@@ -579,6 +580,7 @@ function applyExpedition(
       ? actBattle(run, action, transitionExpedition)
       : transitionExpedition(run, action)
 
+  if (next !== run && next.causeway?.lane) next = releaseSkiffs(next)
   if (
     exitIntent === 'enter' &&
     run.phase === 'exploring' &&

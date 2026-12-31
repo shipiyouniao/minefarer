@@ -110,13 +110,14 @@ export function createField(hooks, initial) {
   }
 
   let cue = null
-  const cues = new MutationObserver(() => {
+  const syncDialogue = () => {
     const line = element.closest('#app')?.querySelector('dialog.dialogue-bar[open]')
     if (!cue && !line) return
     if (
       line === cue &&
       line &&
       line.dataset.cast === scene.dramaticCue?.cast &&
+      line.dataset.signalScene === scene.dramaticCue?.scene &&
       line.dataset.line === scene.dramaticCue?.line &&
       line.dataset.gesture === scene.dramaticCue?.gesture
     )
@@ -125,19 +126,21 @@ export function createField(hooks, initial) {
     scene.dramaticCue = line
       ? {
           cast: line.dataset.cast,
+          scene: line.dataset.signalScene,
           line: line.dataset.line,
           gesture: line.dataset.gesture,
           start: performance.now(),
         }
       : null
     scene.dirty = true
-  })
+  }
+  const cues = new MutationObserver(syncDialogue)
   const app = document.querySelector('#app')
   if (app)
     cues.observe(app, {
       subtree: true,
       attributes: true,
-      attributeFilter: ['open', 'data-cast', 'data-gesture', 'data-line'],
+      attributeFilter: ['open', 'data-cast', 'data-gesture', 'data-line', 'data-signal-scene'],
     })
   scene.inputBlocked = () => !!scene.view?.world && hooks.blocked()
   const follow = scene.followCenter.bind(scene)
@@ -166,7 +169,7 @@ export function createField(hooks, initial) {
     route = []
   function redraw() {
     whisper()
-    if (scene.combat?.current) return hooks.changed()
+    if (scene.combat?.current || (scene.view.mill && scene.dramaticCue)) return hooks.changed()
     const t = scene.view.tiles[scene.view.lesson]
     if (t) {
       const p = scene.tileAnchor(t.i)
@@ -243,42 +246,62 @@ export function createField(hooks, initial) {
       )
       const w = ctx.measureText(tile.title).width + 18,
         h = size + 10
-      const x = p.x,
+      let x = p.x,
         y =
           Math.abs(actor.x - p.x) < w / 2 + unit * 0.6 && Math.abs(actor.y - p.y) < unit * 1.7
             ? Math.min(p.y - h / 2 - 2, actor.y - unit * 1.34 - h)
             : p.y - h / 2 - 2
-      if (
+      const blocked = (x, y) =>
         !p.visible ||
         x - w / 2 < 4 ||
         y - h / 2 < 4 ||
         x + w / 2 > scene.w - 4 ||
-        y + h / 2 > scene.h - 4
-      )
-        continue
-      if (
+        y + h / 2 > scene.h - 4 ||
         hud.some(
           (r) =>
             x + w / 2 > r.left - 4 &&
             x - w / 2 < r.right + 4 &&
             y + h / 2 > r.top - 4 &&
             y - h / 2 < r.bottom + 4,
-        )
-      )
-        continue
-      if (
+        ) ||
         occupied.some(
           (other) => Math.abs(other.x - x) < (other.w + w) / 2 + 2 && Math.abs(other.y - y) < h + 3,
-        )
-      )
-        continue
-      if (
+        ) ||
         scene.labelHits.some(
           (other) =>
             Math.abs(other.x - x) < other.w + w / 2 && Math.abs(other.y - y) < other.h + h / 2,
         )
-      )
-        continue
+      if (blocked(x, y)) {
+        // Keep pier and workshop names in view without intercepting mine clues.
+        if (!scene.view.mill) continue
+        const anchors = [
+          [0, -1],
+          [0, -2],
+          [1, 0],
+          [-1, 0],
+          [1, -1],
+          [-1, -1],
+          [0, 2],
+          [1, -2],
+          [-1, -2],
+          [1, 1],
+          [-1, 1],
+          [0, -3],
+          [2, 0],
+          [-2, 0],
+        ]
+        const at = anchors
+          .map(([dx, dy]) => [x + dx * (w / 2 + 10), y + dy * (h + 3)])
+          .find(([px, py]) => !blocked(px, py))
+        if (!at) continue
+        ;[x, y] = at
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.lineTo(p.x, p.y)
+        ctx.strokeStyle = '#603918b8'
+        ctx.lineWidth = 1.4
+        ctx.stroke()
+      }
       occupied.push({ x, y, w })
       ctx.beginPath()
       ctx.roundRect(x - w / 2, y - h / 2, w, h, 7)
@@ -472,9 +495,12 @@ export function createField(hooks, initial) {
         finish?.()
         scene.motion = null
       }
-      scene.resize()
+      // The HUD is still being reattached here. A temporary measurement would survive
+      // if the final canvas size is unchanged and ResizeObserver has nothing to report.
+      if (firstDraw || !same || !scene.w || !scene.h) scene.resize()
       if (!frame.hint && !frame.world?.hunt) currentHint = null
       scene.draw(frame, same)
+      if (firstDraw || !same) syncDialogue()
       // Center a new teaching target once on phones, even with movement tracking disabled.
       if (
         !moving &&

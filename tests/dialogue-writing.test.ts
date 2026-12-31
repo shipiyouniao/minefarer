@@ -17,7 +17,7 @@ import { PRESSURE_SCENES } from '../src/game/pressure-story.js'
 import { pressureLines } from '../src/ui/pressure-copy.js'
 import { FERRY_SCENES } from '../src/game/ferry-story.js'
 import { ferryLines } from '../src/ui/ferry-copy.js'
-import { CAUSEWAY_SCENES } from '../src/game/causeway-story.js'
+import { CAUSEWAY_SCENES, LANE_SCENES } from '../src/game/causeway-story.js'
 import { causewayLines } from '../src/ui/causeway-view.js'
 import { WRECK_SCENES } from '../src/game/wreck-story.js'
 import { wreckLines } from '../src/ui/wreck-copy.js'
@@ -32,7 +32,7 @@ test('Chinese encounters give one spoken sentence to each advance, including bra
     ...WATERWAY_SCENES.flatMap((s) => waterwayLines('zh', s)),
     ...PRESSURE_SCENES.flatMap((s) => pressureLines('zh', s)),
     ...FERRY_SCENES.flatMap((s) => ferryLines('zh', s)),
-    ...CAUSEWAY_SCENES.flatMap((s) => causewayLines('zh', s)),
+    ...[...CAUSEWAY_SCENES, ...LANE_SCENES].flatMap((s) => causewayLines('zh', s)),
     ...WRECK_SCENES.flatMap((s) => wreckLines('zh', s)),
   ].map((line) => line.text)
   for (const key of [

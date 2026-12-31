@@ -8,6 +8,18 @@ import type {
 
 export const CAMPAIGN_STAGES: readonly CampaignStage[] = [
   {
+    id: 'borrowed-lane',
+    entrance: { scene: 'upstream-steps', index: 24, fact: 'causeway-cleared' },
+    bounds: { width: 39, height: 29 },
+    revision: 'borrowed-lane-v1',
+    prerequisite: 'broken-causeway',
+    floors: 1,
+    outcome: 'lane-cleared',
+    reward: 260,
+    entryTask: 'cross-causeway',
+    lesson: false,
+  },
+  {
     id: 'broken-causeway',
     entrance: { scene: 'split-bank', index: 45, fact: 'pressure-cove-cleared' },
     bounds: { width: 23, height: 23 },
@@ -143,6 +155,7 @@ export const CAMPAIGN_STAGES: readonly CampaignStage[] = [
 
 /** Reject arbitrary route keys before selecting a save slot. */
 export function parseCampaignStage(value: string | null): CampaignStageId | null {
+  if (value === 'borrowed-lane') return value
   if (value === 'broken-causeway') return value
   if (value === 'wreck-harbor') return value
   return value === 'quarry-rescue' ||

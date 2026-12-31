@@ -29,6 +29,7 @@ export const recommendation: Record<StoryTask, number> = {
   'investigate-ferry': 9,
   'investigate-pressure': 10,
   'silence-wreck': 12,
+  'free-skiffs': 12,
   'cross-causeway': 11,
 }
 

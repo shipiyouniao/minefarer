@@ -11,6 +11,12 @@ export interface CausewayPlank {
 
 /** Only accepted bridge moves are journalled; previews are derived from public geography. */
 export interface CausewayFloor {
+  readonly lane?: {
+    readonly levels: readonly number[]
+    readonly moorings: readonly number[]
+    readonly yard: number
+    readonly flume: readonly number[]
+  }
   readonly water: readonly number[]
   readonly rocks: readonly number[]
   readonly planks: readonly CausewayPlank[]

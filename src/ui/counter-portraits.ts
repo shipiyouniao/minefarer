@@ -3,13 +3,31 @@ import type { Language } from '../types/localization.js'
 import { message } from '../i18n.js'
 
 /** Match the brass, hair and apron colours used behind the corresponding 3D counter. */
-export function counterPortrait(v: KeelVisit, outfit?: string): string {
+export function counterPortrait(v: KeelVisit | 'sander', outfit?: string): string {
   const captain = v === 'fisher'
-  const builder = v === 'boatshop'
+  const builder = v === 'boatshop' || v === 'sander'
   const courier = v === 'post'
   const coat =
-    outfit ?? (captain ? '#237e82' : builder ? '#284875' : courier ? '#9c3746' : '#975530')
-  const hair = captain ? '#e4ded1' : builder ? '#233747' : courier ? '#54302c' : '#673624'
+    outfit ??
+    (v === 'sander'
+      ? '#147773'
+      : captain
+        ? '#237e82'
+        : builder
+          ? '#284875'
+          : courier
+            ? '#9c3746'
+            : '#975530')
+  const hair =
+    v === 'sander'
+      ? '#693227'
+      : captain
+        ? '#e4ded1'
+        : builder
+          ? '#233747'
+          : courier
+            ? '#54302c'
+            : '#673624'
   const cap = captain
     ? '<circle cx="60" cy="25" r="16" fill="#e6e1d6" stroke="#827767" stroke-width="3"/><path d="M29 40q33-30 62 0" stroke="#218684" stroke-width="6" fill="none"/>'
     : builder
@@ -32,8 +50,10 @@ export function counterPortrait(v: KeelVisit, outfit?: string): string {
 }
 
 /** Named residents share the dialogue bar without impersonating a story companion. */
-export function counterSpeaker(l: Language, v: KeelVisit): string {
+export function counterSpeaker(l: Language, v: KeelVisit | 'sander'): string {
   switch (v) {
+    case 'sander':
+      return message(l, 'lane.sander')
     case 'fisher':
       return message(l, 'field.fisherNPC')
     case 'boatshop':

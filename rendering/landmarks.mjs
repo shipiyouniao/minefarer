@@ -41,6 +41,19 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'moored':
+      case 'moored-free': {
+        const waiting = icon === 'moored'
+        put(block, wood, 0, 0.08, 0, 0.72, 0.16, 0.52)
+        for (const a of [-0.21, 0.21]) {
+          put(timber, slate, a, 0.29, 0, 0.2, 0.5, 0.2)
+          put(timber, brass, a, 0.55, 0, 0.26, 0.09, 0.26)
+          if (waiting)
+            for (const h of [0.24, 0.33, 0.42]) put(block, '#f6ddad', 0, h, 0, 0.69, 0.082, 0.23)
+        }
+        put(diamond, waiting ? '#ffac35' : '#51e3c4', 0, 0.86, 0, 0.31, 0.43, 0.31, 0, 0, true)
+        return
+      }
       case 'sun':
       case 'splitter':
       case 'amber':

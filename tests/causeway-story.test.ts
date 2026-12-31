@@ -81,6 +81,8 @@ test('causeway follows Pressure Cove independently of the side quest, restores e
   world = new StorySession(camp)
   assert.ok(world.travelNorthwest())
   assert.equal(world.run?.board.scene.id, 'upstream-steps')
+  assert.ok(camp.story.accepted?.includes('free-skiffs'))
+  assert.equal(storyTaskLocation(camp.story, 'free-skiffs'), 'upstream-steps')
   assert.ok(world.travelNorthwest())
   assert.equal(world.run?.board.scene.id, 'split-bank')
   assert.ok(

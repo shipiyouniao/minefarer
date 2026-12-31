@@ -187,3 +187,14 @@
     font-size: 11px;
   }
 }
+
+.lane-knot {
+  position: absolute;
+  left: 2%;
+  top: 1%;
+  font-size: 0.62em;
+  color: #704011;
+  background: #ffdd91;
+  border-radius: 40%;
+  pointer-events: none;
+}

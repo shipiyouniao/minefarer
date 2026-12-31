@@ -1808,6 +1808,7 @@ dialog.wild-battle.fighting {
 .in-dungeon .guardian-shot .board-frame-heading {
   display: none;
 }
+.in-dungeon:has([data-signal-scene='lane-end'][open]) .dungeon-field,
 .in-dungeon .dungeon-field.guardian-shot {
   position: fixed;
   inset: 0;
@@ -1883,6 +1884,7 @@ dialog.wild-battle.fighting {
   }
 }
 
+.in-dungeon:has([data-signal-scene='lane-end'][open]) .dungeon-field > :not(.field-surface),
 .in-dungeon .guardian-shot > :not(.field-surface) {
   visibility: hidden;
 }
