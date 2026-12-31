@@ -153,7 +153,7 @@ export interface FieldSettings {
 export interface Field {
   volley(shots: readonly import('./wildlife.js').GuardShot[]): void
   residents(): ReadonlyMap<number, number>
-  greet(id: number | null): void
+  greet(meeting: { id: number; cell: number } | null): void
   readonly element: HTMLElement
   readonly top: boolean
   readonly follow: boolean

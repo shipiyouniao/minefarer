@@ -108,6 +108,7 @@ export class Residents {
     }
     if (!s.reduced) this.time += dt
     const reserved = new Set(s.motion?.path ?? [s.view.player])
+    if (this.talking) reserved.add(this.talking.cell)
     for (const [id, person] of (s.view.world.residents ?? []).entries()) {
       const {
         job: activity,
@@ -117,22 +118,30 @@ export class Residents {
       const length = Math.hypot(bx - ax, bz - az)
       let a = this.actors.get(id)
       // Pause only the neighbor being addressed. The other routines continue around them.
-      const speaking = this.talking === id
-      const start = s.reduced
-        ? 7
-        : a
-          ? (a.start + (speaking ? 0 : dt)) % 25
-          : (this.time + offset) % 25
+      const speaking = this.talking?.id === id
+      const start =
+        speaking && !a?.root.visible
+          ? this.talking.cell === index(ax, az)
+            ? 0
+            : 7
+          : s.reduced
+            ? 7
+            : a
+              ? (a.start + (speaking ? 0 : dt)) % 25
+              : (this.time + offset) % 25
       const f = Math.max(0, Math.min(1, start / 6, (18 - start) / 6))
       let x = ax + (bx - ax) * f,
         z = az + (bz - az) * f
       let n = index(Math.round(x), Math.round(z)),
         t = s.view.tiles[n]
-      if (speaking && a) {
-        n = a.cell
+      if (speaking) {
+        // The walking route already chose this cell, even if the chunk only just loaded.
+        n = this.talking.cell
         t = s.view.tiles[n]
-        x = a.root.position.x
-        z = a.root.position.z
+        if (t) {
+          x = t.x
+          z = t.z
+        }
       } else if (
         reserved.has(n) ||
         Math.hypot(x - s.hero.position.x, z - s.hero.position.z) < 0.86
@@ -183,7 +192,7 @@ export class Residents {
       reserved.add(n)
       a.root.visible = true
       const distance = Math.hypot(x - a.root.position.x, z - a.root.position.z)
-      if (!s.reduced && distance < 2.25 && distance > 0.001) {
+      if (!s.reduced && !speaking && distance < 2.25 && distance > 0.001) {
         const portion = Math.min(1, (dt * 3.2) / distance)
         x = a.root.position.x + (x - a.root.position.x) * portion
         z = a.root.position.z + (z - a.root.position.z) * portion

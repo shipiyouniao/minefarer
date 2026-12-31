@@ -165,6 +165,19 @@ try {
     await page.keyboard.press('Escape')
     assert.ok(await original.evaluate((el) => !!el.closest('.field-surface')))
     await original.dispose()
+    if (width === 1440) {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined })
+      })
+      await page.reload()
+      await page.locator('.field-tools small').waitFor({ state: 'attached' })
+      assert.equal(await page.locator('.field-surface canvas').count(), 0)
+      await page.locator('[data-neighbor="5"]').press('Enter')
+      await page.locator('[data-signal-scene=neighbor]').waitFor()
+      assert.equal(await page.locator('#signal-speaker').textContent(), '沙恩')
+      const at = (await read()).story.travel.trail.position
+      assert.ok([1, 208].includes(Math.abs(at - (86 + 46 * 208))))
+    }
     assert.deepEqual(errors, [])
     await page.close()
     console.log(

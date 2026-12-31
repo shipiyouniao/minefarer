@@ -537,8 +537,8 @@ export function createField(hooks, initial) {
       scene.residents?.volley(shots)
       scene.combat?.volley(shots)
     },
-    greet(id) {
-      if (scene.residents) scene.residents.talking = id
+    greet(meeting) {
+      if (scene.residents) scene.residents.talking = meeting
     },
     clash(state) {
       reset()

@@ -415,8 +415,8 @@ export class AdventureField {
     return this.view?.residents() ?? new Map()
   }
   /** Release a conversation on a new destination or when the dialogue closes. */
-  greet(id: number | null): void {
-    this.view?.greet(id)
+  greet(meeting: { id: number; cell: number } | null): void {
+    this.view?.greet(meeting)
   }
   /** Use the ordinary board animation when 3D is unavailable. */
   walk(path: readonly number[]): Promise<void> | undefined {

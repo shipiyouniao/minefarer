@@ -995,10 +995,7 @@ export class StoryApp implements MountedGame {
             continue
           button.dataset['neighbor'] = String(id)
           button.textContent = message(this.language, 'field.speak') + ' · ' + person.name
-          button.onclick = () => {
-            const cell = [...this.field.residents()].find(([, who]) => who === id)?.[0]
-            if (cell !== undefined) void this.explore(cell, false)
-          }
+          button.onclick = () => void this.explore({ neighbor: id }, false)
           footsteps.append(button)
         }
       }
@@ -1362,7 +1359,11 @@ export class StoryApp implements MountedGame {
   }
 
   /** Dispatch a world-space hit back to local story rules or an on-foot outdoor puzzle. */
-  private async explore(i: number, secondary: boolean, chatOnly = false): Promise<void> {
+  private async explore(
+    target: number | { neighbor: number },
+    secondary: boolean,
+    chatOnly = false,
+  ): Promise<void> {
     if (
       this.charging ||
       this.panel ||
@@ -1370,9 +1371,16 @@ export class StoryApp implements MountedGame {
       this.root.querySelector('dialog[open]')
     )
       return
-    if (!this.world.tile(i) || !this.redirect()) return
+    if ((typeof target === 'number' && !this.world.tile(target)) || !this.redirect()) return
     this.field.greet(null)
     this.world.occupants = this.field.residents()
+    let i = typeof target === 'number' ? target : this.world.neighborCell(target.neighbor)
+    if (i === undefined) {
+      this.sounds.play('blocked')
+      this.feedback = 'route'
+      this.render()
+      return
+    }
     const state = this.snapshot()
     const tile = this.world.tile(i)
     const here = state.board.scene.id
@@ -1383,11 +1391,16 @@ export class StoryApp implements MountedGame {
       if (secondary) return
       const person = neighbors(this.language)[bystander]!
       const a = this.world.beside(state, i)
-      if (!a) return
+      if (!a) {
+        this.sounds.play('blocked')
+        this.feedback = 'route'
+        this.render()
+        return
+      }
       const threat = this.world.intercept(a.path)
       if (threat) return this.meetThreat(threat.path, threat.contact)
       const token = ++this.generation
-      this.field.greet(bystander)
+      this.field.greet({ id: bystander, cell: i })
       this.moving = true
       await this.field.walk(a.path)
       if (token !== this.generation) return

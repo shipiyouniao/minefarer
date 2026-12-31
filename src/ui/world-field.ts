@@ -441,6 +441,30 @@ export class WorldField {
     }
     return null
   }
+  /** Reserve a meeting spot even when the district has no mounted character models. */
+  neighborCell(id: number): number | undefined {
+    const person = this.frame?.world?.residents?.[id]
+    if (!person) return
+    for (const [cell, who] of this.occupants) if (who === id) return cell
+    // The far endpoint is also the resting pose used with reduced motion.
+    const [ax, az, bx, bz] = person.routine
+    const rest = index(bx, bz)
+    for (const i of [rest, index(ax, az), ...steps(rest)]) {
+      const tile = this.tile(i)
+      if (
+        tile?.plot?.city !== this.active.id ||
+        tile.plot.shop ||
+        tile.icon ||
+        i === this.frame?.player ||
+        !this.trail.safe(i) ||
+        !this.outsideAt(i)
+      )
+        continue
+      this.occupants = new Map(this.occupants).set(i, id)
+      return i
+    }
+    return
+  }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {
     return this.beside(state, d.position, true)

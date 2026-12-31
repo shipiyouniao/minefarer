@@ -1,6 +1,9 @@
 // Run after npm run build. Compare every visible tile with an uncached frame after each change.
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import * as T from 'three'
+import { Residents } from '../rendering/world/residents.mjs'
+import { chunk } from '../rendering/world/terrain.mjs'
 import { WorldField } from '../.native/app/ui/world-field.js'
 import { REED_CAMP } from '../.native/app/game/regional-camps.js'
 import { STORY_REVISION, STORY_SCENES } from '../.native/app/game/story-content.js'
@@ -93,7 +96,34 @@ assert.equal(walk.world.changed.length, 0)
 trail.opened.add(pier.chest)
 compare('chest')
 trail.position = null
-compare('leave')
+const street = compare('leave')
+// Resolve an offscreen resident before its chunk is mounted. The clock is deliberately
+// far from the resting pose, yet approaching the player must keep the chosen meeting cell.
+const meeting = field.neighborCell(5)
+assert.equal(meeting, index(86, 46))
+const route = field.beside(state, meeting)
+assert.ok(route && !route.path.includes(meeting))
+assert.ok([1, 208].includes(Math.abs(route.destination - meeting)))
+const visible = new Set()
+const crowd = new Residents({
+  scene: new T.Scene(),
+  hero: new T.Group(),
+  view: street,
+  stream: { visible },
+})
+crowd.tick(1)
+assert.equal(crowd.actors.size, 0)
+crowd.talking = { id: 5, cell: meeting }
+visible.add(chunk(86, 46))
+crowd.tick(0.01)
+assert.equal(crowd.positions().get(meeting), 5)
+assert.equal(crowd.actors.get(5).root.position.z, 46)
+crowd.talking = null
+crowd.tick(0.01)
+assert.equal(crowd.positions().get(meeting), 5)
+field.occupants = new Map([[index(86, 49), 5]])
+assert.equal(field.neighborCell(5), index(86, 49))
+field.occupants = new Map()
 trail.flags.add(a)
 compare('flag')
 trail.flags.delete(a)
