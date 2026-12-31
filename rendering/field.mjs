@@ -533,6 +533,10 @@ export function createField(hooks, initial) {
     residents() {
       return scene.residents?.positions() ?? new Map()
     },
+    volley(shots) {
+      scene.residents?.volley(shots)
+      scene.combat?.volley(shots)
+    },
     greet(id) {
       if (scene.residents) scene.residents.talking = id
     },

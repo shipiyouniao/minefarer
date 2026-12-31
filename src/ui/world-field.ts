@@ -18,6 +18,7 @@ import type { PlaceId, Passage, Site, TrailAction } from '../types/countryside.j
 import type { Language } from '../types/localization.js'
 import { buildingName, counterName } from './town.js'
 import { buildings } from '../game/towns.js'
+import { guardVolley } from '../game/town-watch.js'
 import { neighbors, patrolName } from './neighbors.js'
 import { windShrines, sunlight } from '../game/prism.js'
 import { projectLight } from './sunlight.js'
@@ -333,6 +334,21 @@ export class WorldField {
   get wildlife(): Ecology {
     return this.population!
   }
+  /** Only nearby, visible posts can hit a wild animal. The traveler gets no kill credit. */
+  defendTown(): readonly import('../types/wildlife.js').GuardShot[] {
+    const frame = this.frame!
+    const shots = guardVolley(
+      this.land,
+      this.wildlife.members,
+      (i) =>
+        this.available(i) && this.trail.safe(i) && span(frame.player, i) <= 24 && !!frame.tiles[i],
+    )
+    if (!shots.length) return shots
+    for (const shot of shots) this.wildlife.repel(shot.animal)
+    this.trail.wildlife = this.wildlife.save()
+    this.frame = { ...frame, world: { ...frame.world!, animals: this.present(), changed: [] } }
+    return shots
+  }
   /** Advance the simulation without reconstructing the story scene or resetting the camera. */
   wander(inView: (n: number) => boolean): readonly Animal[] {
     const f = this.frame!
@@ -427,14 +443,15 @@ export class WorldField {
   }
   /** Never stand inside a creature or route through its square. */
   approach(state: StoryViewState, d: Animal): TrailAction | null {
-    return this.beside(state, d.position)
+    return this.beside(state, d.position, true)
   }
   /** Use an open adjacent tile to talk or attack without crossing the occupant. */
-  beside(state: StoryViewState, target: number): TrailAction | null {
+  beside(state: StoryViewState, target: number, attack = false): TrailAction | null {
     return (
       steps(target)
         .flatMap((n) => {
-          if (!this.trail.safe(n) || this.population?.at(n)) return []
+          if (!this.trail.safe(n) || this.population?.at(n) || (attack && this.land.cells[n]?.plot))
+            return []
           const a = this.plan(state, n, false)
           return a?.action === 'walk' ? [a] : []
         })

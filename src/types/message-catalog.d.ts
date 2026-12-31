@@ -1,5 +1,15 @@
 /** Complete shared catalog: every supported language implements every key. */
 export interface MessageCatalog {
+  readonly 'town.guard.fern': string
+  readonly 'town.guard.hugo': string
+  readonly 'town.guard.ann': string
+  readonly 'town.guard.rex': string
+  readonly 'town.guard.linn': string
+  readonly 'town.guard.ash': string
+  readonly 'town.guard.otto': string
+  readonly 'town.guard.rosa': string
+  readonly 'town.guard.woods': string
+  readonly 'town.guard.quay': string
   readonly 'town.patrol.quarry': string
   readonly 'town.patrol.bridge': string
   readonly 'town.patrol.camp': string

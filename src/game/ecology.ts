@@ -102,7 +102,8 @@ export class Ecology {
   range(area: PlaceId): ReadonlySet<number> {
     const cached = this.habitat.get(area)
     if (cached) return cached
-    const [x, z] = layout[area]
+    // Outskirts share the local species pool, never the settlement itself.
+    const [x, z] = area === 'camp' ? [121, 141] : area === 'reed-camp' ? [54, 46] : layout[area]
     const candidates = new Set<number>()
     for (let row = z - 16; row <= z + 16; row++)
       for (let col = x - 16; col <= x + 16; col++) {
@@ -147,7 +148,14 @@ export class Ecology {
     let best = new Set<number>()
     let score = -1
     const edges = new Set(
-      this.land.passages.filter((r) => r.from === area).flatMap((r) => r.path.slice(0, 16)),
+      this.land.passages
+        .filter((r) => r.from === area)
+        .flatMap((r) =>
+          (area === 'camp' || area === 'reed-camp'
+            ? r.path.filter((n) => !this.land.cells[n]?.plot)
+            : r.path
+          ).slice(0, 16),
+        ),
     )
     for (const start of candidates) {
       const group = new Set([start])
@@ -260,6 +268,18 @@ export class Ecology {
     a.hp = 0
     a.position = -1
     a.rest = 38 + Math.floor(hash(a.id, this.clock, 19) * 25)
+  }
+  /** Patrol shots do not award player XP or collection credit. */
+  repel(id: number): void {
+    const a = this.members.find((m) => m.id === id && m.hp)
+    if (!a) return
+    a.hp = Math.max(0, a.hp - Math.ceil(beastHealth(a) / 2))
+    if (!a.hp) this.retire(a)
+    else {
+      a.disengaged = true
+      a.rest = 1
+      a.activity = 'escape'
+    }
   }
   /** Move one tile at a time. Residents avoid bottlenecks and never occupy the same cell. */
   tick(

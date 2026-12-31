@@ -2,6 +2,16 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** zh interface messages. Keep keys aligned across locales. */
 export const zhMessages: MessageCatalog = {
+  'town.guard.fern': '菲恩',
+  'town.guard.hugo': '雨果',
+  'town.guard.ann': '安',
+  'town.guard.rex': '雷克斯',
+  'town.guard.linn': '琳',
+  'town.guard.ash': '阿什',
+  'town.guard.otto': '奥托',
+  'town.guard.rosa': '罗茜',
+  'town.guard.woods': '听见灌木里有动静就往我这儿跑。上回有个小子，吓得连鞋都跑掉了。',
+  'town.guard.quay': '别在栈桥上跟它缠斗。你一让开，我就能瞄准了。',
   'town.patrol.quarry': '奥斯',
   'town.patrol.bridge': '佩拉',
   'town.patrol.camp': '里昂',

@@ -110,7 +110,8 @@ export function defeatWild(b: Skirmish, d: Animal): void {
     const distance = new Map([[goal, 0]])
     for (const [i, n] of distance)
       for (const j of steps(i)) {
-        if (!distance.has(j) && b.free(j) && b.trail.safe(j)) distance.set(j, n + 1)
+        if (!distance.has(j) && b.free(j) && b.trail.safe(j) && !b.trail.land.cells[j]?.plot)
+          distance.set(j, n + 1)
       }
     for (let j = 0; j < 6; j++) {
       if (b.act(b.enemy) || !b.points) break

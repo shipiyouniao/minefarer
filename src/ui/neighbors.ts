@@ -1,6 +1,8 @@
 import type { Language } from '../types/localization.js'
 import type { Neighbor, Counter } from '../types/town.js'
 import { buildings } from '../game/towns.js'
+import { sentries } from '../game/town-watch.js'
+import { width } from '../game/wild-country.js'
 
 import { message } from '../i18n.js'
 /** Guards assigned to different roads keep their own names. */
@@ -13,6 +15,16 @@ export function patrolName(l: Language, to: string): string {
 }
 /** Names and stories follow the resident along the entire walk. */
 export function neighbors(l: Language): Neighbor[] {
+  const guards = [
+    message(l, 'town.guard.fern'),
+    message(l, 'town.guard.hugo'),
+    message(l, 'town.guard.ann'),
+    message(l, 'town.guard.rex'),
+    message(l, 'town.guard.linn'),
+    message(l, 'town.guard.ash'),
+    message(l, 'town.guard.otto'),
+    message(l, 'town.guard.rosa'),
+  ]
   return [
     {
       job: 'meal',
@@ -77,6 +89,17 @@ export function neighbors(l: Language): Neighbor[] {
       name: message(l, 'town.hollis'),
       line: message(l, 'town.hollis.line'),
     },
+    ...sentries.map((n, k): Neighbor => {
+      const x = n % width,
+        z = Math.floor(n / width)
+      return {
+        job: 'watch',
+        coat: k < 4 ? '#285278' : '#1c746e',
+        routine: [x, z, x, z, 0],
+        name: guards[k]!,
+        line: k < 4 ? message(l, 'town.guard.woods') : message(l, 'town.guard.quay'),
+      }
+    }),
   ]
 }
 /** Stable role within one building. */

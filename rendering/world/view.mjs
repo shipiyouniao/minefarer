@@ -340,6 +340,7 @@ export class WorldView extends Valley {
       !this.motion &&
       !this.combat?.moving &&
       !this.combat?.fx &&
+      !this.residents?.shots.length &&
       !this.changed.size &&
       !this.stream.pending &&
       this.reduced

@@ -2,6 +2,16 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** ja interface messages. Keep keys aligned across locales. */
 export const jaMessages: MessageCatalog = {
+  'town.guard.fern': 'フィン',
+  'town.guard.hugo': 'ユーゴ',
+  'town.guard.ann': 'アン',
+  'town.guard.rex': 'レックス',
+  'town.guard.linn': 'リン',
+  'town.guard.ash': 'アッシュ',
+  'town.guard.otto': 'オットー',
+  'town.guard.rosa': 'ロージー',
+  'town.guard.woods': '茂みが鳴ったらこっちへ走れ。前に来た子は片方の靴まで落としてたよ。',
+  'town.guard.quay': '桟橋で戦うなよ。そこをどいてくれたら狙えるから。',
   'town.patrol.quarry': 'オズ',
   'town.patrol.bridge': 'ペラ',
   'town.patrol.camp': 'レオン',

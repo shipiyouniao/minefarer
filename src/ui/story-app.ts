@@ -759,9 +759,16 @@ export class StoryApp implements MountedGame {
     )
       return
     const animals = this.world.wander((i) => this.field.inView(i))
+    const shots = this.world.defendTown()
+    if (shots.some((s) => s.animal === this.world.alertId)) this.clearThreat()
     const changed =
       this.world.terrain.world?.region === 'reed-camp' ? this.world.mature(Date.now()) : []
-    this.field.populate(animals, changed)
+    if (shots.length) {
+      this.field.volley(shots)
+      if (shots.some((s) => this.field.inView(s.post))) this.sounds.play('damage')
+      this.session.saveTrail(this.world.exploration.checkpoint())
+    }
+    this.field.populate(shots.length ? this.world.present() : animals, changed)
     // Walking, combat and scene changes already checkpoint the live population.
     // Checkpoint idle roaming less often to avoid re-decoding a full campaign on every step.
     if (++this.idleSteps % 6 === 0) this.session.saveTrail(this.world.exploration.checkpoint())

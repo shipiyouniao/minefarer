@@ -5,7 +5,7 @@ export type Residence = 'kitchen' | 'clockshop' | 'post' | 'loft' | 'boatshop' |
 export interface Neighbor {
   readonly name: string
   readonly line: string
-  readonly job: 'fish' | 'meal' | 'chat' | 'mail'
+  readonly job: 'fish' | 'meal' | 'chat' | 'mail' | 'watch'
   readonly coat: string
   readonly routine: readonly [number, number, number, number, number]
 }

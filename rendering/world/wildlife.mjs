@@ -286,6 +286,8 @@ export class Wildlife {
     m.root.removeFromParent()
     m.travel = null
     m.action = null
+    m.intercept = null
+    m.body.scale.setScalar(1)
     const pool = this.reserve.get(m.kind) ?? []
     if (pool.length < 3) {
       pool.push(m)
@@ -295,6 +297,16 @@ export class Wildlife {
   dispose() {
     for (const pool of this.reserve.values()) for (const m of pool) m.pulse.material.dispose()
     this.reserve.clear()
+  }
+  /** Keep a defeated threat visible, but not pickable, until the bolt lands. */
+  volley(shots) {
+    const now = performance.now()
+    for (const shot of shots) {
+      const m = this.models.get(shot.animal)
+      if (!m || !this.scene.view.tiles[shot.cell]) continue
+      m.intercept = { start: now, cell: shot.cell, retired: false }
+      m.action = { start: now + 510, duration: 280, hit: true }
+    }
   }
   sync(animals) {
     const now = performance.now()
@@ -313,6 +325,11 @@ export class Wildlife {
     const ids = new Set(animals.map((d) => d.id))
     for (const [id, m] of this.models)
       if (!ids.has(id)) {
+        if (m.intercept && now - m.intercept.start < 800) {
+          m.intercept.retired = true
+          m.pulse.visible = false
+          continue
+        }
         this.models.delete(id)
         this.recycle(m)
       }
@@ -398,7 +415,8 @@ export class Wildlife {
   }
   pick(ray) {
     const bodies = []
-    for (const m of this.models.values()) if (m.root.visible) bodies.push(m.body)
+    for (const m of this.models.values())
+      if (m.root.visible && !m.intercept?.retired) bodies.push(m.body)
     const hit = ray.intersectObjects(bodies, true)[0]
     if (!hit) return
     const id = hit.object.userData.animal
@@ -439,6 +457,23 @@ export class Wildlife {
     const hunt = s.view.world.hunt
     for (const [id, m] of this.models) {
       if (!m.root.visible) continue
+      if (m.intercept) {
+        const elapsed = now - m.intercept.start
+        if (elapsed >= 800) {
+          if (m.intercept.retired) {
+            this.models.delete(id)
+            this.recycle(m)
+            s.dirty = true
+            continue
+          }
+          m.intercept = null
+        } else {
+          this.moving = true
+          s.dirty = true
+          if (m.intercept.retired && !s.reduced && elapsed > 545)
+            m.body.scale.setScalar((800 - elapsed) / 255)
+        }
+      }
       let stride = 0
       const charging = this.current?.animal.id === id && !!this.current.chargeMs && !hunt
       const running = charging || m.activity === 'escape' || m.activity === 'fight'

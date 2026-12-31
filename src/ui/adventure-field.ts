@@ -379,6 +379,10 @@ export class AdventureField {
       r = this.stage?.getBoundingClientRect()
     return !!p && !!r && p.x >= -100 && p.y >= -100 && p.x <= r.width + 100 && p.y <= r.height + 100
   }
+  /** Play an intervention on the existing street without taking control of the traveler. */
+  volley(shots: readonly import('../types/wildlife.js').GuardShot[]): void {
+    this.view?.volley(shots)
+  }
   /** Move the animal layer independently of ground meshes and pointer gestures. */
   populate(
     animals: readonly import('../types/wildlife.js').Animal[],

@@ -56,4 +56,6 @@ export const species: readonly Species[] = [
   { id: 53, area: 'split-bank', beast: 'heron', level: 11 },
   { id: 55, area: 'trail', beast: 'fox', level: 1 },
   { id: 54, area: 'upstream-steps', beast: 'crab', level: 12 },
+  { id: 56, area: 'camp', beast: 'fox', level: 2 },
+  { id: 57, area: 'reed-camp', beast: 'ray', level: 9 },
 ]

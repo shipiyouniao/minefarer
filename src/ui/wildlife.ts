@@ -382,6 +382,15 @@ export function fightWild(
     if (plan.action === 'end' || plan.path.length > 1) last = performance.now()
     if (b.escaped) {
       dismiss()
+      if (world.land.cells[b.player]?.plot) {
+        const shots = world.defendTown()
+        if (shots.length) {
+          field.volley(shots)
+          field.populate(world.present())
+          session.saveTrail(world.exploration.checkpoint())
+          sounds.play('damage')
+        }
+      }
       return
     }
     sounds.play(

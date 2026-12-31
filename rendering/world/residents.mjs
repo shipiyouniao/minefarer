@@ -40,6 +40,49 @@ export class Residents {
     this.actors = new Map()
     this.time = 0
     this.talking = null
+    this.shots = []
+  }
+  volley(shots) {
+    this.shots = shots.map((shot) => ({ ...shot, start: performance.now() }))
+    this.scene.dirty = true
+  }
+  /** A thrown bolt follows the line checked by the watch, then bursts at the contact point. */
+  paint(now) {
+    const s = this.scene
+    for (const shot of this.shots) {
+      const actor = [...this.actors.values()].find((a) => a.post === shot.post)
+      const tile = s.view.tiles[shot.cell]
+      if (!actor?.root.visible || !tile) continue
+      const origin = actor.root.position
+      const u = s.reduced ? 1 : Math.min(1, Math.max(0, (now - shot.start - 210) / 330))
+      if (now - shot.start < 210 && !s.reduced) continue
+      const from = s.screen(origin.x, origin.y + 1.13, origin.z)
+      const to = s.screen(tile.x, terrainHeight(tile) + 0.48, tile.z)
+      const ctx = s.ctx
+      const x = from.x + (to.x - from.x) * u,
+        y = from.y + (to.y - from.y) * u
+      ctx.save()
+      ctx.strokeStyle = '#fff1a7'
+      ctx.shadowBlur = 9
+      ctx.shadowColor = '#fd8125'
+      ctx.lineWidth = 4
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      if (u < 1) {
+        ctx.moveTo(x, y)
+        ctx.lineTo(x - (to.x - from.x) * 0.22, y - (to.y - from.y) * 0.22)
+      } else {
+        const f = Math.max(0, (now - shot.start - 540) / 260)
+        ctx.globalAlpha = Math.max(0, 1 - f)
+        for (let j = 0; j < 8; j++) {
+          const a = (j * Math.PI) / 4
+          ctx.moveTo(x + f * 16 * Math.sin(a), y + f * 16 * Math.cos(a))
+          ctx.lineTo(x + (9 + f * 24) * Math.sin(a), y + (9 + f * 24) * Math.cos(a))
+        }
+      }
+      ctx.stroke()
+      ctx.restore()
+    }
   }
   positions() {
     const occupied = new Map()
@@ -58,6 +101,11 @@ export class Residents {
   }
   tick(dt) {
     const s = this.scene
+    const clock = performance.now()
+    if (this.shots.length) {
+      s.dirty = true
+      this.shots = this.shots.filter((shot) => clock - shot.start < 800)
+    }
     if (!s.reduced) this.time += dt
     const reserved = new Set(s.motion?.path ?? [s.view.player])
     for (const [id, person] of (s.view.world.residents ?? []).entries()) {
@@ -117,7 +165,7 @@ export class Residents {
         t.plot.blocked ||
         !s.stream.visible?.has(chunk(x, z)) ||
         s.view.world.interior ||
-        s.view.world.hunt ||
+        (s.view.world.hunt && activity !== 'watch') ||
         s.portrait
       ) {
         if (a) a.root.visible = false
@@ -129,6 +177,7 @@ export class Residents {
         s.scene.add(a.root)
       }
       a.start = start
+      if (activity === 'watch') a.post = index(ax, az)
       if (a.cell !== n || !a.root.visible) s.dirty = true
       a.cell = n
       reserved.add(n)
@@ -141,7 +190,7 @@ export class Residents {
         s.dirty = true
       }
       a.root.position.set(x, terrainHeight(t), z)
-      const walk = !speaking && ((f > 0 && f < 1) || distance > 0.1)
+      const walk = !speaking && ((length && f > 0 && f < 1) || distance > 0.1)
       a.root.rotation.y = walk
         ? Math.atan2(bx - ax, bz - az) + (start > 12 ? Math.PI : 0)
         : activity === 'fish'
@@ -164,6 +213,26 @@ export class Residents {
       a.pose(beat, walk ? Math.sin(beat * 0.021) : 0, walk, 0.26, s.reduced)
       a.item.visible = activity === 'mail' || (!walk && f === 1)
       const hand = a.limbs[1].arm
+      if (activity === 'watch' && !speaking) {
+        const shot = this.shots.find((sh) => sh.post === a.post)
+        const target = shot && s.view.tiles[shot.cell]
+        a.root.rotation.y = target
+          ? Math.atan2(target.x - x, target.z - z)
+          : ax === 125 || ax === 57
+            ? -Math.PI / 2
+            : az === 124
+              ? Math.PI
+              : ax === 110
+                ? Math.PI / 2
+                : 0
+        if (target && !s.reduced) {
+          const phase = (clock - shot.start) / 800
+          const thrust = Math.sin(Math.min(1, phase * 2) * Math.PI)
+          hand.rotation.x = -1.25 * thrust
+          a.limbs[0].arm.rotation.x = -0.84 * thrust
+          a.head.rotation.x += thrust * 0.15
+        }
+      }
       if (!walk && activity === 'chat') hand.rotation.x = -0.93 + 0.28 * Math.sin(now * 0.003)
       if (!walk && activity === 'meal') {
         hand.rotation.x = -0.69 - 0.29 * Math.sin(now * 0.0029)

@@ -13,6 +13,7 @@ import { width, valley, layout, index } from '../src/game/wild-country.js'
 import { decodeAdventurer } from '../src/persistence/adventurer-decoder.js'
 import { JsonObjectReader, parseJson } from '../src/persistence/json-reader.js'
 import { Ecology, species, beastHealth, span } from '../src/game/ecology.js'
+import { guardVolley, sentries } from '../src/game/town-watch.js'
 import type { Animal } from '../src/types/wildlife.js'
 
 const weapon = { forged: ['paring' as const], worn: ['paring' as const] }
@@ -99,6 +100,40 @@ test('connected ranges support all species, independent movement, predation and 
     () => false,
   )
   assert.equal(a.hp, beastHealth(a))
+})
+test('town streets end pursuit immediately and sentries fire only on threats outside', () => {
+  for (const post of sentries) {
+    assert.ok(land.cells[post]?.plot && !land.cells[post]?.plot?.blocked)
+  }
+  for (const [id, x, z] of [
+    [56, 125, 143],
+    [57, 57, 45],
+  ] as const) {
+    const t = new Trail(land)
+    const street = index(x, z)
+    const square = street - 2
+    const foe = animalAt(id, square)
+    t.position = street - 1
+    const pop = flock(foe)
+    const b = new Skirmish({ animal: foe, route: [square] }, base, t, () => true, pop)
+    assert.ok(!b.targets.includes(street))
+    assert.ok(b.act(street) && b.escaped)
+    assert.equal(b.player, street)
+    assert.equal(pop.at(square)?.id, id)
+    const friendly = animalAt(1, street - 1)
+    assert.equal(guardVolley(land, [friendly], () => true).length, 0)
+    assert.equal(guardVolley(land, pop.members, () => false).length, 0)
+    for (let n = 0; n < 2; n++) {
+      const shots = guardVolley(land, pop.members, (i) => t.safe(i))
+      assert.equal(shots.length, 1)
+      assert.equal(shots[0]!.cell, square)
+      pop.repel(shots[0]!.animal)
+    }
+    assert.equal(pop.at(square), undefined)
+    assert.deepEqual(b.claim(), [])
+    assert.equal(b.xp + b.supplies, 0)
+    assert.ok(pop.members[0]!.rest > 0)
+  }
 })
 test('short pursuit checks route, noise and escape room', () => {
   for (const d of animals) {

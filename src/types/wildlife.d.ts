@@ -25,6 +25,11 @@ export interface Contact {
   readonly animal: Animal
   readonly route: readonly number[]
 }
+export interface GuardShot {
+  readonly post: number
+  readonly animal: number
+  readonly cell: number
+}
 export interface PopulationMemory {
   readonly disengaged?: readonly number[]
   readonly hostile?: readonly number[]

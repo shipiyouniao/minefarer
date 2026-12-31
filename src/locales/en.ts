@@ -2,6 +2,17 @@ import type { MessageCatalog } from '../types/message-catalog.js'
 
 /** en interface messages. Keep keys aligned across locales. */
 export const enMessages: MessageCatalog = {
+  'town.guard.fern': 'Fern',
+  'town.guard.hugo': 'Hugo',
+  'town.guard.ann': 'Ann',
+  'town.guard.rex': 'Rex',
+  'town.guard.linn': 'Linn',
+  'town.guard.ash': 'Ash',
+  'town.guard.otto': 'Otto',
+  'town.guard.rosa': 'Rosie',
+  'town.guard.woods':
+    'If you hear the bushes rustle, run this way. Last lad came through here wearing one shoe.',
+  'town.guard.quay': 'Don’t fight it on the pier. Give me a clear shot.',
   'town.patrol.quarry': 'Oz',
   'town.patrol.bridge': 'Pella',
   'town.patrol.camp': 'Leon',
