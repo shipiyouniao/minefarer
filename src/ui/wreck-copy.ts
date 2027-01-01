@@ -4,7 +4,11 @@ import type { CampaignSceneId } from '../types/campaign.js'
 import type { SignalLine } from '../types/signal-story.js'
 
 /** The optional rescue has an invitation, four playable steps, a reveal and a concrete return. */
-export function wreckLines(language: Language, scene: CampaignSceneId): readonly SignalLine[] {
+export function wreckLines(
+  language: Language,
+  scene: CampaignSceneId,
+  ferrySold = false,
+): readonly SignalLine[] {
   const lines =
     scene === 'wreck-rumor'
       ? [
@@ -33,8 +37,12 @@ export function wreckLines(language: Language, scene: CampaignSceneId): readonly
                   : [
                       message(language, 'keelcrab.end-1'),
                       message(language, 'keelcrab.end-2'),
-                      message(language, 'convoy.ending'),
-                      message(language, 'field.boatNews'),
+                      ferrySold
+                        ? message(language, 'sail.late-ferry')
+                        : message(language, 'convoy.ending'),
+                      ferrySold
+                        ? message(language, 'sail.late-bell')
+                        : message(language, 'field.boatNews'),
                     ]
   return lines.map((text, i) => ({
     speaker: i === 1 || (scene === 'wreck-crab' && i === 3) ? 'player' : 'nia',

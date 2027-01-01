@@ -2409,9 +2409,16 @@ dialog.wild-battle.fighting {
   line-height: 1.84;
 }
 
+.in-field [data-signal-scene='recollection-light'] .recollection-ignition {
+  display: none;
+}
+
 /* Dialogue cutaways leave the existing camera and controls intact underneath. */
 .in-field:has(
     :is(
+      [data-signal-scene='reed-arrival'],
+      [data-signal-scene='recollection-light'],
+      [data-signal-scene='ferry-lead'],
       [data-signal-scene='wheel-flood'],
       [data-signal-scene='sail-release'],
       [data-signal-scene='sail-road']

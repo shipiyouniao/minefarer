@@ -131,6 +131,8 @@ export interface MessageCatalog {
   readonly 'sail.last': string
   readonly 'sail.warn': string
   readonly 'sail.delay': string
+  readonly 'sail.late-ferry': string
+  readonly 'sail.late-bell': string
   readonly 'sail.sold': string
   readonly 'sail.restored': string
   readonly 'sail.repair': string
@@ -942,6 +944,24 @@ export interface MessageCatalog {
   readonly 'recollection.return': string
   readonly 'recollection.loadout': string
   readonly 'recollection.chapter': string
+  readonly 'morning.rip': string
+  readonly 'morning.patch': string
+  readonly 'morning.secret': string
+  readonly 'morning.mail1': string
+  readonly 'morning.mail2': string
+  readonly 'morning.mail3': string
+  readonly 'morning.supper1': string
+  readonly 'morning.supper2': string
+  readonly 'morning.supper3': string
+  readonly 'morning.injury1': string
+  readonly 'morning.injury2': string
+  readonly 'morning.injury3': string
+  readonly 'morning.sketch1': string
+  readonly 'morning.sketch2': string
+  readonly 'morning.sketch3': string
+  readonly 'morning.return': string
+  readonly 'morning.lantern': string
+  readonly 'morning.bend': string
   readonly 'recollection.arrival-1': string
   readonly 'recollection.arrival-2': string
   readonly 'recollection.arrival-3': string

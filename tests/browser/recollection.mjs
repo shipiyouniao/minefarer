@@ -156,6 +156,28 @@ try {
       .evaluate((element) =>
         Promise.all(element.getAnimations().map((animation) => animation.finished)),
       )
+    // Let the missed rescue reach the breakfast stall. A reload before the final
+    // line must leave the first arrival pending and preserve the same outcome.
+    const arrival = page.locator('[data-signal-scene="reed-arrival"][open]')
+    for (let j = 0; j < 14 && !(await arrival.getAttribute('data-morning')); j++)
+      await arrival.locator('[data-signal-next]').click()
+    assert.equal(await arrival.getAttribute('data-morning'), 'injured')
+    assert.equal(await arrival.getAttribute('data-cast'), 'fisher')
+    if (width === 390) {
+      await page.reload()
+      await arrival.waitFor()
+      assert.equal(await arrival.getAttribute('data-line'), '0')
+      assert.equal(await savedLetter(), 'late')
+    }
+    await dialogue(page)
+    await page.locator('[data-story-cell="71"]').press('Enter')
+    const revisit = page.locator('dialog[open][data-signal-scene="neighbor"]')
+    await revisit.waitFor()
+    assert.equal(
+      await revisit.locator('[data-signal-line]').innerText(),
+      message(language, 'morning.lantern'),
+    )
+    assert.equal(await arrival.count(), 0)
     await dialogue(page)
     await page.locator('.story-all-tasks').click()
     const rank = page.locator('.story-quest-detail .quest-levels')

@@ -108,6 +108,8 @@ export class SignalPerformance {
     const paint = (): void => {
       const line = lines[beat]
       if (!line) return
+      if (line.morning) dialog.dataset['morning'] = line.morning
+      else delete dialog.dataset['morning']
       dialog.dataset['cast'] = line.speaker
       const gesture = line.gesture ?? (line.speaker === 'guardian' ? 'steady' : 'nod')
       dialog.dataset['gesture'] = gesture

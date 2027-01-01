@@ -1,26 +1,44 @@
-# Chapter Two opening: Reedbank Camp and Recollection
+# Chapter Two · A night in Reedhaven
 
-This increment begins Chapter Two after the northwest guardian. It adds a regional camp and a playable Recollection facility. [Reed Channels](chapter-two-reed-channels.md) now supplies the first exploration stage. The remaining four exploration stages, side story and final boss remain future content; the camp opening does not count as an exploration stage.
+Cross the western pass after the Northwest Bastion. The traveler wakes up in the same room for once. Nia has fallen asleep on the quilt. Getting the corner out from under her elbow costs them a piece of blue lining.
+
+![Nia finds a patch at the inn](screenshots/reedhaven-quilt.jpg)
+
+## Breakfast at the pier
+
+The choice before leaving Lanternrest changes the next morning. A reload before the conversation ends restores the same outcome. Returning to Nia afterward gives a short exchange about the pier or the patched quilt.
+
+| At the pass                            | The next morning                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Send Toma’s letter                     | He finishes his first shift at the yard and orders two buns out of habit.                         |
+| Send supper                            | His cart comes up the slope with a bowl to return and a note from Lumi.                           |
+| Rescue Toma without sending the letter | The mail carrier brings half a wheel on the back of an envelope. Turn it over for the other half. |
+| Cross before the rescue                | The kitchen is closed while Toma recovers. The ferrymistress has a sack of flour to carry home.   |
+
+![Toma at the breakfast stall](screenshots/reedhaven-breakfast.jpg)
 
 ## Following the ferry lead
 
-The guardian's account of a rift at the western old ferry remains the reason for going west. Crossing the cleared gate reaches Reedbank Camp. Nia and the traveler hear the river, discuss the traveler's unease about waking somewhere unfamiliar again, and settle beside the pier. The short exchange uses the existing chibi cast, separate synthesized voices, typewriter text and speaking animations.
+A leaf drifts back upstream beneath the lamps. Follow it into [Reed Channels](chapter-two-reed-channels.md), the first of five exploration stages. [The chapter guide](chapter-two-finale.md) follows the route through White Sail Light, including the optional rescue and the lasting fate of the old ferry.
 
-The journal objective **A Rest by the River** first points to the new camp, then to the lantern on the pier. Interacting with the lantern plays its ignition and unlocks Recollection. There is no delivery errand, mandatory practice victory or currency payment. Repeating either conversation grants no money and does not reset progress.
+Visit the lantern on the pier to open Recollection. The moths that light the children’s lanterns gather around the traveler as Nia tries to find the same bend in the road twice. Only the first conversation at the lantern unlocks it. Crossing back to the forest preserves the camp inventory, loadout, quest state and saved departures.
 
-The forest camp remains reachable through the pass shortcut. Shops, professions, loadouts, titles, supplies and ordinary milestones use the same `CampSession` and expedition envelope in both camps. Each camp owns its scene, physical facilities and resident positions through the regional camp catalog. The travel checkpoint stores the current camp identity alongside its position. The new field is additive; an existing forest-camp save needs no retirement or compensation.
+![Recollection at the pier](screenshots/reedhaven-lantern.jpg)
 
 ## Recollection preparation
 
 The lantern opens a dedicated preparation screen. It uses the existing five difficulty choices, a fixed departure dock, illustrated checkboxes and the current shared loadout. Equipment and profession changes remain in the camp's existing service screens.
 
-| Selection             | Unlock                               | Behavior                                                                                |
-| --------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
-| Minesweeper           | Available with the lantern           | Fresh dungeon terrain and distant reachable stairs.                                     |
-| Relays                | Clear the tower relay stage          | Solve 2–5 distributed controls and switch them all off to release the exit.             |
-| Power routing         | Clear the ridge observatory          | Route a generated network of 2–4 selectors to its required terminal consoles.           |
-| Northwest guardian    | Clear Chapter One                    | Eligible for the boss pool.                                                             |
-| Other existing bosses | A recorded victory against that boss | Eligible without requiring the player to repeat that victory in a future story chapter. |
+| Selection                                | Unlock                      | Behavior                                                                      |
+| ---------------------------------------- | --------------------------- | ----------------------------------------------------------------------------- |
+| Minesweeper                              | Available with the lantern  | Fresh dungeon terrain and distant reachable stairs.                           |
+| Relays                                   | Clear the tower relay stage | Solve 2–5 distributed controls and switch them all off to release the exit.   |
+| Power routing                            | Clear the ridge observatory | Route a generated network of 2–4 selectors to its required terminal consoles. |
+| Tidal sluices                            | Clear Reed Channels         | Moving banks and generated networks.                                          |
+| River routes                             | Clear Pressure Cove         | Continuous voyages between berths.                                            |
+| Island bridges                           | Clear Broken Causeway       | Plank crossings on generated islands.                                         |
+| Eight guardians including the Tidekeeper | Light the lantern           | Eligible for the boss pool.                                                   |
+| Wreckback Crab                           | Record the victory          | Eligible after the optional rescue or a recorded encounter victory.           |
 
 At least one exploration family and one boss must be selected. Locked entries are visible but cannot be checked. Difficulty continues to set board size, mine density, floor count, boss checkpoints and reward multiplier through the existing tables. This release does not add a boss-free setting or alter shop prices.
 
@@ -46,16 +64,10 @@ The temporary expedition link and old preparation UI have been removed. The lant
 
 ## Validation
 
-`tests/recollection.test.ts` covers the camp gate and return routes, resident-safe paths, preserved journals, finite unlock pools, exact replay, mechanism completion over all five sizes and isolation of all eight boss arenas. Existing atlas and portal tests also cover the new camp.
+`tests/recollection.test.ts` covers the camp gate and return routes, resident-safe paths, preserved journals, finite unlock pools, exact replay, mechanism completion over all five sizes and isolation of the boss arenas. Existing atlas and portal tests also cover the new camp.
 
 `tests/browser/recollection.mjs` exercises real doorway and lantern clicks, the voiced exchanges, difficulty and pool selection, empty-selection prevention, start/reload/extraction, returning to the regional camp and map location at 390, 1440 and 3840 pixels across Chinese, English and Japanese. It checks image decoding and layout overflow. Accepted-action fixtures reach mechanism floors two and four: their objectives and illustrated help name the actual mechanism, never an authored campaign floor or a nonexistent collectible. Relay-gated stairs retain the shared closed-door artwork. The standard TypeScript 7 and legacy compiler suites and complete pipeline A/B checks still apply.
 
 See [the artwork record](recollection-artwork.md) for generated assets and prompts. Further story stages should build from the ferry lead without turning the new camp into a list of repeated collection errands.
 
-## Screens
-
-The [existing forest camp](screenshots/story-camp-desktop.png) remains available. The new camp adds its own arrival scene and a preparation screen for the pier facility:
-
-![Recollection preparation with illustrated floor and boss choices](images/recollection-preparation.png)
-
-![Nia and the traveler arriving at Reedbank Camp on a phone](images/reed-camp-arrival.png)
+The current arrival and breakfast stills above come from the WebGL build. `tests/post-cart.test.ts` checks all six letter states and `tests/browser/recollection.mjs` checks the breakfast reload, talking to Nia again, and lighting the lantern in three languages.

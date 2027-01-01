@@ -201,6 +201,11 @@ export class ExpeditionSession {
     this.commit()
   }
 
+  /** A delayed wreck rescue can recover the bell even after the ferry was sold. */
+  get ferrySold(): boolean {
+    return this.save.story?.facts?.includes('ferry-sold') ?? false
+  }
+
   /** Read permanent progress separately from temporary run resources. */
   get camp(): Camp {
     return this.save.camp

@@ -1,3 +1,4 @@
+import { reedhavenSet } from './reedhaven.mjs'
 import * as T from 'three'
 import { walkingActor } from './cast.mjs'
 import { traveler } from './traveler.mjs'
@@ -101,6 +102,9 @@ export class RiverStage {
         mel: ['mel', '#ab3f4d'],
         leda: ['watch', '#37416d'],
         nia: ['nia'],
+        toma: ['toma'],
+        post: ['post', '#9c3746'],
+        fisher: ['fisher', '#21697a'],
       }
       const [role, coat] = costume[id] ?? []
       if (id === 'player') {
@@ -118,6 +122,14 @@ export class RiverStage {
     this.clearSet()
     this.set = new T.Group()
     this.scene.add(this.set)
+    this.paddles = this.boat = this.boots = this.seven = this.chain = null
+    if (!id.startsWith('wheel-') && !id.startsWith('sail-')) {
+      this.morning = reedhavenSet(this, id)
+      return
+    }
+    this.scene.background.set('#99dbe3')
+    this.scene.fog.color.set('#99dbe3')
+    this.morning = null
     const group = () => {
       const g = new T.Group()
       this.set.add(g)
@@ -154,11 +166,6 @@ export class RiverStage {
         z = -8 - 0.46 * (j % 4)
       b.add(leaf, j % 2 ? '#477477' : '#3f8177', x, 0.63, z, 4.4, 3.1 + (j % 4), 4)
     }
-    this.paddles = null
-    this.boat = null
-    this.boots = null
-    this.seven = null
-    this.chain = null
     if (mill) {
       this.paddles = paddle(this.batch, this.set, this.parts, -1.34, 1.41, -3.18)
       this.paddles.rotation.order = 'XYZ'
@@ -220,6 +227,9 @@ export class RiverStage {
       id = cue?.scene
     if (
       ![
+        'reed-arrival',
+        'recollection-light',
+        'ferry-lead',
         'wheel-entry',
         'wheel-shaft',
         'wheel-flood',
@@ -229,14 +239,16 @@ export class RiverStage {
       ].includes(id)
     )
       return false
-    if (id !== this.script) {
-      this.build(id)
-      this.script = id
+    const key = cue.morning ?? id
+    if (key !== this.script) {
+      this.build(key)
+      this.script = key
     }
     const line = Number(cue.line)
     const t = s.reduced ? 0 : now * 0.001
     const beat = s.reduced ? 1 : Math.min(1, Math.max(0, (now - cue.start) / 920))
     const u = beat * beat * (3 - 2 * beat)
+    this.morning?.(line, u, t)
     if (this.paddles) this.paddles.rotation.y = t * (id === 'wheel-flood' ? 0.59 : 0.12)
     if (this.chain)
       this.chain.position.set(0.88, id === 'wheel-flood' ? (line ? 1.6 : 1.6 * u) : -0.31, -2.49)
@@ -255,28 +267,37 @@ export class RiverStage {
     }
     for (const a of this.people.values()) a.root.visible = false
     const release = id === 'sail-release'
-    const actors = release
-      ? line === 0
-        ? ['nia', 'boatshop']
-        : line < 4
-          ? ['leda', 'boatshop']
-          : line < 21
-            ? ['mel', 'nia']
-            : line === 21
-              ? ['sander', 'nia']
-              : line < 24
-                ? ['leda', 'mel']
-                : ['boatshop', 'nia']
-      : id === 'sail-road'
-        ? line >= 4
+    const actors = this.morning
+      ? [{ shipyard: 'toma', prototype: 'post', injured: 'fisher' }[key] || 'nia']
+      : release
+        ? line === 0
           ? ['nia', 'boatshop']
-          : ['boatshop', 'nia']
-        : id === 'wheel-flood' && line >= 3
-          ? ['boatshop', 'nia']
-          : ['nia', 'sander']
+          : line < 4
+            ? ['leda', 'boatshop']
+            : line < 21
+              ? ['mel', 'nia']
+              : line === 21
+                ? ['sander', 'nia']
+                : line < 24
+                  ? ['leda', 'mel']
+                  : ['boatshop', 'nia']
+        : id === 'sail-road'
+          ? line >= 4
+            ? ['nia', 'boatshop']
+            : ['boatshop', 'nia']
+          : id === 'wheel-flood' && line >= 3
+            ? ['boatshop', 'nia']
+            : ['nia', 'sander']
     const [near, far] = actors
-    const player = this.cast('player', -0.94, 0.29)
-    const partner = this.cast(near ?? 'boatshop', 0.8, 0.04)
+    const player = this.cast('player', -0.94, this.morning ? -0.18 : 0.29)
+    const partner = this.cast(
+      near ?? 'boatshop',
+      this.morning ? 0.94 : 0.8,
+      this.morning ? -0.18 : 0.04,
+    )
+    const asleep = key === 'reed-arrival' && (line === 5 || line === 6)
+    partner.root.rotation.z = asleep ? -0.24 * (line === 5 ? 1 : 1 - u) : 0
+    partner.root.position.y = asleep ? -0.12 * (line === 5 ? 1 : 1 - u) : 0
     if (far) this.cast(far, -0.17, -0.83)
     for (const [name, a] of this.people) {
       if (!a.root.visible) continue
@@ -297,7 +318,16 @@ export class RiverStage {
     camera.aspect = s.w / s.h
     camera.updateProjectionMatrix()
     const d = Math.max(7.6, 6.28 / camera.aspect)
-    const lookDown = this.seven?.visible ? 0.73 : 0.42
+    // A tall viewport pulls the camera back. Keep foreground faces out of the fog.
+    this.scene.fog.near = d + 0.65
+    this.scene.fog.far = d + 11.4
+    const lookDown = this.seven?.visible
+      ? 0.73
+      : key === 'ferry-lead'
+        ? 0.63
+        : key === 'prototype'
+          ? 0.55
+          : 0.42
     const focus =
       id === 'wheel-flood' && line >= 1 && line <= 5
         ? 1.13

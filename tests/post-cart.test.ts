@@ -1,3 +1,5 @@
+import { regionalLines } from '../src/ui/reedhaven-story.js'
+import { message } from '../src/i18n.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Countryside, inDistrict } from '../src/game/countryside.js'
@@ -105,4 +107,40 @@ test('walking into the valley only closes the opportunity on a successful crossi
   assert.ok(saved.facts?.includes('reed-camp-reached'))
   assert.equal(saved.hero?.letter, 'late')
   assert.equal(departPass(saved), saved)
+})
+
+test('Reedhaven breakfast remembers the cart outcome in each language without granting a second choice', () => {
+  const start = readyChapterTwo(new VariantRepository(new MemoryStorage())).story
+  const found = { ...start, facts: [...start.facts!, 'toma-rescued' as const] }
+  const held = dispatchCart(found, 'letter')!
+  for (const [before, branch, actor] of [
+    [start, 'injured', 'fisher'],
+    [found, 'prototype', 'post'],
+    [held, 'prototype', 'post'],
+    [dispatchCart(held, 'returned')!, 'prototype', 'post'],
+    [dispatchCart(held, 'mail')!, 'shipyard', 'toma'],
+    [dispatchCart(held, 'supper')!, 'counterweight', 'nia'],
+  ] as const) {
+    const crossed = departPass(before)
+    for (const lang of ['zh', 'en', 'ja'] as const) {
+      const lines = regionalLines(lang, 'reed-arrival', crossed)
+      const breakfast = lines.filter((line) => line.morning)
+      assert.equal(breakfast.length, 3)
+      assert.ok(breakfast.every((line) => line.morning === branch))
+      assert.equal(breakfast.at(-1)?.speaker, actor)
+      assert.equal(lines[5]?.text, message(lang, 'recollection.arrival-6'))
+      if (lang === 'zh') {
+        for (const line of [
+          ...lines,
+          ...regionalLines(lang, 'ferry-lead', crossed),
+          ...regionalLines(lang, 'recollection-light', crossed),
+        ])
+          assert.doesNotMatch(line.text, /[。！？].|[；;]/u)
+      }
+    }
+    assert.equal(
+      dispatchCart({ ...crossed, facts: [...crossed.facts!, 'reed-camp-reached'] }, 'mail'),
+      null,
+    )
+  }
 })

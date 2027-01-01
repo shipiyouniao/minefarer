@@ -53,7 +53,7 @@ import { RecollectionApp } from './recollection-app.js'
 import { RecollectionSession } from '../application/recollection-session.js'
 import { browserRuntime } from '../platform/browser.js'
 import { regionalCamp, campResidents, RECOLLECTION_LANTERN_CELL } from '../game/regional-camps.js'
-import { regionalLines } from './recollection-copy.js'
+import { regionalLines } from './reedhaven-story.js'
 import type { RegionalPerformanceId } from '../types/recollection.js'
 import { pendingRailScene, TOMA_CAMP_CELL } from '../game/rail-story.js'
 import { railLines } from './rail-copy.js'
@@ -521,7 +521,7 @@ export class StoryApp implements MountedGame {
         this.root,
         this.language,
         'wreck-end',
-        wreckLines(this.language, 'wreck-end'),
+        wreckLines(this.language, 'wreck-end', state.progress.facts?.includes('ferry-sold')),
         state.loadout.profession,
         () => {
           this.session.camp.completeStageScene('wreck-harbor', 'wreck-end')
@@ -650,7 +650,7 @@ export class StoryApp implements MountedGame {
       this.root,
       this.language,
       scene,
-      regionalLines(this.language, scene),
+      regionalLines(this.language, scene, this.session.camp.story),
       this.session.camp.loadout.profession,
       () => {
         this.session.completeRegionalScene(scene)
@@ -2038,7 +2038,23 @@ export class StoryApp implements MountedGame {
 
     if (state.board.scene.id === 'reed-camp' && index === regionalCamp('reed-camp').nia) {
       if (state.progress.facts?.includes('tide-relieved')) void this.cartDeparture()
-      else this.presentRegional('reed-arrival')
+      else
+        this.signal.present(
+          this.root,
+          this.language,
+          'neighbor',
+          [
+            {
+              speaker: 'nia',
+              gesture: 'greet',
+              text: state.progress.facts?.includes('recollection-awakened')
+                ? message(this.language, 'morning.return')
+                : message(this.language, 'morning.lantern'),
+            },
+          ],
+          state.loadout.profession,
+          () => this.render(),
+        )
       return
     }
 
