@@ -33,12 +33,13 @@ export const RECOLLECTION_BOSSES: readonly EncounterKind[] = [
 export function recollectionBossDefeated(save: ExpeditionSave, kind: EncounterKind): boolean {
   return (
     milestoneProgress(save.camp).bossKinds.includes(kind) ||
+    (kind === 'tide' && campaignProgress(save.campaign, 'white-sail').cleared) ||
     (kind === 'keelcrab' && campaignProgress(save.campaign, 'wreck-harbor').cleared) ||
     (kind === 'bastion' && !!save.story?.facts?.includes('chapter-one-cleared'))
   )
 }
 
-/** The lantern opens first challenges for the seven guardians without a story arena. */
+/** Keep existing lantern challenges available when a guardian gains a story arena. */
 export function recollectionUnlocks(save: ExpeditionSave): RecollectionSelection {
   const lit = recollectionAvailable(save)
   return {

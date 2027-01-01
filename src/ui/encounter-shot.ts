@@ -10,7 +10,13 @@ export function encounterShot(
   if (phase === 'boss' && encounter?.turn === 1) {
     if (
       departure.campaign &&
-      progress.scenes.includes(encounter.kind === 'keelcrab' ? 'wreck-crab' : 'pass-guardian')
+      progress.scenes.includes(
+        encounter.kind === 'tide'
+          ? 'sail-rise'
+          : encounter.kind === 'keelcrab'
+            ? 'wreck-crab'
+            : 'pass-guardian',
+      )
     )
       return null
     return 'arrival'

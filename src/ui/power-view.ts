@@ -33,7 +33,13 @@ export function consoleImage(): string {
 export function powerObjective(language: Language, run: Expedition): string {
   if (run.pressure) return pressureObjective(language, run)
   if (!run.power) return ''
-  const current = currentObjective(language, run)
+  const current = run.departure.campaign === 'waterwheel-v1' ? '' : currentObjective(language, run)
+  if (run.departure.campaign === 'waterwheel-v1') {
+    const n = run.power.receivers.filter((r) => r.recorded).length
+    const step =
+      run.floor === 1 ? message(language, 'wheel.lower') : message(language, 'wheel.upper')
+    return `${current}<section class="signal-objective power-objective" aria-live="polite"><strong>${step} · ${n}/${run.power.receivers.length}</strong><p>${powerObjectiveComplete(run.power) ? message(language, 'wheel.out') : message(language, 'wheel.pin')}</p><button type="button" class="secondary-button power-help" data-control="help" aria-haspopup="dialog">${icon('help')}${message(language, 'ridge.network')}</button></section>`
+  }
   const recollection = run.departure.recollection
     ? recollectionFloorCopy(language, run.current ? 'tidal' : 'routing')
     : null
@@ -57,7 +63,8 @@ export function renderFloorPower(root: HTMLElement, run: Expedition, language: L
   renderCurrent(root, run, language)
   renderPressure(root, run, language)
   const power = run.power
-  const ferry = run.departure.campaign === 'reed-channels-v3'
+  const ferry =
+    run.departure.campaign === 'reed-channels-v3' || run.departure.campaign === 'waterwheel-v1'
   if (!power) return
 
   const board = root.querySelector<HTMLElement>('[data-side="a"]')
@@ -86,7 +93,9 @@ export function renderFloorPower(root: HTMLElement, run: Expedition, language: L
         : message(language, 'ridge.junction')
       : receiver
         ? ferry
-          ? message(language, 'ferry.receiver')
+          ? run.departure.campaign === 'waterwheel-v1'
+            ? message(language, 'wheel.latch')
+            : message(language, 'ferry.receiver')
           : power.purpose === 'restoration'
             ? message(language, 'finale.receiver')
             : power.purpose === 'drainage'
@@ -100,7 +109,7 @@ export function renderFloorPower(root: HTMLElement, run: Expedition, language: L
       : input
         ? feedLabel(run, input)
         : ''
-    const label = `${name} ${id} · ${door ? (live ? message(language, 'ridge.open') : message(language, 'ridge.closed')) : powerHint(language, powerReadiness(run, control.index), power.purpose, ferry)}`
+    const label = `${name} ${id} · ${door ? (live ? message(language, 'ridge.open') : message(language, 'ridge.closed')) : receiver?.recorded && run.departure.campaign === 'waterwheel-v1' ? message(language, 'wheel.locked') : powerHint(language, powerReadiness(run, control.index), power.purpose, ferry)}`
 
     cell.classList.add('landmark-cell', 'power-cell', `power-${control.kind}`)
     cell.classList.toggle('power-live', live)

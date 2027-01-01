@@ -1,3 +1,4 @@
+import type { BattleLayout } from '../types/combat-build.js'
 import { generateBattle } from './battle-arena.js'
 import { combatStats, damageExpedition, incomingCombatDamage } from './combat-build.js'
 import { encounterTier } from './encounter-tiers.js'
@@ -18,18 +19,22 @@ export function tideHealthFloor(run: TideExpedition): number {
   return run.encounter.phase === 1 ? Math.ceil(run.encounter.maxHealth / 2) : 0
 }
 
+let lighthouse: BattleLayout | undefined
+
+/** One stable larger chart for the lighthouse. Memories keep their own seed and difficulty. */
+export function sailArena(): BattleLayout {
+  return (lighthouse ??= generateBattle({ width: 13, height: 11, mines: 24 }, 0x5147, 1))
+}
+
 /** Enter a seeded normal Minesweeper arena, retaining health, equipment and relic effects. */
-export function enterTide(run: Expedition): Expedition {
+export function enterTide(run: Expedition, chart?: BattleLayout): Expedition {
   const tier = encounterTier(run.departure.difficulty)
   const config = {
     ...tier.config,
     mines: Math.round(tier.config.width * tier.config.height * 0.17),
   }
-  const layout = generateBattle(
-    config,
-    (run.departure.seed ^ Math.imul(run.floor, 0x71de)) >>> 0,
-    1,
-  )
+  const layout =
+    chart ?? generateBattle(config, (run.departure.seed ^ Math.imul(run.floor, 0x71de)) >>> 0, 1)
   const maxHealth = 20 + tier.health * 2
   const next: TideExpedition = {
     ...run,

@@ -6,6 +6,9 @@ import type { DialoguePart, DialogueTerm } from '../types/dialogue-terms.js'
 export function dialogueTerms(language: Language): readonly DialogueTerm[] {
   return [
     ...[
+      message(language, 'sail.mel'),
+      message(language, 'sail.leda'),
+      message(language, 'tide.name'),
       message(language, 'lane.sander'),
       message(language, 'signal.nia'),
       message(language, 'field.fox'),
@@ -17,6 +20,8 @@ export function dialogueTerms(language: Language): readonly DialogueTerm[] {
       message(language, 'keelcrab.name'),
     ].map((text) => ({ text, kind: 'person' as const })),
     ...[
+      message(language, 'wheel.title'),
+      message(language, 'sail.title'),
       message(language, 'lane.title'),
       message(language, 'lane.yard'),
       message(language, 'lane.west'),

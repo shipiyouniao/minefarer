@@ -12,6 +12,15 @@ import type {
 
 export const MILESTONES: readonly MilestoneDefinition[] = [
   {
+    id: 'relieve-tide',
+    kind: 'missions',
+    metric: 'bossKill',
+    bossKind: 'tide',
+    target: 1,
+    supplies: 100,
+    reward: null,
+  },
+  {
     id: 'hunt-matrix',
     kind: 'missions',
     metric: 'bossKill',

@@ -8,6 +8,33 @@ import type {
 
 export const CAMPAIGN_STAGES: readonly CampaignStage[] = [
   {
+    id: 'waterwheel',
+    afterScene: 'lane-end',
+    entrance: { scene: 'upstream-steps', index: 50, fact: 'lane-cleared' },
+    bounds: { width: 33, height: 27 },
+    revision: 'waterwheel-v1',
+    prerequisite: 'borrowed-lane',
+    floors: 2,
+    outcome: 'mill-open',
+    reward: 320,
+    entryTask: 'free-skiffs',
+    lesson: false,
+  },
+  {
+    id: 'white-sail',
+    afterScene: 'wheel-flood',
+    boss: 'tide',
+    entrance: { scene: 'upstream-steps', index: 102, fact: 'mill-open' },
+    bounds: { width: 13, height: 11 },
+    revision: 'white-sail-v1',
+    prerequisite: 'waterwheel',
+    floors: 1,
+    outcome: 'tide-relieved',
+    reward: 480,
+    entryTask: 'raise-chain',
+    lesson: false,
+  },
+  {
     id: 'borrowed-lane',
     entrance: { scene: 'upstream-steps', index: 24, fact: 'causeway-cleared' },
     bounds: { width: 39, height: 29 },
@@ -81,6 +108,7 @@ export const CAMPAIGN_STAGES: readonly CampaignStage[] = [
   },
   {
     id: 'tower-relay',
+    afterScene: 'tower-response',
     entrance: { scene: 'tower-landing', index: null, fact: null },
     bounds: { width: 9, height: 9 },
     revision: 'tower-relay-v1',
@@ -155,6 +183,7 @@ export const CAMPAIGN_STAGES: readonly CampaignStage[] = [
 
 /** Reject arbitrary route keys before selecting a save slot. */
 export function parseCampaignStage(value: string | null): CampaignStageId | null {
+  if (value === 'waterwheel' || value === 'white-sail') return value
   if (value === 'borrowed-lane') return value
   if (value === 'broken-causeway') return value
   if (value === 'wreck-harbor') return value

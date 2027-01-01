@@ -1,3 +1,4 @@
+import { landmarkX, landmarkZ } from './landmarks.mjs'
 import { Valley, terrainHeight } from './valley.mjs'
 import { Journey } from './world/journey.mjs'
 import { survey, questMarkers } from './world/navigation.mjs'
@@ -169,7 +170,8 @@ export function createField(hooks, initial) {
     route = []
   function redraw() {
     whisper()
-    if (scene.combat?.current || (scene.view.mill && scene.dramaticCue)) return hooks.changed()
+    if (scene.combat?.current || (scene.view.mill && scene.dramaticCue) || scene.hasRiverCue())
+      return hooks.changed()
     const t = scene.view.tiles[scene.view.lesson]
     if (t) {
       const p = scene.tileAnchor(t.i)
@@ -230,7 +232,7 @@ export function createField(hooks, initial) {
       )
         continue
       const p = scene.screen(
-        tile.x,
+        landmarkX(tile),
         terrainHeight(tile) +
           (tile.plot?.shop && tile.i === tile.plot.shop.door
             ? tile.plot.shop.landing
@@ -242,7 +244,7 @@ export function createField(hooks, initial) {
               : tile.icon === 'waypost'
                 ? 0.71
                 : 1.41),
-        tile.z,
+        landmarkZ(tile),
       )
       const w = ctx.measureText(tile.title).width + 18,
         h = size + 10

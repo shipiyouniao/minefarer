@@ -1,16 +1,16 @@
 # Tidekeeper
 
-Tidekeeper turns the proposed Tides mode into an Expedition boss. Ordinary Minesweeper deductions open routes through a shuffled arena. Every third **End turn**, movable floor tiles change places. Anchors preserve a small region; holding the tidal core in place sends a countercurrent into the boss's shield.
+The Tidekeeper guards [White Sail Light](chapter-two-finale.md) in Chapter Two. Recollection generates a fresh chart for each attempt. Ordinary Minesweeper deductions open routes through a shuffled arena. Every third turn, movable floor tiles change places. Anchors preserve a small region; holding the tidal core in place sends a countercurrent into the boss's shield.
 
 ## Encounter values
 
 | Rule          | Value                                                                          |
 | ------------- | ------------------------------------------------------------------------------ |
-| Arena         | Existing five tactical difficulty sizes, 17% mines                             |
+| Arena         | Story 13 × 11 with 24 mines. Recollection uses five sizes with 17% mines.      |
 | Health        | 20 + twice the difficulty's encounter health scaling                           |
 | Actions       | Derived from the actual profession, equipment, training and relic build        |
 | Wave attack   | 4 damage before normal defense, brace, shields and revival                     |
-| Tide          | Every 3 explicit End turns                                                     |
+| Tide          | Every 3 turns, including turns ended by the battle clock                       |
 | Anchors       | 2 per tide, 1 action point each                                                |
 | Anchor target | Pawn's tile or a revealed orthogonal neighbor                                  |
 | Fixed area    | Clipped 3×3 around each anchor; lasts until the next tide                      |

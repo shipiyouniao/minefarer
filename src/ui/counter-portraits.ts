@@ -3,38 +3,51 @@ import type { Language } from '../types/localization.js'
 import { message } from '../i18n.js'
 
 /** Match the brass, hair and apron colours used behind the corresponding 3D counter. */
-export function counterPortrait(v: KeelVisit | 'sander', outfit?: string): string {
+export function counterPortrait(v: KeelVisit | 'sander' | 'mel' | 'leda', outfit?: string): string {
   const captain = v === 'fisher'
   const builder = v === 'boatshop' || v === 'sander'
   const courier = v === 'post'
   const coat =
     outfit ??
-    (v === 'sander'
-      ? '#147773'
-      : captain
-        ? '#237e82'
-        : builder
-          ? '#284875'
-          : courier
-            ? '#9c3746'
-            : '#975530')
+    (v === 'mel'
+      ? '#8a3c56'
+      : v === 'leda'
+        ? '#384b7d'
+        : v === 'sander'
+          ? '#147773'
+          : captain
+            ? '#237e82'
+            : builder
+              ? '#284875'
+              : courier
+                ? '#9c3746'
+                : '#975530')
   const hair =
-    v === 'sander'
-      ? '#693227'
-      : captain
-        ? '#e4ded1'
-        : builder
-          ? '#233747'
-          : courier
-            ? '#54302c'
-            : '#673624'
-  const cap = captain
-    ? '<circle cx="60" cy="25" r="16" fill="#e6e1d6" stroke="#827767" stroke-width="3"/><path d="M29 40q33-30 62 0" stroke="#218684" stroke-width="6" fill="none"/>'
-    : builder
-      ? '<path fill="#cf6339" d="M22 50Q27 13 61 14Q97 16 99 50Q65 29 22 50Z"/><path d="M30 37Q66 24 94 37l-2 7Q61 34 29 44Z" fill="#ffe69b"/><path fill="#c95632" d="M91 40l18-11-6 17 8 13-18-7Z"/>'
-      : courier
-        ? '<path fill="#9c3746" stroke="#692e37" stroke-width="2" d="M25 43L18 27Q54 8 102 26L93 46Z"/><path d="M20 48Q60 30 98 47Q83 57 55 50Q29 54 20 48Z" fill="#333547"/><path d="M50 24h20v13H50Z" fill="#ffe4a0"/><path d="M51 26l9 6 9-6" fill="none" stroke="#945637" stroke-width="2"/>'
-        : '<path d="M24 40Q43 7 89 27L98 49Q60 25 24 40Z" fill="#f6c073"/><path d="M39 27L33 12M46 26l2-17" stroke="#855135" stroke-width="3"/><circle cx="33" cy="11" r="4" fill="#cd5032"/><circle cx="48" cy="10" r="4" fill="#228887"/>'
+    v === 'mel'
+      ? '#f1b34e'
+      : v === 'leda'
+        ? '#553341'
+        : v === 'sander'
+          ? '#693227'
+          : captain
+            ? '#e4ded1'
+            : builder
+              ? '#233747'
+              : courier
+                ? '#54302c'
+                : '#673624'
+  const cap =
+    v === 'mel'
+      ? '<path d="M23 44Q14 30 21 10L39 33M80 33L99 9Q105 29 94 44" fill="#ffdf91" stroke="#ad671f" stroke-width="3"/><path fill="#ffcb60" d="M20 58Q13 14 59 17Q99 13 102 57L87 41L72 56L64 32L45 53L41 38Z"/><path d="M81 30L87 22L93 30L87 38Z" fill="#ad344c"/>'
+      : v === 'leda'
+        ? '<path d="M19 48L24 21L53 26L59 12L67 26L98 22L100 51Q54 34 19 48Z" fill="#344075" stroke="#e9b756" stroke-width="4"/><path d="M55 33L61 23L67 33L61 43Z" fill="#a6effb"/>'
+        : captain
+          ? '<circle cx="60" cy="25" r="16" fill="#e6e1d6" stroke="#827767" stroke-width="3"/><path d="M29 40q33-30 62 0" stroke="#218684" stroke-width="6" fill="none"/>'
+          : builder
+            ? '<path fill="#cf6339" d="M22 50Q27 13 61 14Q97 16 99 50Q65 29 22 50Z"/><path d="M30 37Q66 24 94 37l-2 7Q61 34 29 44Z" fill="#ffe69b"/><path fill="#c95632" d="M91 40l18-11-6 17 8 13-18-7Z"/>'
+            : courier
+              ? '<path fill="#9c3746" stroke="#692e37" stroke-width="2" d="M25 43L18 27Q54 8 102 26L93 46Z"/><path d="M20 48Q60 30 98 47Q83 57 55 50Q29 54 20 48Z" fill="#333547"/><path d="M50 24h20v13H50Z" fill="#ffe4a0"/><path d="M51 26l9 6 9-6" fill="none" stroke="#945637" stroke-width="2"/>'
+              : '<path d="M24 40Q43 7 89 27L98 49Q60 25 24 40Z" fill="#f6c073"/><path d="M39 27L33 12M46 26l2-17" stroke="#855135" stroke-width="3"/><circle cx="33" cy="11" r="4" fill="#cd5032"/><circle cx="48" cy="10" r="4" fill="#228887"/>'
   return `<svg viewBox="0 0 120 120" aria-hidden="true" width="100%" height="100%">
   <ellipse cx="60" cy="108" rx="39" ry="6" fill="#102032" opacity=".16"/>
   <path d="M24 101q4-25 36-26t36 26q-34 17-72 0Z" fill="${coat}" stroke="#392e30" stroke-width="2"/>
@@ -50,8 +63,12 @@ export function counterPortrait(v: KeelVisit | 'sander', outfit?: string): strin
 }
 
 /** Named residents share the dialogue bar without impersonating a story companion. */
-export function counterSpeaker(l: Language, v: KeelVisit | 'sander'): string {
+export function counterSpeaker(l: Language, v: KeelVisit | 'sander' | 'mel' | 'leda'): string {
   switch (v) {
+    case 'mel':
+      return message(l, 'sail.mel')
+    case 'leda':
+      return message(l, 'sail.leda')
     case 'sander':
       return message(l, 'lane.sander')
     case 'fisher':

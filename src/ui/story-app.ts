@@ -1,7 +1,9 @@
+import { riverFinale } from '../game/white-sail.js'
+import { riverLines } from './river-finale.js'
 import { ferryStops, keelRoute } from '../game/old-ferry.js'
 import { shipLog, dockLines, chooseBoat } from './ferry-story.js'
 import { lastCart, tomaAtCamp, tomaWork } from '../game/post-cart.js'
-import { cartOrder, confirmPass, tomaLine } from './post-cart.js'
+import { cartOrder, confirmPass, tomaLine, decide } from './post-cart.js'
 import { readyForValley, BASTION_GATE } from '../game/northwest-world.js'
 import { steps } from '../game/countryside.js'
 import { character } from '../game/adventurer.js'
@@ -437,6 +439,24 @@ export class StoryApp implements MountedGame {
         },
       )
     }
+    for (const id of ['waterwheel', 'white-sail'] as const) {
+      const ending = riverFinale(null, campaignProgress(state.campaign, id))
+      if (ending && !this.root.querySelector('dialog[open]')) {
+        this.signal.present(
+          this.root,
+          this.language,
+          ending,
+          riverLines(this.language, ending),
+          state.loadout.profession,
+          () => {
+            this.session.camp.completeStageScene(id, ending)
+            this.session.camp.acceptDiscoveredRoutes()
+            this.render()
+          },
+        )
+        return
+      }
+    }
     const completedLane = campaignProgress(state.campaign, 'borrowed-lane').cleared
     const bridgeStage = completedLane ? 'borrowed-lane' : 'broken-causeway'
     const causewayScene = pendingCausewayScene(null, campaignProgress(state.campaign, bridgeStage))
@@ -449,6 +469,7 @@ export class StoryApp implements MountedGame {
         state.loadout.profession,
         () => {
           this.session.camp.completeStageScene(bridgeStage, causewayScene)
+          this.session.camp.acceptDiscoveredRoutes()
           this.render()
         },
       )
@@ -1228,6 +1249,58 @@ export class StoryApp implements MountedGame {
       this.render(),
     )
   }
+  /** Ask once at the cart, never on an area transition or when loading a save. */
+  private async cartDeparture(): Promise<void> {
+    const p = this.session.camp.story
+    const l = this.language
+    if (p.facts?.includes('chapter-two-cleared')) {
+      travelNote(
+        this.root,
+        l,
+        message(l, 'sail.finished'),
+        p.facts.includes('ferry-sold') ? message(l, 'sail.sold') : shipLog(l, p.hero?.keel),
+      )
+      return
+    }
+    const keel = p.hero?.keel
+    const token = this.generation
+    const warning = keelRoute(keel)
+      ? undefined
+      : p.facts?.includes('wreck-silenced')
+        ? message(l, 'sail.warn')
+        : message(l, 'sail.delay')
+    if (
+      !(await decide(
+        this.root,
+        l,
+        message(l, 'sail.ask'),
+        message(l, 'sail.last'),
+        message(l, 'sail.accept'),
+        warning,
+      )) ||
+      token !== this.generation ||
+      this.listeners.signal.aborted
+    )
+      return
+    this.signal.present(
+      this.root,
+      l,
+      'sail-road',
+      riverLines(l, 'sail-road', keelRoute(keel)),
+      this.snapshot().loadout.profession,
+      () => {
+        if (!this.session.leaveValley(keel)) return
+        this.render()
+        travelNote(
+          this.root,
+          l,
+          message(l, 'sail.finished'),
+          keelRoute(keel) ? shipLog(l, keel) : message(l, 'sail.sold'),
+        )
+      },
+    )
+  }
+
   /** Hearing both sides and deciding the fate of the keel are separate visits. */
   private async oldBoat(visit: import('../types/adventurer.js').KeelVisit): Promise<void> {
     const p = this.session.camp.story
@@ -1245,6 +1318,15 @@ export class StoryApp implements MountedGame {
       this.language,
       'old-ferry',
       [
+        ...(visit === 'boatshop' && !pick && p.facts?.includes('wreck-silenced')
+          ? [
+              {
+                speaker: 'boatshop' as const,
+                gesture: 'startle' as const,
+                text: message(this.language, 'sail.bell'),
+              },
+            ]
+          : []),
         ...dockLines(this.language, visit, state, p.trail?.opened.includes(ledger)),
         ...(visit === 'boatshop' && tomaWork(p) === 'shipyard' && !pick
           ? [{ speaker: 'boatshop' as const, text: message(this.language, 'field.tomaShipyard') }]
@@ -1284,6 +1366,26 @@ export class StoryApp implements MountedGame {
         return
       }
       const trade = shop.trade
+      if (trade === 'fisher' && p.facts?.includes('ferry-sold')) {
+        travelNote(this.root, l, counterName(l, shop), message(l, 'sail.fish'))
+        return
+      }
+      if (
+        trade === 'boatshop' &&
+        p.facts?.includes('chapter-two-cleared') &&
+        !keelRoute(p.hero?.keel)
+      ) {
+        travelNote(this.root, l, counterName(l, shop), message(l, 'sail.yard'))
+        return
+      }
+      if (
+        trade === 'post' &&
+        p.facts?.includes('chapter-two-cleared') &&
+        !ferryStops(p).includes(trade)
+      ) {
+        travelNote(this.root, l, counterName(l, shop), message(l, 'sail.post'))
+        return
+      }
       if (
         (trade === 'post' || trade === 'loft' || trade === 'fisher' || trade === 'boatshop') &&
         (ferryStops(p).includes(trade) ||
@@ -1935,7 +2037,8 @@ export class StoryApp implements MountedGame {
     if (state.board.scene.id === 'camp' && index === 51) this.performance.react('greet')
 
     if (state.board.scene.id === 'reed-camp' && index === regionalCamp('reed-camp').nia) {
-      this.presentRegional('reed-arrival')
+      if (state.progress.facts?.includes('tide-relieved')) void this.cartDeparture()
+      else this.presentRegional('reed-arrival')
       return
     }
 

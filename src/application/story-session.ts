@@ -1,6 +1,6 @@
 import { TOMA_CAMP_CELL } from '../game/rail-story.js'
 import { buildings } from '../game/towns.js'
-import { recordKeel } from '../game/old-ferry.js'
+import { keelRoute, recordKeel } from '../game/old-ferry.js'
 import { dispatchCart, departPass } from '../game/post-cart.js'
 import { pastime } from '../game/pastimes.js'
 import { monsterXP } from '../game/adventurer.js'
@@ -272,6 +272,35 @@ export class StorySession {
       },
       reward,
     )
+  }
+
+  /** Finish the chapter at Nia’s side. The choice and the chapter share a single save write. */
+  leaveValley(expected: import('../types/adventurer.js').Keel | undefined): boolean {
+    const p = this.camp.story
+    const stage = this.camp.stageProgress('white-sail')
+    const nia = regionalCamp('reed-camp').nia
+    if (
+      this.current ||
+      p.campId !== 'reed-camp' ||
+      !p.arrived ||
+      p.trail?.position != null ||
+      !stage.cleared ||
+      !stage.scenes.includes('sail-release') ||
+      !p.facts?.includes('tide-relieved') ||
+      p.facts.includes('chapter-two-cleared') ||
+      p.hero?.keel !== expected ||
+      !adjacentSteps(buildStoryBoard(regionalCamp('reed-camp').scene).game, nia).includes(
+        p.campPosition,
+      )
+    )
+      return false
+    this.camp.saveStory(
+      recordStoryFacts(
+        p,
+        keelRoute(expected) ? ['chapter-two-cleared'] : ['chapter-two-cleared', 'ferry-sold'],
+      ),
+    )
+    return true
   }
 
   /** Record only the conversation the player finished at the active counter. */

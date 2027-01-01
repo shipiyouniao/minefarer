@@ -66,7 +66,7 @@ function fixture(profession: Profession): Expedition {
 }
 
 test('all rewards avoid old unlocks; claimed v1 milestones grant replacement relic licenses without another payment', () => {
-  assert.equal(MILESTONES.filter((entry) => entry.kind === 'missions').length, 22)
+  assert.equal(MILESTONES.filter((entry) => entry.kind === 'missions').length, 23)
   assert.equal(MILESTONES.filter((entry) => entry.kind === 'achievements').length, 25)
   const old: Camp = {
     ...EMPTY_CAMP,

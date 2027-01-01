@@ -352,7 +352,7 @@ test('authored goal budget supports stepped unlocks without funding the shop aft
       (total, entry) => total + entry.supplies,
       0,
     )
-  assert.equal(sum('missions'), 2390)
+  assert.equal(sum('missions'), 2490)
   assert.equal(sum('achievements'), 10200)
   assert.ok(MILESTONES.every((entry) => entry.supplies > 0 && entry.supplies <= 800))
   const shop = UPGRADES.reduce((total, item) => total + upgradeCost(item), 0)

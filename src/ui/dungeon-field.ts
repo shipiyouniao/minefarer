@@ -52,7 +52,8 @@ export function dungeonField(
               : undefined
     let label = node.querySelector('.power-label')?.textContent?.trim()
     // Recollection strips can start on any row and may travel vertically.
-    if (!label) label = node.querySelector('.current-arrow')?.textContent?.trim()
+    if (!label && run.departure.campaign !== 'waterwheel-v1')
+      label = node.querySelector('.current-arrow')?.textContent?.trim()
     let icon = '',
       title = ''
     const wall = flags.contains('wall-cell')
@@ -75,7 +76,7 @@ export function dungeonField(
           : flags.contains('power-recorded')
             ? 'spent'
             : 'receiver'
-    } else if (wall) icon = 'masonry'
+    } else if (wall) icon = run.departure.campaign === 'waterwheel-v1' ? '' : 'masonry'
     else if (run.treasures.includes(i) && !run.collected.includes(i)) {
       icon = 'treasure'
       title = t.treasure
@@ -101,7 +102,16 @@ export function dungeonField(
       i,
       x,
       z,
-      kind: wall ? 'rock' : flag || mark === 'mine' ? 'flag' : open ? 'open' : 'closed',
+      kind:
+        run.departure.campaign === 'waterwheel-v1' && wall && !node.dataset['powerKind']
+          ? 'water'
+          : wall
+            ? 'rock'
+            : flag || mark === 'mine'
+              ? 'flag'
+              : open
+                ? 'open'
+                : 'closed',
       number,
       ...(icon ? { icon } : {}),
       ...(mark ? { mark } : {}),
@@ -171,6 +181,11 @@ export function dungeonField(
   return {
     ...(hint ? { hint } : {}),
     ...routesForField(run, board, plans, selected),
+    ...(run.departure.campaign === 'waterwheel-v1'
+      ? { river: 'mill' as const }
+      : run.departure.campaign === 'white-sail-v1'
+        ? { river: 'light' as const }
+        : {}),
     ...(run.causeway?.lane ? { mill: true } : {}),
     dungeon: true,
     region: atlasRegionForFloor(run),

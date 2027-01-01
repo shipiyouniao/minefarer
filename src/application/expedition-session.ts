@@ -260,9 +260,10 @@ export class ExpeditionSession {
     if (
       this.repository.campaignMode &&
       (this.stageProgress.cleared ||
-        (this.stage.id === 'tower-relay' &&
-          !campaignProgress(this.save.campaign, 'tower-galleries').scenes.includes(
-            'tower-response',
+        (this.stage.afterScene &&
+          this.stage.prerequisite &&
+          !campaignProgress(this.save.campaign, this.stage.prerequisite).scenes.includes(
+            this.stage.afterScene,
           )) ||
         (this.stage.prerequisite !== null &&
           !campaignProgress(this.save.campaign, this.stage.prerequisite).cleared) ||

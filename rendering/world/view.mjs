@@ -351,6 +351,7 @@ export class WorldView extends Valley {
     this.nextDraw = deadline
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
+    if (this.playRiverScene(now)) return
     // A modal can point the camera elsewhere while the traveler waits at the same step.
     const waiting = this.motion && this.inputBlocked?.() && !this.combat?.current
     if (!this.blocked && !waiting) this.animate(now, dt)

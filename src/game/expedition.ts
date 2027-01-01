@@ -15,6 +15,7 @@ import {
   causewaySpans,
   resetCausewayPlanks,
 } from './causeway.js'
+import { enterTide, sailArena } from './tide-battle.js'
 import { enterKeelcrab } from './keelcrab-battle.js'
 import { launchConvoy, rewindConvoy } from './convoy.js'
 import { WRECK_BOSS_FLOOR } from './convoy-layout.js'
@@ -227,7 +228,9 @@ export function createExpedition(departure: Departure): Expedition {
         Number(departure.equipment.includes('pilot-bell')),
     ),
   }
-  return equipped
+  return departure.campaign === 'white-sail-v1'
+    ? applyTitleEntry(enterTide(equipped, sailArena()))
+    : equipped
 }
 
 /** Find every revealed safe cell connected to the player by orthogonal steps. */

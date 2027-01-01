@@ -21,6 +21,9 @@ export function storyTaskName(language: Language, id: StoryTask): string {
 
 /** Translated task titles contain only the name; category labels come from the task catalog. */
 function storyTaskTitle(language: Language, id: StoryTask): string {
+  if (id === 'raise-chain') return message(language, 'wheel.task')
+  if (id === 'still-tide') return message(language, 'sail.task')
+  if (id === 'goose-cart') return message(language, 'sail.cart')
   if (id === 'free-skiffs') return message(language, 'lane.task')
   if (id === 'cross-causeway') return message(language, 'causeway.task')
   if (id === 'silence-wreck') return message(language, 'keelcrab.task')
@@ -82,49 +85,61 @@ function quest(state: StoryViewState, id: StoryTask, expanded = false): string {
   const done = state.progress.completed.includes(id)
   const pinned = state.progress.pinned?.includes(id)
   const description =
-    id === 'free-skiffs'
-      ? message(lang, 'lane.detail')
-      : id === 'cross-causeway'
-        ? message(lang, 'causeway.detail')
-        : id === 'silence-wreck'
+    id === 'raise-chain'
+      ? message(lang, 'wheel.detail')
+      : id === 'still-tide'
+        ? message(lang, 'sail.detail')
+        : id === 'goose-cart'
           ? done
-            ? message(lang, 'convoy.ending') + ' ' + shipLog(lang, state.progress.hero?.keel)
-            : state.progress.facts?.includes('wreck-convoy-home')
-              ? message(lang, 'keelcrab.detail')
-              : state.progress.facts?.includes('wreck-crew-found')
-                ? message(lang, 'convoy.task-rescue')
-                : message(lang, 'convoy.task-find')
-          : id === 'investigate-pressure'
-            ? message(lang, 'pressure.detail')
-            : id === 'investigate-ferry'
-              ? message(lang, 'ferry.detail')
-              : id === 'settle-reed-camp'
-                ? state.progress.facts?.includes('reed-camp-settled')
-                  ? message(lang, 'recollection.task-lantern')
-                  : message(lang, 'recollection.task-camp')
-                : id === 'rescue-toma'
-                  ? message(lang, 'rail.task-detail')
-                  : id === 'restore-west-line'
-                    ? message(lang, 'finale.control-detail')
-                    : id === 'open-blockade'
-                      ? message(lang, 'finale.pass-detail')
-                      : id === 'find-beacon'
-                        ? message(lang, 'waterway.task-detail')
-                        : id === 'survey-ridge'
-                          ? message(lang, 'ridge.task-detail')
-                          : id === 'repair-lift'
-                            ? state.progress.facts?.includes('spindle-secured')
-                              ? message(lang, 'story.repair-return')
-                              : message(lang, 'story.repair-detail')
-                            : id === 'reach-tower'
-                              ? message(lang, 'story.climb-detail')
-                              : id === 'survey-road'
-                                ? message(lang, 'story.road-detail')
-                                : id === 'reach-camp'
-                                  ? message(lang, 'story.quest-main-detail')
-                                  : id === 'lost-satchel'
-                                    ? message(lang, 'story.quest-side-detail')
-                                    : message(lang, 'story.quest-guide-detail')
+            ? message(lang, 'sail.finished')
+            : message(lang, 'sail.back')
+          : id === 'free-skiffs'
+            ? message(lang, 'lane.detail')
+            : id === 'cross-causeway'
+              ? message(lang, 'causeway.detail')
+              : id === 'silence-wreck'
+                ? done
+                  ? state.progress.facts?.includes('ferry-sold')
+                    ? message(lang, 'sail.sold')
+                    : message(lang, 'convoy.ending') +
+                      ' ' +
+                      shipLog(lang, state.progress.hero?.keel)
+                  : state.progress.facts?.includes('wreck-convoy-home')
+                    ? message(lang, 'keelcrab.detail')
+                    : state.progress.facts?.includes('wreck-crew-found')
+                      ? message(lang, 'convoy.task-rescue')
+                      : message(lang, 'convoy.task-find')
+                : id === 'investigate-pressure'
+                  ? message(lang, 'pressure.detail')
+                  : id === 'investigate-ferry'
+                    ? message(lang, 'ferry.detail')
+                    : id === 'settle-reed-camp'
+                      ? state.progress.facts?.includes('reed-camp-settled')
+                        ? message(lang, 'recollection.task-lantern')
+                        : message(lang, 'recollection.task-camp')
+                      : id === 'rescue-toma'
+                        ? message(lang, 'rail.task-detail')
+                        : id === 'restore-west-line'
+                          ? message(lang, 'finale.control-detail')
+                          : id === 'open-blockade'
+                            ? message(lang, 'finale.pass-detail')
+                            : id === 'find-beacon'
+                              ? message(lang, 'waterway.task-detail')
+                              : id === 'survey-ridge'
+                                ? message(lang, 'ridge.task-detail')
+                                : id === 'repair-lift'
+                                  ? state.progress.facts?.includes('spindle-secured')
+                                    ? message(lang, 'story.repair-return')
+                                    : message(lang, 'story.repair-detail')
+                                  : id === 'reach-tower'
+                                    ? message(lang, 'story.climb-detail')
+                                    : id === 'survey-road'
+                                      ? message(lang, 'story.road-detail')
+                                      : id === 'reach-camp'
+                                        ? message(lang, 'story.quest-main-detail')
+                                        : id === 'lost-satchel'
+                                          ? message(lang, 'story.quest-side-detail')
+                                          : message(lang, 'story.quest-guide-detail')
   const place = worldSceneName(lang, storyTaskLocation(state.progress, id))
   const mechanism =
     id === 'repair-lift' && !done && state.run ? storyMechanismObjective(state.run, lang) : ''

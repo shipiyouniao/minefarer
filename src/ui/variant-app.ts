@@ -1,3 +1,5 @@
+import { riverFinale } from '../game/white-sail.js'
+import { riverLines } from './river-finale.js'
 import { frameRoom } from './room-hud.js'
 import type { Score } from '../platform/score.js'
 import { mealButton } from './provisions.js'
@@ -446,7 +448,8 @@ export class VariantApp implements VariantInputActions {
             this.language,
             powerReadiness(run, index),
             run.power?.purpose,
-            run.departure.campaign === 'reed-channels-v3',
+            run.departure.campaign === 'reed-channels-v3' ||
+              run.departure.campaign === 'waterwheel-v1',
           )
 
         return
@@ -961,6 +964,15 @@ export class VariantApp implements VariantInputActions {
               run.departure.profession,
               () => this.render(),
             )
+          else if (run?.departure.campaign === 'white-sail-v1')
+            this.signal.present(
+              this.root,
+              this.language,
+              'sail-rise',
+              riverLines(this.language, 'sail-rise'),
+              run.departure.profession,
+              () => this.render(),
+            )
           else if (!run?.departure.recollection)
             this.prologue.present(this.root, run, this.language, false, true)
         }
@@ -1049,10 +1061,14 @@ export class VariantApp implements VariantInputActions {
             powerGuide(
               this.language,
               this.session.run.power,
-              this.session.run.departure.recollection
-                ? message(this.language, 'recollection.routing')
-                : undefined,
-              this.session.run.departure.campaign === 'reed-channels-v3',
+              this.session.run.departure.campaign === 'waterwheel-v1'
+                ? message(this.language, 'wheel.title')
+                : this.session.run.departure.recollection
+                  ? message(this.language, 'recollection.routing')
+                  : undefined,
+              this.session.run.departure.campaign === 'reed-channels-v3' ||
+                this.session.run.departure.campaign === 'waterwheel-v1',
+              this.session.run.departure.campaign === 'waterwheel-v1',
             ),
           )
           return
@@ -1518,6 +1534,24 @@ export class VariantApp implements VariantInputActions {
           session.completeCampaignScene(wreckScene)
           this.render()
           if (session.run?.phase === 'reward' || session.run?.phase === 'won')
+            this.view.showExpeditionDialog()
+        },
+      )
+      return
+    }
+    const valley = riverFinale(session.run, session.stageProgress)
+    if (valley && session.run) {
+      this.view.closeDialog()
+      this.signal.present(
+        this.root,
+        this.language,
+        valley,
+        riverLines(this.language, valley),
+        session.run.departure.profession,
+        () => {
+          session.completeCampaignScene(valley)
+          this.render()
+          if (session.run?.phase === 'won' || session.run?.phase === 'reward')
             this.view.showExpeditionDialog()
         },
       )

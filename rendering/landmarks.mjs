@@ -1,8 +1,23 @@
 import { placeActor } from './cast.mjs'
+
+// The Intake Steps end against the east bank. Keep their landing tiles clear.
+// A prop and its labels keep the tile's pick ID even when drawn beyond its edge.
+export function landmarkX(t) {
+  return t.icon === 'mill-drum' || t.icon === 'dark-beacon' || t.icon === 'lit-beacon'
+    ? t.x + 1.1
+    : t.x
+}
+export function landmarkZ(t) {
+  return t.icon === 'open-ferry' ? t.z - 1 : t.z
+}
+
 // Low-poly props share the world's instance pools, materials and pick IDs.
 export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock }) {
   return (b, t, y) => {
-    const { x, z, icon } = t
+    const { icon } = t
+    const x = landmarkX(t),
+      z = landmarkZ(t)
+    if (icon === 'open-ferry') y = -0.34
     if (t.rays) {
       const tint = t.lit ? '#9ffff0' : '#ffce4c'
       for (let j = 0; j < 4; j++) {
@@ -41,6 +56,61 @@ export function props({ cube, block, leaf, timber, diamond, sphere, glass, rock 
     const timberPost = (a, d, h) => put(timber, wood, a, h / 2, d, 0.088, h, 0.088)
     b.pickAs(t.i)
     switch (icon) {
+      case 'mill-drum': {
+        put(block, wood, 0, 0.1, 0, 0.89, 0.22, 0.68)
+        for (const s of [-1, 1]) put(block, brass, s * 0.39, 0.39, 0, 0.1, 0.62, 0.17)
+        for (let j = 0; j < 10; j++) {
+          const a = (Math.PI * j) / 5
+          put(
+            block,
+            j % 2 ? wood : brass,
+            0.425 * Math.cos(a),
+            0.61 + 0.425 * Math.sin(a),
+            0,
+            0.12,
+            0.28,
+            0.39,
+            0,
+            a,
+          )
+          if (j % 2)
+            put(
+              block,
+              slate,
+              0.213 * Math.cos(a),
+              0.61 + 0.213 * Math.sin(a),
+              0,
+              0.4,
+              0.056,
+              0.19,
+              0,
+              a,
+            )
+        }
+        put(diamond, light, 0, 0.61, 0.12, 0.31, 0.39, 0.35, 0, 0, true)
+        break
+      }
+      case 'dark-beacon':
+      case 'lit-beacon': {
+        const lit = icon === 'lit-beacon'
+        put(rock, slate, 0, 0.1, 0, 0.78, 0.43, 0.78)
+        for (let j = 0; j < 5; j++) {
+          const size = 0.55 - j * 0.048
+          put(timber, j % 2 ? '#a44539' : '#fff1cf', 0, 0.225 + 0.18 * j, 0, size, 0.19, size)
+        }
+        put(timber, slate, 0, 1.11, 0, 0.55, 0.13, 0.55)
+        put(timber, lit ? light : '#1c4453', 0, 1.29, 0, 0.31, 0.29, 0.31, 0, 0, lit)
+        put(leaf, slate, 0, 1.54, 0, 0.58, 0.29, 0.58)
+        put(diamond, brass, 0, 1.72, 0, 0.11, 0.18, 0.11)
+        break
+      }
+      case 'open-ferry': {
+        put(block, wood, 0, 0.12, 0, 0.6, 0.23, 0.89)
+        for (const s of [-1, 1]) put(block, '#237e82', 0.28 * s, 0.28, 0, 0.07, 0.25, 0.91)
+        timberPost(0, 0, 1.06)
+        put(block, '#fff2bd', 0.16, 0.75, 0, 0.32, 0.51, 0.06, -0.21, -0.12)
+        break
+      }
       case 'moored':
       case 'moored-free': {
         const waiting = icon === 'moored'

@@ -56,11 +56,13 @@ export function frameRoom(root: HTMLElement, run: Expedition, l: Language): void
   extra.innerHTML =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>'
   extra.append(
-    (run.causeway?.lane
-      ? message(l, 'lane.skiffs', {
-          n: run.causeway.lane.moorings.filter((i) => run.travelled.includes(i)).length,
-        })
-      : variantCopy(l).floor + ' ' + run.floor) + vitality,
+    (run.departure.campaign === 'white-sail-v1'
+      ? message(l, 'sail.title')
+      : run.causeway?.lane
+        ? message(l, 'lane.skiffs', {
+            n: run.causeway.lane.moorings.filter((i) => run.travelled.includes(i)).length,
+          })
+        : variantCopy(l).floor + ' ' + run.floor) + vitality,
   )
   const close = document.createElement('button')
   close.type = 'button'

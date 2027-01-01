@@ -45,6 +45,12 @@ function targetCell(state: StoryViewState, id: StoryTask, land: Countryside): nu
       return 50
     case 'investigate-pressure':
       return 85
+    case 'goose-cart':
+      return 71
+    case 'raise-chain':
+      return 50
+    case 'still-tide':
+      return 102
     case 'free-skiffs':
       return 24
     case 'cross-causeway':

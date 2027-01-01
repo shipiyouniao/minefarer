@@ -38,4 +38,4 @@ Sampling across five difficulties checks deterministic reconstruction, geography
 
 ## Scope and pacing
 
-Broken Causeway is the third of five planned main exploration stages. Finish the closing conversation and follow the road to the Intake Steps for [Borrowed Tide Alley](borrowed-tide-alley.md). The mill interior and the chapter boss remain on Roadmap II.
+Broken Causeway is the third of five main exploration stages. Finish the closing conversation and follow the road to the Intake Steps for [Borrowed Tide Alley](borrowed-tide-alley.md). [The mill and White Sail Light](chapter-two-finale.md) follow the rescue.

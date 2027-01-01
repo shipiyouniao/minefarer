@@ -158,16 +158,26 @@ function goggles(head) {
 function workwear(head, role, color) {
   const hat = material(color ?? '#995132')
   const hair =
-    role === 'fisher' || role === 'clockshop'
-      ? material('#ddd5c9')
-      : role === 'boatshop' || role === 'watch'
-        ? material('#283650')
-        : boot
+    role === 'mel'
+      ? material('#f7b53e')
+      : role === 'fisher' || role === 'clockshop'
+        ? material('#ddd5c9')
+        : role === 'boatshop' || role === 'watch'
+          ? material('#283650')
+          : boot
   oval(head, hair, 0, 0.049, -0.049, 0.399, 0.398, 0.379)
   for (const k of [-1, 1]) {
     oval(head, hair, k * 0.318, -0.003, 0.134, 0.085, 0.219, 0.131).rotation.x = -0.29
     oval(head, hair, k * 0.156, 0.226, 0.274, 0.204, 0.084, 0.092).rotation.z = k * -0.43
     oval(head, hair, k * 0.203, -0.105, -0.221, 0.144, 0.217, 0.144).rotation.x = -0.51
+  }
+  if (role === 'mel') {
+    for (const d of [-1, 1]) {
+      oval(head, hair, 0.25 * d, -0.14, -0.26, 0.161, 0.416, 0.136)
+      oval(head, gold, 0.28 * d, 0.318, 0.025, 0.068, 0.248, 0.067).rotation.z = -d * 0.45
+    }
+    oval(head, hat, 0.258, 0.229, 0.26, 0.097, 0.09, 0.084)
+    return
   }
   if (role === 'inn' || role === 'fisher' || role === 'chat') {
     oval(head, hair, 0, 0.345, -0.237, 0.196, 0.186, 0.181)

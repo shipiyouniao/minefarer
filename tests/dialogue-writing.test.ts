@@ -1,3 +1,5 @@
+import { riverLines } from '../src/ui/river-finale.js'
+import { WHEEL_SCENES, SAIL_SCENES } from '../src/game/white-sail.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { bossScript } from '../src/ui/boss-scripts.js'
@@ -23,6 +25,10 @@ import { WRECK_SCENES } from '../src/game/wreck-story.js'
 import { wreckLines } from '../src/ui/wreck-copy.js'
 test('Chinese encounters give one spoken sentence to each advance, including branch variants', () => {
   const spoken = [
+    ...[undefined, 'ferry', 'school'].flatMap((r) =>
+      riverLines('zh', 'sail-road', r === 'ferry' || r === 'school' ? r : undefined),
+    ),
+    ...[...WHEEL_SCENES, ...SAIL_SCENES].flatMap((s) => riverLines('zh', s)),
     ...SIGNAL_SCENES.flatMap((s) => [true, false].flatMap((saved) => signalLines('zh', s, saved))),
     ...[...CONTROL_SCENES, ...BLOCKADE_SCENES].flatMap((s) => finaleLines('zh', s)),
 
