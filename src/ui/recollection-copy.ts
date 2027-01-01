@@ -1,11 +1,6 @@
 import { message } from '../i18n.js'
 import type { Language } from '../types/localization.js'
-import type { SignalLine } from '../types/signal-story.js'
-import type {
-  RecollectionFloor,
-  RegionalPerformanceId,
-  RecollectionFloorCopy,
-} from '../types/recollection.js'
+import type { RecollectionFloor, RecollectionFloorCopy } from '../types/recollection.js'
 import type { EncounterKind } from '../types/tactical.js'
 import type { DungeonSprite } from '../types/dungeon-ui.js'
 
@@ -94,35 +89,6 @@ export function recollectionBossSprite(kind: EncounterKind): DungeonSprite {
     case 'tide':
       return 'tidekeeper'
   }
-}
-
-/** Follow the ferry clue through a short camp exchange, with the existing voiced cast. */
-export function regionalLines(
-  language: Language,
-  scene: RegionalPerformanceId,
-): readonly SignalLine[] {
-  if (scene === 'ferry-lead')
-    return [
-      { speaker: 'nia', text: message(language, 'ferry.lead-1'), gesture: 'inspect' },
-      { speaker: 'player', text: message(language, 'ferry.lead-2'), gesture: 'point' },
-      { speaker: 'nia', text: message(language, 'ferry.lead-3') },
-    ]
-  if (scene === 'reed-arrival')
-    return [
-      { speaker: 'player', text: message(language, 'recollection.arrival-1'), gesture: 'listen' },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-2'), gesture: 'point' },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-3'), gesture: 'inspect' },
-      { speaker: 'player', text: message(language, 'recollection.arrival-4'), gesture: 'sigh' },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-5'), gesture: 'steady' },
-      { speaker: 'nia', text: message(language, 'recollection.arrival-6'), gesture: 'point' },
-    ]
-  return [
-    { speaker: 'player', text: message(language, 'recollection.light-1'), gesture: 'inspect' },
-    { speaker: 'nia', text: message(language, 'recollection.light-2'), gesture: 'point' },
-    { speaker: 'player', text: message(language, 'recollection.light-3'), gesture: 'startle' },
-    { speaker: 'nia', text: message(language, 'recollection.light-4') },
-    { speaker: 'player', text: message(language, 'recollection.light-5') },
-  ]
 }
 
 /** The same generated lantern appears on its physical pier and in the preparation screen. */

@@ -128,6 +128,7 @@ export function createField(hooks, initial) {
       ? {
           cast: line.dataset.cast,
           scene: line.dataset.signalScene,
+          morning: line.dataset.morning,
           line: line.dataset.line,
           gesture: line.dataset.gesture,
           start: performance.now(),

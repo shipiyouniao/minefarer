@@ -1528,7 +1528,7 @@ export class VariantApp implements VariantInputActions {
         this.root,
         this.language,
         wreckScene,
-        wreckLines(this.language, wreckScene),
+        wreckLines(this.language, wreckScene, session.ferrySold),
         session.run.departure.profession,
         () => {
           session.completeCampaignScene(wreckScene)

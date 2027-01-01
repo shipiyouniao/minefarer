@@ -20,8 +20,11 @@ export type SignalSpeaker =
   | 'mel'
   | 'leda'
 
-/** A compact localized exchange uses the existing chibi and voiced typewriter language. */
+export type MorningScene = 'shipyard' | 'counterweight' | 'injured' | 'prototype'
+
+/** A spoken line can carry a scene cue independent of its translation. */
 export interface SignalLine {
+  readonly morning?: MorningScene
   readonly speaker: SignalSpeaker
   readonly gesture?: import('./story.js').DialogueGesture
   readonly text: string

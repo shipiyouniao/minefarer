@@ -1,3 +1,5 @@
+import { wreckLines } from '../src/ui/wreck-copy.js'
+import { message } from '../src/i18n.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { StorySession } from '../src/application/story-session.js'
@@ -248,6 +250,14 @@ test('one fresh slot reaches both chapters and the wreck without farming or gran
   shore(118)
   stage('wreck-harbor', (r) => (r.floor === 5 ? solveKeelcrab(r) : solveConvoy(r))!, 'wreck-end')
   assert.ok(camp.story.facts!.includes('wreck-silenced'))
+  const wreck = new ExpeditionSession(repo.forCampaign('wreck-harbor'), new FakeRuntime())
+  assert.ok(wreck.ferrySold)
+  for (const lang of ['zh', 'en', 'ja'] as const) {
+    const rescued = wreckLines(lang, 'wreck-end', wreck.ferrySold)
+    assert.equal(rescued.at(-1)?.text, message(lang, 'sail.late-bell'))
+    assert.ok(!rescued.some((line) => line.text === message(lang, 'convoy.ending')))
+    assert.equal(wreckLines(lang, 'wreck-end', false).at(-1)?.text, message(lang, 'field.boatNews'))
+  }
   assert.ok(camp.story.facts!.includes('causeway-cleared'))
   assert.equal(camp.story.hero!.letter, 'late')
   assert.equal(camp.story.hero!.keel, undefined)

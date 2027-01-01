@@ -1596,7 +1596,14 @@ export class Valley {
       this.dramaticCue &&
       !this.portrait &&
       (this.view.river ||
-        ['wheel-flood', 'sail-release', 'sail-road'].includes(this.dramaticCue.scene))
+        [
+          'wheel-flood',
+          'sail-release',
+          'sail-road',
+          'reed-arrival',
+          'recollection-light',
+          'ferry-lead',
+        ].includes(this.dramaticCue.scene))
     )
   }
   /** Reuse the renderer for a temporary performance without taking ownership of the field camera. */
