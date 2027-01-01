@@ -35,6 +35,10 @@ export function recordStoryCampaign(
 }
 
 export const STORY_FACTS: readonly StoryFact[] = [
+  'mill-open',
+  'tide-relieved',
+  'chapter-two-cleared',
+  'ferry-sold',
   'lane-cleared',
   'causeway-cleared',
   'wreck-crew-found',
@@ -66,6 +70,30 @@ export const STORY_FACTS: readonly StoryFact[] = [
 ]
 
 export const STORY_TASKS: readonly StoryTaskDefinition[] = [
+  {
+    id: 'raise-chain',
+    category: 'main',
+    supplies: 0,
+    introducedBy: 'lane-cleared',
+    prerequisite: { kind: 'fact', id: 'lane-cleared' },
+    objective: { kind: 'fact', id: 'mill-open' },
+  },
+  {
+    id: 'still-tide',
+    category: 'main',
+    supplies: 0,
+    introducedBy: 'mill-open',
+    prerequisite: { kind: 'fact', id: 'mill-open' },
+    objective: { kind: 'fact', id: 'tide-relieved' },
+  },
+  {
+    id: 'goose-cart',
+    category: 'main',
+    supplies: 0,
+    introducedBy: 'tide-relieved',
+    prerequisite: { kind: 'fact', id: 'tide-relieved' },
+    objective: { kind: 'fact', id: 'chapter-two-cleared' },
+  },
   {
     id: 'free-skiffs',
     category: 'main',

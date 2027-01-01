@@ -5,7 +5,7 @@ import { STARTER } from './adventurer.js'
 
 /** Only a story rescue transfers ownership. A memory of the fight leaves the boat where it was. */
 export function ferryStops(p: StoryProgress): readonly KeelVisit[] {
-  if (!p.facts?.includes('wreck-silenced')) return []
+  if (p.facts?.includes('ferry-sold') || !p.facts?.includes('wreck-silenced')) return []
   switch (p.hero?.keel) {
     case 'heard-fisher':
       return ['boatshop']

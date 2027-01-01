@@ -1,3 +1,4 @@
+import { landmarkX } from '../landmarks.mjs'
 import { reliefDetail, gully } from './crags.mjs'
 import { chasm, highBridge, shelfHeight } from './terrain.mjs'
 import { refreshBounds } from '../bevel.mjs'
@@ -515,6 +516,9 @@ function scenery(add, land, x, z) {
   const y = site ? 0 : ridge ? 0.13 + Math.round(r * 4) * 0.136 : -0.045 + v * 0.06
   const palette = ridge ? hills : west && Math.sin(x * 0.35 - z * 0.17) + v > 0.37 ? sandy : grass
   add(cube, palette[Math.floor(rand(1) * 4)], x, (y - 0.68) / 2, z, 1.001, y + 0.68, 1.001)
+  // The landing's wheel or beacon already occupies this bank.
+  const landing = land.tiles[i - 1]
+  if (landing && Math.round(landmarkX(landing)) === x) return
   if (lodges.has(i)) {
     house(add, x, z, lodges.get(i))
     return

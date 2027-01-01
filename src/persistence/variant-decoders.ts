@@ -283,6 +283,8 @@ function decodeDeparture(reader: JsonObjectReader | null): Departure | null {
   const campaign = originalCampaign === 'tower-road-v3' ? 'tower-road-v4' : originalCampaign
   if (
     reader.value('campaign') !== undefined &&
+    campaign !== 'waterwheel-v1' &&
+    campaign !== 'white-sail-v1' &&
     campaign !== 'borrowed-lane-v1' &&
     campaign !== 'broken-causeway-v1' &&
     campaign !== 'pressure-cove-v4' &&
@@ -374,7 +376,9 @@ function decodeDeparture(reader: JsonObjectReader | null): Departure | null {
   }
 
   return {
-    ...(campaign === 'borrowed-lane-v1' ||
+    ...(campaign === 'waterwheel-v1' ||
+    campaign === 'white-sail-v1' ||
+    campaign === 'borrowed-lane-v1' ||
     campaign === 'broken-causeway-v1' ||
     campaign === 'wreck-harbor-v3' ||
     campaign === 'pressure-cove-v4' ||

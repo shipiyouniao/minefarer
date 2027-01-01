@@ -1,6 +1,7 @@
 import { width, height, index, hash, valley, ladders, stairs, chasm } from './terrain.mjs'
 import { clamp } from '../geometry.mjs'
 
+import { landmarkX, landmarkZ } from '../landmarks.mjs'
 import { pin } from './pins.mjs'
 function gem(ctx, x, y, r, main, angle) {
   ctx.save()
@@ -47,12 +48,12 @@ export function questMarkers(scene) {
     const t = view.tiles[target.i]
     if (!t || target.i === view.lesson) continue
     const local = scene.screen(
-      t.x,
+      landmarkX(t),
       (t.rise ?? 0) + (t.icon === 'waypost' ? 0.78 : t.icon ? 1.8 : 0.55),
-      t.z,
+      landmarkZ(t),
     )
-    const dx = t.x - scene.focus.x,
-      dz = t.z - scene.focus.z
+    const dx = landmarkX(t) - scene.focus.x,
+      dz = landmarkZ(t) - scene.focus.z
     const x = dx * Math.cos(yaw) - dz * Math.sin(yaw)
     const y = dx * Math.sin(yaw) + dz * Math.cos(yaw)
     const clipped =

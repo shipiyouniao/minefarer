@@ -4,6 +4,10 @@ import type { StoryProgress, StoryScene, StoryTask } from '../types/story.js'
 /** Task locations follow accepted world outcomes and remain independent of atlas display order. */
 export function storyTaskLocation(progress: StoryProgress, task: StoryTask): StoryScene['id'] {
   switch (task) {
+    case 'goose-cart':
+      return 'reed-camp'
+    case 'raise-chain':
+    case 'still-tide':
     case 'free-skiffs':
       return 'upstream-steps'
     case 'cross-causeway':

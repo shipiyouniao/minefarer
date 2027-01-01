@@ -1,3 +1,4 @@
+import { WHEEL_SCENES, SAIL_SCENES } from '../game/white-sail.js'
 import { EXPEDITION_RULES_REVISION } from './expedition-format.js'
 import { CAUSEWAY_SCENES, LANE_SCENES } from '../game/causeway-story.js'
 import { PRESSURE_SCENES } from '../game/pressure-story.js'
@@ -22,27 +23,31 @@ function decodeStage(
   const candidate = decoders.journal(reader.child('journal'))
   const journal = candidate?.departure.campaign === campaignStage(id).revision ? candidate : null
   const scenes = (
-    id === 'borrowed-lane'
-      ? LANE_SCENES
-      : id === 'broken-causeway'
-        ? CAUSEWAY_SCENES
-        : id === 'wreck-harbor'
-          ? WRECK_SCENES
-          : id === 'pressure-cove'
-            ? PRESSURE_SCENES
-            : id === 'reed-channels'
-              ? FERRY_SCENES
-              : id === 'quarry-rescue'
-                ? RAIL_SCENES
-                : id === 'tower-control'
-                  ? CONTROL_SCENES
-                  : id === 'northwest-bastion'
-                    ? BLOCKADE_SCENES
-                    : id === 'old-waterway'
-                      ? WATERWAY_SCENES
-                      : id === 'ridge-observatory'
-                        ? OBSERVATORY_SCENES
-                        : SIGNAL_SCENES
+    id === 'waterwheel'
+      ? WHEEL_SCENES
+      : id === 'white-sail'
+        ? SAIL_SCENES
+        : id === 'borrowed-lane'
+          ? LANE_SCENES
+          : id === 'broken-causeway'
+            ? CAUSEWAY_SCENES
+            : id === 'wreck-harbor'
+              ? WRECK_SCENES
+              : id === 'pressure-cove'
+                ? PRESSURE_SCENES
+                : id === 'reed-channels'
+                  ? FERRY_SCENES
+                  : id === 'quarry-rescue'
+                    ? RAIL_SCENES
+                    : id === 'tower-control'
+                      ? CONTROL_SCENES
+                      : id === 'northwest-bastion'
+                        ? BLOCKADE_SCENES
+                        : id === 'old-waterway'
+                          ? WATERWAY_SCENES
+                          : id === 'ridge-observatory'
+                            ? OBSERVATORY_SCENES
+                            : SIGNAL_SCENES
   ).filter((scene) => reader.array('scenes')?.includes(scene))
 
   return {

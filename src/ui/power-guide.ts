@@ -12,16 +12,17 @@ export function powerGuide(
   power: FloorPower,
   heading?: string,
   ferry = false,
+  mill = false,
 ): string {
   const drainage = power.purpose === 'drainage'
   const restoration = power.purpose === 'restoration'
 
   return `<article class="battle-guide power-guide ${guidanceStyles['battle-guide']}">
-    <header class="battle-guide-hero ${guidanceStyles['battle-guide-hero']}">${restoration ? consoleImage() : drainage ? drainageImage() : observatoryImage()}<div><h3>${heading ?? (ferry ? message(language, 'ferry.title') : restoration ? message(language, 'finale.control-title') : drainage ? message(language, 'waterway.title') : message(language, 'ridge.title'))}</h3><p>${ferry ? message(language, 'ferry.guide-intro') : restoration ? message(language, 'finale.guide-intro') : drainage ? message(language, 'waterway.guide-intro') : message(language, 'ridge.guide-intro')}</p></div></header>
+    <header class="battle-guide-hero ${guidanceStyles['battle-guide-hero']}">${restoration ? consoleImage() : drainage ? drainageImage() : observatoryImage()}<div><h3>${heading ?? (ferry ? message(language, 'ferry.title') : restoration ? message(language, 'finale.control-title') : drainage ? message(language, 'waterway.title') : message(language, 'ridge.title'))}</h3><p>${mill ? message(language, 'wheel.guide') : ferry ? message(language, 'ferry.guide-intro') : restoration ? message(language, 'finale.guide-intro') : drainage ? message(language, 'waterway.guide-intro') : message(language, 'ridge.guide-intro')}</p></div></header>
     <ol class="boss-picture-steps ${guidanceStyles['boss-picture-steps']}">
       ${guideStep(1, message(language, 'ridge.guide-clear-title'), message(language, 'ridge.guide-clear'), cluePicture())}
-      ${guideStep(2, ferry ? message(language, 'ferry.guide-switch-title') : message(language, 'ridge.guide-switch-title'), ferry ? message(language, 'ferry.guide-switch') : message(language, 'ridge.guide-switch'), routePicture(false, power.purpose))}
-      ${guideStep(3, ferry ? message(language, 'ferry.guide-record-title') : restoration ? message(language, 'finale.guide-title') : drainage ? message(language, 'waterway.guide-record-title') : message(language, 'ridge.guide-record-title'), ferry ? message(language, 'ferry.guide-record') : restoration ? message(language, 'finale.guide-record') : drainage ? message(language, 'waterway.guide-record') : message(language, 'ridge.guide-record'), routePicture(true, power.purpose))}
+      ${guideStep(2, ferry ? message(language, 'ferry.guide-switch-title') : message(language, 'ridge.guide-switch-title'), mill ? message(language, 'wheel.switch') : ferry ? message(language, 'ferry.guide-switch') : message(language, 'ridge.guide-switch'), routePicture(false, power.purpose))}
+      ${guideStep(3, mill ? message(language, 'wheel.lock') : ferry ? message(language, 'ferry.guide-record-title') : restoration ? message(language, 'finale.guide-title') : drainage ? message(language, 'waterway.guide-record-title') : message(language, 'ridge.guide-record-title'), mill ? message(language, 'wheel.pull') : ferry ? message(language, 'ferry.guide-record') : restoration ? message(language, 'finale.guide-record') : drainage ? message(language, 'waterway.guide-record') : message(language, 'ridge.guide-record'), routePicture(true, power.purpose))}
     </ol>
     ${wiringPicture(language, power, ferry)}
     <p class="boss-cost-line ${guidanceStyles['boss-cost-line']}">${message(language, 'ridge.guide-upstream')}</p>

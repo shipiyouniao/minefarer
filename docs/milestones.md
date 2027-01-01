@@ -2,57 +2,58 @@
 
 All five expedition difficulties are selectable on the camp overview. The Missions and Achievements pages show goals, cumulative progress, full reward effects and a one-time claim button. Completed entries stay visible after claiming. Progress persists after defeat or extraction; there are no daily deadlines or repeatable permanent-stat rewards.
 
-## Reward catalog: 22 missions and 25 achievements
+## Reward catalog: 23 missions and 25 achievements
 
-| Kind        | Goal                                                                                                                          | Supplies | Additional unlock                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------: | ------------------------------------- |
-| Mission     | Echo hunt: Defeat Echo Warden once.                                                                                           |      100 | —                                     |
-| Achievement | Silent Footsteps: Defeat Echo Warden without losing health.                                                                   |      400 | Title ability                         |
-| Achievement | Perfect Pitch: Defeat Echo Warden using at most six scans.                                                                    |      400 | Title ability                         |
-| Mission     | Break the Matrix: Defeat Matrix Overseer once.                                                                                |      100 | —                                     |
-| Achievement | Perfect Refraction: Defeat Matrix Overseer without an empty attunement.                                                       |      250 | Title ability                         |
-| Achievement | Untouched bulwark: Defeat the bastion without losing health. Revival counts as damage.                                        |      400 | Title ability                         |
-| Achievement | Beyond the mirror: Defeat both twins without losing health. Revival counts as damage.                                         |      400 | Title ability                         |
-| Achievement | Against the clock: Defeat the clock boss using exactly one arena hourglass.                                                   |      400 | Title ability                         |
-| Achievement | Demolition expert: Lure a charge into at least one mine, then defeat the magnetic boss.                                       |      400 | Title ability                         |
-| Achievement | Into the nest: Defeat the queen while leaving at least one nest intact.                                                       |      400 | Title ability                         |
-| Mission     | Break the bastion: Defeat this boss once.                                                                                     |      100 | —                                     |
-| Mission     | Queen hunt: Defeat this boss once.                                                                                            |      100 | —                                     |
-| Mission     | Twin hunt: Defeat this boss once.                                                                                             |      100 | —                                     |
-| Mission     | Magnet hunt: Defeat this boss once.                                                                                           |      100 | —                                     |
-| Mission     | Clock hunt: Defeat this boss once.                                                                                            |      100 | —                                     |
-| Achievement | Web walker: Defeat the Brood Queen without clearing any webs during the fight.                                                |      300 | Title ability                         |
-| Achievement | Master of magnetism: Defeat the magnetic boss without being pushed or pulled onto a mine. Shields do not excuse mine contact. |      300 | Title ability                         |
-| Mission     | First footsteps: Visit 20 new safe squares across expeditions. Backtracking does not count.                                   |       30 | —                                     |
-| Mission     | Treasure scout: Collect 3 treasure chests across expeditions.                                                                 |       60 | relic: chest-beacon                   |
-| Mission     | Field practice: Successfully use a profession skill 3 times.                                                                  |       60 | relic: pulse-coil                     |
-| Mission     | Beyond the entrance: Clear 5 floors across expeditions.                                                                       |      100 | equipment: field-radio                |
-| Mission     | First challenger: Defeat your first boss.                                                                                     |      100 | relic: last-bastion                   |
-| Achievement | Seasoned explorer: Win 3 expeditions. Existing camp victories count.                                                          |      200 | Title ability; relic: trail-heart     |
-| Achievement | Relic curator: Acquire 8 different relics across expeditions. Offers alone do not count.                                      |      250 | Title ability; relic: survey-token    |
-| Achievement | Boss hunter: Defeat 10 bosses across expeditions.                                                                             |      350 | Title ability; relic: hunter-seal     |
-| Achievement | Four legends: Defeat four different boss families.                                                                            |      400 | Title ability; relic: fault-map       |
-| Achievement | Into the abyss: Win an expedition on Abyss difficulty.                                                                        |      500 | Title ability; relic: abyss-hourglass |
-| Mission     | Trail apprentice: Total: 60 new safe squares visited.                                                                         |       40 | —                                     |
-| Mission     | Trail guide: Total: 150 new safe squares visited.                                                                             |       80 | —                                     |
-| Mission     | Cache runner: Total: 10 chests collected.                                                                                     |      100 | —                                     |
-| Mission     | Cache seeker: Total: 25 chests collected.                                                                                     |      160 | —                                     |
-| Mission     | Skill student: Total: 10 successful profession skills.                                                                        |      100 | —                                     |
-| Mission     | Skill adept: Total: 25 successful profession skills.                                                                          |      160 | —                                     |
-| Mission     | Return route: Total: 12 floors cleared.                                                                                       |      150 | profession: waymarker                 |
-| Mission     | Deep descent: Total: 25 floors cleared.                                                                                       |      250 | —                                     |
-| Mission     | Boss challenger: Total: 3 bosses defeated.                                                                                    |      150 | —                                     |
-| Mission     | Homeward bound: Total: 1 expedition victory.                                                                                  |      150 | —                                     |
-| Achievement | Long road: Total: 500 new safe squares visited.                                                                               |      250 | Title ability                         |
-| Achievement | World walker: Total: 1500 new safe squares visited.                                                                           |      450 | Title ability                         |
-| Achievement | Treasure vault: Total: 75 chests collected.                                                                                   |      300 | Title ability                         |
-| Achievement | Treasure legend: Total: 200 chests collected.                                                                                 |      550 | Title ability                         |
-| Achievement | Skill master: Total: 75 successful profession skills.                                                                         |      300 | Title ability                         |
-| Achievement | Skill legend: Total: 200 successful profession skills.                                                                        |      600 | Title ability                         |
-| Achievement | Rift pioneer: Total: 50 floors cleared.                                                                                       |      400 | Title ability; profession: riftwalker |
-| Achievement | Depth legend: Total: 150 floors cleared.                                                                                      |      700 | Title ability                         |
-| Achievement | Relic museum: Total: 20 different relics acquired.                                                                            |      500 | Title ability                         |
-| Achievement | Abyss veteran: Total: 5 Abyss victories.                                                                                      |      800 | Title ability                         |
+| Kind        | Goal                                                                                                                          | Coins | Additional unlock                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ----: | ------------------------------------- |
+| Mission     | A weight lifted. Defeat the Tidekeeper at White Sail Light or in Recollection.                                                |   100 | —                                     |
+| Mission     | Echo hunt: Defeat Echo Warden once.                                                                                           |   100 | —                                     |
+| Achievement | Silent Footsteps: Defeat Echo Warden without losing health.                                                                   |   400 | Title ability                         |
+| Achievement | Perfect Pitch: Defeat Echo Warden using at most six scans.                                                                    |   400 | Title ability                         |
+| Mission     | Break the Matrix: Defeat Matrix Overseer once.                                                                                |   100 | —                                     |
+| Achievement | Perfect Refraction: Defeat Matrix Overseer without an empty attunement.                                                       |   250 | Title ability                         |
+| Achievement | Untouched bulwark: Defeat the bastion without losing health. Revival counts as damage.                                        |   400 | Title ability                         |
+| Achievement | Beyond the mirror: Defeat both twins without losing health. Revival counts as damage.                                         |   400 | Title ability                         |
+| Achievement | Against the clock: Defeat the clock boss using exactly one arena hourglass.                                                   |   400 | Title ability                         |
+| Achievement | Demolition expert: Lure a charge into at least one mine, then defeat the magnetic boss.                                       |   400 | Title ability                         |
+| Achievement | Into the nest: Defeat the queen while leaving at least one nest intact.                                                       |   400 | Title ability                         |
+| Mission     | Break the bastion: Defeat this boss once.                                                                                     |   100 | —                                     |
+| Mission     | Queen hunt: Defeat this boss once.                                                                                            |   100 | —                                     |
+| Mission     | Twin hunt: Defeat this boss once.                                                                                             |   100 | —                                     |
+| Mission     | Magnet hunt: Defeat this boss once.                                                                                           |   100 | —                                     |
+| Mission     | Clock hunt: Defeat this boss once.                                                                                            |   100 | —                                     |
+| Achievement | Web walker: Defeat the Brood Queen without clearing any webs during the fight.                                                |   300 | Title ability                         |
+| Achievement | Master of magnetism: Defeat the magnetic boss without being pushed or pulled onto a mine. Shields do not excuse mine contact. |   300 | Title ability                         |
+| Mission     | First footsteps: Visit 20 new safe squares across expeditions. Backtracking does not count.                                   |    30 | —                                     |
+| Mission     | Treasure scout: Collect 3 treasure chests across expeditions.                                                                 |    60 | relic: chest-beacon                   |
+| Mission     | Field practice: Successfully use a profession skill 3 times.                                                                  |    60 | relic: pulse-coil                     |
+| Mission     | Beyond the entrance: Clear 5 floors across expeditions.                                                                       |   100 | equipment: field-radio                |
+| Mission     | First challenger: Defeat your first boss.                                                                                     |   100 | relic: last-bastion                   |
+| Achievement | Seasoned explorer: Win 3 expeditions. Existing camp victories count.                                                          |   200 | Title ability; relic: trail-heart     |
+| Achievement | Relic curator: Acquire 8 different relics across expeditions. Offers alone do not count.                                      |   250 | Title ability; relic: survey-token    |
+| Achievement | Boss hunter: Defeat 10 bosses across expeditions.                                                                             |   350 | Title ability; relic: hunter-seal     |
+| Achievement | Four legends: Defeat four different boss families.                                                                            |   400 | Title ability; relic: fault-map       |
+| Achievement | Into the abyss: Win an expedition on Abyss difficulty.                                                                        |   500 | Title ability; relic: abyss-hourglass |
+| Mission     | Trail apprentice: Total: 60 new safe squares visited.                                                                         |    40 | —                                     |
+| Mission     | Trail guide: Total: 150 new safe squares visited.                                                                             |    80 | —                                     |
+| Mission     | Cache runner: Total: 10 chests collected.                                                                                     |   100 | —                                     |
+| Mission     | Cache seeker: Total: 25 chests collected.                                                                                     |   160 | —                                     |
+| Mission     | Skill student: Total: 10 successful profession skills.                                                                        |   100 | —                                     |
+| Mission     | Skill adept: Total: 25 successful profession skills.                                                                          |   160 | —                                     |
+| Mission     | Return route: Total: 12 floors cleared.                                                                                       |   150 | profession: waymarker                 |
+| Mission     | Deep descent: Total: 25 floors cleared.                                                                                       |   250 | —                                     |
+| Mission     | Boss challenger: Total: 3 bosses defeated.                                                                                    |   150 | —                                     |
+| Mission     | Homeward bound: Total: 1 expedition victory.                                                                                  |   150 | —                                     |
+| Achievement | Long road: Total: 500 new safe squares visited.                                                                               |   250 | Title ability                         |
+| Achievement | World walker: Total: 1500 new safe squares visited.                                                                           |   450 | Title ability                         |
+| Achievement | Treasure vault: Total: 75 chests collected.                                                                                   |   300 | Title ability                         |
+| Achievement | Treasure legend: Total: 200 chests collected.                                                                                 |   550 | Title ability                         |
+| Achievement | Skill master: Total: 75 successful profession skills.                                                                         |   300 | Title ability                         |
+| Achievement | Skill legend: Total: 200 successful profession skills.                                                                        |   600 | Title ability                         |
+| Achievement | Rift pioneer: Total: 50 floors cleared.                                                                                       |   400 | Title ability; profession: riftwalker |
+| Achievement | Depth legend: Total: 150 floors cleared.                                                                                      |   700 | Title ability                         |
+| Achievement | Relic museum: Total: 20 different relics acquired.                                                                            |   500 | Title ability                         |
+| Achievement | Abyss veteran: Total: 5 Abyss victories.                                                                                      |   800 | Title ability                         |
 
 The complete catalog awards 2,190 mission supplies and 9,150 achievement supplies. Rewards now emphasize licenses and title abilities; the [balance table](milestone-balance.md) records the reduced currency budget and progression scenarios. Non-currency rewards are exclusive new content, never an old shop profession or facility. Players who claimed the first catalog retain their old purchases/unlocks and automatically own the replacement relic license through the unchanged claim ID, with no repeated supply payout. Claims add supplies directly, without a second difficulty multiplier. Exclusive careers are selectable after claiming their own license. Field radio still requires a purchased Workshop; task claims no longer grant that old facility.
 

@@ -146,7 +146,9 @@ export class SignalPerformance {
         ? neighbor.name
         : line.speaker === 'toma'
           ? message(language, 'rail.toma')
-          : line.speaker === 'sander' ||
+          : line.speaker === 'mel' ||
+              line.speaker === 'leda' ||
+              line.speaker === 'sander' ||
               line.speaker === 'fisher' ||
               line.speaker === 'boatshop' ||
               line.speaker === 'post' ||

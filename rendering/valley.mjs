@@ -1,5 +1,6 @@
 import { nextFrameTime } from './frame-time.mjs'
 import { Arena, turnDuration } from './arena.mjs'
+import { RiverStage } from './river-stage.mjs'
 import { MillReach } from './mill-reach.mjs'
 import { Fleet } from './vessels.mjs'
 import * as T from 'three'
@@ -700,6 +701,11 @@ export class Valley {
     this.labelHits = []
     const prev = this.view
     this.view = view
+    if (view.river) this.riverStage().setup(view, this.scene)
+    else if (this.river) {
+      this.river.dispose()
+      this.river = null
+    }
     if (view.mill) {
       this.mill ??= new MillReach(this.scene, batch, { cube, block, timber, diamond, glass })
       this.mill.sync(view, prev, this.reduced)
@@ -1580,6 +1586,28 @@ export class Valley {
       this.portrait ? null : this.dramaticCue,
     )
   }
+  /** Create only when this chapter needs a set or a location prop. */
+  riverStage() {
+    return (this.river ??= new RiverStage(batch, { block, leaf, timber, sphere, diamond, glass }))
+  }
+  /** A victory interrupted before settlement can resume at its landmark in the field. */
+  hasRiverCue() {
+    return (
+      this.dramaticCue &&
+      !this.portrait &&
+      (this.view.river ||
+        ['wheel-flood', 'sail-release', 'sail-road'].includes(this.dramaticCue.scene))
+    )
+  }
+  /** Reuse the renderer for a temporary performance without taking ownership of the field camera. */
+  playRiverScene(now) {
+    if (!this.hasRiverCue()) return false
+    if (!this.riverStage().render(this, now)) return false
+    if (this.dirty) this.onChange()
+    this.lastDraw = now
+    this.dirty = false
+    return true
+  }
   frame(now) {
     this.frameHandle = requestAnimationFrame(this.frame)
     if (!this.view || document.hidden || (this.blocked && !this.portrait) || !this.w || !this.h)
@@ -1599,6 +1627,10 @@ export class Valley {
     this.nextDraw = deadline
     const dt = Math.min(0.1, (now - this.last) / 1000)
     this.last = now
+    if (this.playRiverScene(now)) return
+    if (this.river?.rotor)
+      this.river.rotor.rotation.y =
+        (this.reduced ? 0 : now * 0.00027) + (this.view.height === 27 ? 1 : -1) * 0.12
     this.animate(now, dt)
     this.fleet?.animate(now)
     this.mill?.animate(now, this.reduced, this.dramaticCue, this.view, this.hero)
@@ -1641,6 +1673,7 @@ export class Valley {
   }
   dispose() {
     this.finishShift()
+    this.river?.dispose()
     this.mill?.dispose()
     this.arena?.dispose()
     this.fleet?.stop()

@@ -12,6 +12,8 @@ import type { JsonValue } from './json.js'
 
 /** Stable selection keys are separate from replay-sensitive content revisions. */
 export type CampaignStageId =
+  | 'waterwheel'
+  | 'white-sail'
   | 'borrowed-lane'
   | 'broken-causeway'
   | 'wreck-harbor'
@@ -25,6 +27,8 @@ export type CampaignStageId =
   | 'quarry-rescue'
   | 'northwest-bastion'
 export type CampaignRevision =
+  | 'waterwheel-v1'
+  | 'white-sail-v1'
   | 'borrowed-lane-v1'
   | 'broken-causeway-v1'
   | 'wreck-harbor-v3'
@@ -38,6 +42,12 @@ export type CampaignRevision =
   | 'quarry-rescue-v1'
   | 'northwest-bastion-v1'
 export type CampaignSceneId =
+  | 'wheel-entry'
+  | 'wheel-shaft'
+  | 'wheel-flood'
+  | 'sail-rise'
+  | 'sail-release'
+  | 'sail-road'
   | 'lane-entry'
   | 'lane-first'
   | 'lane-clear'
@@ -95,6 +105,7 @@ export interface CampaignSave {
 /** Content and prerequisites belong to the catalog, not router conditionals. */
 export interface CampaignStage {
   readonly boss?: EncounterKind
+  readonly afterScene?: CampaignSceneId
   /** A stage belongs to a physical world location; null index shares the scene's existing entry flow. */
   readonly entrance: {
     readonly scene: StorySceneId | RegionalCampId

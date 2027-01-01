@@ -57,6 +57,16 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
   const portal = northwestPortals(board.scene.id, state.progress).find(
     (entry) => entry.index === index,
   )
+  const wheelGate =
+    board.scene.id === 'upstream-steps' &&
+    index === 50 &&
+    state.progress.facts?.includes('lane-cleared') &&
+    !state.progress.facts?.includes('mill-open')
+  const sailGate =
+    board.scene.id === 'upstream-steps' &&
+    index === 102 &&
+    state.progress.facts?.includes('mill-open') &&
+    !state.progress.facts?.includes('tide-relieved')
   const laneGate =
     board.scene.id === 'upstream-steps' &&
     index === 24 &&
@@ -141,10 +151,30 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
     label = message(language, 'rail.title')
     content = cartImage()
     fieldIcon = 'stage'
+  } else if (
+    board.scene.id === 'old-ferry' &&
+    index === 46 &&
+    state.progress.facts?.includes('tide-relieved')
+  ) {
+    label = message(language, 'sail.restored')
+    content = spriteImage('river-dock')
+    fieldIcon = 'open-ferry'
   } else if (wreckGate) {
     const restored = state.progress.facts?.includes('wreck-silenced')
     label = restored ? message(language, 'convoy.restored') : campaignName(language, 'wreck-harbor')
     content = restored ? spriteImage('river-dock') : raftImage()
+  } else if (wheelGate || sailGate) {
+    label = campaignName(language, wheelGate ? 'waterwheel' : 'white-sail')
+    content = wheelGate ? drainageImage() : spriteImage('tidekeeper')
+    fieldIcon = wheelGate ? 'mill-drum' : 'dark-beacon'
+  } else if (
+    board.scene.id === 'upstream-steps' &&
+    index === 102 &&
+    state.progress.facts?.includes('tide-relieved')
+  ) {
+    fieldIcon = 'lit-beacon'
+    content = spriteImage('river-dock')
+    label = message(language, 'sail.title')
   } else if (laneGate) {
     label = campaignName(language, 'borrowed-lane')
     content = spriteImage('river-dock')
@@ -259,6 +289,11 @@ function cellTemplate(state: StoryViewState, index: number, flat: boolean): stri
       ridgeGate ||
       waterwayGate ||
       portal ||
+      wheelGate ||
+      sailGate ||
+      laneGate ||
+      fieldIcon === 'lit-beacon' ||
+      fieldIcon === 'open-ferry' ||
       causewayGate ||
       pressureGate ||
       wreckGate ||
@@ -340,8 +375,9 @@ function campaignEntries(state: StoryViewState): string {
   const available = CAMPAIGN_STAGES.filter((stage) => {
     const entrance = stage.entrance
     return (
-      (stage.id !== 'tower-relay' ||
-        campaignProgress(state.campaign, 'tower-galleries').scenes.includes('tower-response')) &&
+      (!stage.afterScene ||
+        !stage.prerequisite ||
+        campaignProgress(state.campaign, stage.prerequisite).scenes.includes(stage.afterScene)) &&
       state.progress.completed.includes(stage.entryTask) &&
       entrance.scene === state.board.scene.id &&
       state.player === (entrance.index ?? state.board.exit) &&

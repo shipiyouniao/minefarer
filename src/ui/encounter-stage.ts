@@ -20,6 +20,7 @@ const passageSprites: Partial<Record<CampaignStageId, DungeonSprite>> = {
   'quarry-rescue': 'rescuer',
   'reed-channels': 'river-dock',
   'pressure-cove': 'river-boat',
+  waterwheel: 'river-dock',
   'borrowed-lane': 'river-dock',
   'broken-causeway': 'cartographer-charts',
 }

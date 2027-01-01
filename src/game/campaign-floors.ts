@@ -1,4 +1,6 @@
 import { pressureLayout } from './pressure-layout.js'
+import { wheelLayout } from './waterwheel.js'
+import { sailArena } from './tide-battle.js'
 import { borrowedLane } from './borrowed-lane.js'
 import { causewayLayout } from './causeway-layout.js'
 import { keelcrabLayout } from './keelcrab-battle.js'
@@ -16,6 +18,12 @@ import type { DungeonLayout } from '../types/dungeon-generation.js'
 /** Resolve authored providers before the shared expedition engine creates an attempt. */
 export function campaignFloor(revision: CampaignRevision, floor: number): DungeonLayout {
   switch (revision) {
+    case 'waterwheel-v1':
+      return wheelLayout(floor)
+    case 'white-sail-v1': {
+      const { game, entrance, boss, walls } = sailArena()
+      return { game, entrance, exit: boss, walls, treasures: [] }
+    }
     case 'borrowed-lane-v1':
       return borrowedLane()
     case 'broken-causeway-v1':

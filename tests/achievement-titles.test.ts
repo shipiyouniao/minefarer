@@ -45,16 +45,25 @@ test('old claimed achievements grant titles without paying currency again; title
   assert.equal(milestoneProgress(equipped).title, 'veteran')
   assert.equal(milestoneProgress(reload(equipTitle(equipped, null))).title, null)
 })
-test('every boss has a kill mission using recorded boss history', () => {
+test('each boss hunt uses recorded boss history', () => {
   const camp = {
     ...EMPTY_CAMP,
     milestones: {
       ...milestoneProgress(EMPTY_CAMP),
-      bossKinds: ['bastion', 'brood', 'mirror', 'magnetic', 'clock', 'echo', 'matrix'] as const,
+      bossKinds: [
+        'bastion',
+        'brood',
+        'mirror',
+        'magnetic',
+        'clock',
+        'echo',
+        'matrix',
+        'tide',
+      ] as const,
     },
   }
   const missions = MILESTONES.filter((entry) => entry.metric === 'bossKill')
-  assert.equal(missions.length, 7)
+  assert.equal(missions.length, 8)
   for (const entry of missions) assert.equal(milestoneValue(reload(camp), entry), 1)
 })
 test('web challenge requires full fight history and keeps a web cut disqualification through reload', () => {

@@ -46,4 +46,4 @@ The [earlier closure audit](closure-acceptance.md#economy) records the pre-tunin
 
 ## Current catalog after Echo and Matrix
 
-The released catalog now contains 22 missions (2,390 supplies), 25 achievements (10,200 supplies), and 27 purchases costing 41,400 supplies. Echo added 900 one-time supplies; Matrix adds 350. All 47 claims total 12,590. Adding two maximum Expert settlements gives 15,194, still below half of the shop cost (20,700). These later additions preserve the original spending constraint and do not pay repeatable boss currency.
+The released catalog now contains 23 missions (2,490 coins), 25 achievements (10,200 supplies), and 27 purchases costing 41,400 supplies. Echo added 900 one-time supplies; Matrix adds 350. Relieving the Tidekeeper adds 100 coins once across story and Recollection. All 48 claims total 12,690. Adding two maximum Expert settlements gives 15,294, still below half of the shop cost (20,700). These later additions preserve the original spending constraint and do not pay repeatable boss currency.

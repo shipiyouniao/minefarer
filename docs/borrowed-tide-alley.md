@@ -12,7 +12,7 @@ Visit the mooring posts in either order. The boats leave as you reach them. Once
 
 ![Nia and Sander at the landing](screenshots/borrowed-lane-cast.jpg)
 
-The camera cuts to the speakers during conversations, then returns to the previous framing. The stage uses the existing bridge rules in a fixed story layout. Randomized bridge floors remain available through the Broken Causeway unlock in Recollection. The mill interior and the chapter boss are still ahead.
+The camera cuts to the speakers during conversations, then returns to the previous framing. The stage uses the existing bridge rules in a fixed story layout. Randomized bridge floors remain available through the Broken Causeway unlock in Recollection. Finish the conversation at the mill walk to open [Inside the Waterwheel](chapter-two-finale.md).
 
 ## Verification
 

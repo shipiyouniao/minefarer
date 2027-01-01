@@ -28,6 +28,10 @@ import { solveWaterway } from './waterway-helpers.js'
 import { solveFinale } from './finale-helpers.js'
 import { solveFerry } from './ferry-helpers.js'
 import { solvePressureFloor } from './pressure-helpers.js'
+import { claimMilestone } from '../src/game/milestones.js'
+import { solveWheel } from './mill-helpers.js'
+import { defeatTide } from './tide-helpers.js'
+import { ferryStops } from '../src/game/old-ferry.js'
 import { solveLane } from './lane-helpers.js'
 import { solveCauseway } from './causeway-helpers.js'
 import { exploreOldFerry } from './old-ferry-helpers.js'
@@ -202,6 +206,39 @@ test('one fresh slot reaches both chapters and the wreck without farming or gran
   visit(24)
   stage('borrowed-lane', (r) => solveLane(r), 'lane-end')
   assert.ok(camp.story.completed.includes('free-skiffs'))
+  assert.ok(camp.story.accepted?.includes('raise-chain'))
+  assert.ok(
+    !new ExpeditionSession(repo.forCampaign('white-sail'), new FakeRuntime()).start('explorer', []),
+  )
+  visit(50)
+  stage('waterwheel', solveWheel, 'wheel-flood')
+  assert.ok(camp.story.accepted?.includes('still-tide'))
+  visit(102)
+  stage('white-sail', defeatTide, 'sail-release')
+  assert.ok(camp.story.completed.includes('still-tide'))
+  assert.ok(camp.story.accepted?.includes('goose-cart'))
+  assert.ok(camp.camp.milestones?.bossKinds.includes('tide'))
+  const credited = claimMilestone(camp.camp, 'relieve-tide')
+  assert.equal(credited.supplies, camp.camp.supplies + 100)
+  assert.equal(claimMilestone(credited, 'relieve-tide'), credited)
+  assert.ok(!s.leaveValley(undefined))
+  const after = s.run!.player
+  assert.ok(s.fastTravelCamp('reed-camp'))
+  assert.ok(!s.leaveValley(undefined))
+  assert.ok(s.moveCamp(71))
+  assert.ok(s.leaveValley(undefined))
+  assert.ok(!s.leaveValley(undefined))
+  reload()
+  assert.ok(camp.story.completed.includes('goose-cart'))
+  assert.ok(camp.story.facts?.includes('chapter-two-cleared'))
+  assert.ok(camp.story.facts?.includes('ferry-sold'))
+  assert.ok(s.moveCamp(50))
+  go()
+  shore(85)
+  go()
+  visit(45)
+  go()
+  visit(after)
   visit(66)
   go()
   visit(79)
@@ -214,6 +251,7 @@ test('one fresh slot reaches both chapters and the wreck without farming or gran
   assert.ok(camp.story.facts!.includes('causeway-cleared'))
   assert.equal(camp.story.hero!.letter, 'late')
   assert.equal(camp.story.hero!.keel, undefined)
+  assert.deepEqual(ferryStops(camp.story), [])
   assert.ok(camp.camp.storyEquipment?.includes('pilot-bell'))
   const memory = recollectionUnlocks(repo.expedition()!)
   assert.deepEqual(memory.floors, RECOLLECTION_FLOORS)
